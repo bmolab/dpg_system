@@ -1,0 +1,1384 @@
+{
+    "name": "biggan_help",
+    "patches": {
+        "0": {
+            "height": 1262,
+            "width": 2035,
+            "position": [
+                17,
+                94
+            ],
+            "id": 1349,
+            "parent_node_uuid": 1744,
+            "name": "make_latent_walk",
+            "nodes": {
+                "0": {
+                    "name": "",
+                    "id": 1377,
+                    "sid": 1,
+                    "position_x": 0,
+                    "position_y": 0,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "hidden",
+                    "draggable": false,
+                    "protected": true,
+                    "presentation_state": "hidden",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": null,
+                            "value_type": "NoneType"
+                        }
+                    }
+                },
+                "1": {
+                    "init": "in walk",
+                    "name": "in",
+                    "id": 1395,
+                    "sid": 2,
+                    "position_x": 40,
+                    "position_y": 40,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "source",
+                            "value": null,
+                            "value_type": "NoneType"
+                        },
+                        "1": {
+                            "name": "input name",
+                            "value": "walk",
+                            "value_type": "string"
+                        }
+                    }
+                },
+                "2": {
+                    "name": "tick",
+                    "id": 1405,
+                    "sid": 3,
+                    "position_x": 40,
+                    "position_y": 150,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "3": {
+                    "init": "comment every frame of the patch, while walk is on",
+                    "name": "comment",
+                    "id": 1412,
+                    "sid": 4,
+                    "position_x": 160,
+                    "position_y": 155,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "every frame of the patch, while walk is on",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "every frame of the patch, while walk is on"
+                },
+                "4": {
+                    "init": "np.random.normal 128",
+                    "name": "np.random.normal",
+                    "id": 1423,
+                    "sid": 5,
+                    "position_x": 40,
+                    "position_y": 220,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": null,
+                            "value_type": "NoneType"
+                        },
+                        "1": {
+                            "name": "shape",
+                            "value": "128",
+                            "value_type": "string"
+                        },
+                        "2": {
+                            "name": "mean",
+                            "value": 0.0,
+                            "value_type": "float"
+                        },
+                        "3": {
+                            "name": "spread",
+                            "value": 26.0,
+                            "value_type": "float"
+                        },
+                        "4": {
+                            "name": "seed",
+                            "value": -1,
+                            "value_type": "int"
+                        }
+                    }
+                },
+                "5": {
+                    "init": "comment 128 new random numbers each time",
+                    "name": "comment",
+                    "id": 1442,
+                    "sid": 6,
+                    "position_x": 250,
+                    "position_y": 275,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "128 new random numbers each time",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "128 new random numbers each time"
+                },
+                "6": {
+                    "init": "smooth 0.997",
+                    "name": "smooth",
+                    "id": 1453,
+                    "sid": 7,
+                    "position_x": 40,
+                    "position_y": 400,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "degree",
+                            "value": 0.996999979019165,
+                            "value_type": "float"
+                        }
+                    }
+                },
+                "7": {
+                    "init": "comment heavy smoothing: each number drifts slowly",
+                    "name": "comment",
+                    "id": 1463,
+                    "sid": 8,
+                    "position_x": 250,
+                    "position_y": 420,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "heavy smoothing: each number drifts slowly",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "heavy smoothing: each number drifts slowly"
+                },
+                "8": {
+                    "init": "out latents",
+                    "name": "out",
+                    "id": 1474,
+                    "sid": 9,
+                    "position_x": 40,
+                    "position_y": 500,
+                    "width": 0,
+                    "height": 0,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "dest",
+                            "value": null,
+                            "value_type": "NoneType"
+                        },
+                        "1": {
+                            "name": "output name",
+                            "value": "latents",
+                            "value_type": "string"
+                        }
+                    }
+                }
+            },
+            "links": {
+                "0": {
+                    "source_node": 1395,
+                    "source_node_name": "in",
+                    "source_output_index": 0,
+                    "source_output_name": "walk",
+                    "dest_node": 1405,
+                    "dest_node_name": "tick",
+                    "dest_input_index": 0,
+                    "dest_input_name": ""
+                },
+                "1": {
+                    "source_node": 1405,
+                    "source_node_name": "tick",
+                    "source_output_index": 0,
+                    "source_output_name": "",
+                    "dest_node": 1423,
+                    "dest_node_name": "np.random.normal",
+                    "dest_input_index": 0,
+                    "dest_input_name": ""
+                },
+                "2": {
+                    "source_node": 1423,
+                    "source_node_name": "np.random.normal",
+                    "source_output_index": 0,
+                    "source_output_name": "random array",
+                    "dest_node": 1453,
+                    "dest_node_name": "smooth",
+                    "dest_input_index": 0,
+                    "dest_input_name": "in"
+                },
+                "3": {
+                    "source_node": 1453,
+                    "source_node_name": "smooth",
+                    "source_output_index": 0,
+                    "source_output_name": "out",
+                    "dest_node": 1474,
+                    "dest_node_name": "out",
+                    "dest_input_index": 0,
+                    "dest_input_name": "latents"
+                }
+            }
+        },
+        "1": {
+            "height": 1262,
+            "width": 2035,
+            "position": [
+                17,
+                94
+            ],
+            "id": 1301,
+            "name": "biggan_help",
+            "nodes": {
+                "0": {
+                    "name": "",
+                    "id": 1329,
+                    "sid": 1,
+                    "position_x": 0,
+                    "position_y": 0,
+                    "width": 9,
+                    "height": 30,
+                    "visibility": "hidden",
+                    "draggable": false,
+                    "protected": true,
+                    "presentation_state": "hidden",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": null,
+                            "value_type": "NoneType"
+                        }
+                    }
+                },
+                "1": {
+                    "init": "comment biggan - pictures invented by a network",
+                    "name": "comment",
+                    "id": 1485,
+                    "sid": 2,
+                    "position_x": 24,
+                    "position_y": -4,
+                    "width": 488,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "biggan - pictures invented by a network",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "48",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "biggan - pictures invented by a network"
+                },
+                "2": {
+                    "name": "text_block",
+                    "id": 1496,
+                    "sid": 3,
+                    "position_x": 1187,
+                    "position_y": 45,
+                    "width": 808,
+                    "height": 2116,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "block",
+                            "value": "Pictures from BigGAN, a network trained on the ImageNet photographs to invent new pictures of the 1000 kinds of thing in that collection (dogs, birds, tools, landscapes, food...).\n\nTHE NODE:\n\nbiggan   one picture for each change of its inputs\n\nWHAT FIXES A PICTURE:\nTwo things. The CLASS says what kind of thing it is. The LATENT, 128 numbers, says everything else: the pose, the framing, the background, the light. The same latent with a different class gives a related picture of something else. Small changes to either give small changes to the picture, so moving them smoothly makes the picture flow.\n\nWhenever the class, the latent or the truncation changes, the node makes a new picture and sends it from 'frame'. Nothing changes, nothing is sent.\n\nCLASS:\n'class' takes any of these:\n\n207                           a class by number, 0 to 999\ntabby                         a class by name, or the start or part of a name\ntabby, volcano                several: an equal mix\ntabby 0.3, volcano 0.7        a weighted mix: a number with a decimal point is\n207 0.3 980 0.7               the weight of the class before it\n1000 numbers                  a weight for every class, as a list or an array\n\nThe box then shows the full names it settled on. Mixes are where BigGAN gets strange: half cat and half volcano is neither. Weights need not add up to 1;\npushing a weight past 1 exaggerates the class.\n\nCATEGORY: SLIDING THROUGH THE CLASSES:\n'category' takes one number, 0 to 999, meant to be fed a moving value (a mouse position, a sensor, a slow ramp). A whole number is that class. In between, the two neighbouring classes are mixed in proportion: 207.3 is 0.7 of class 207 and 0.3 of class 208. So a smoothly moving number gives a picture that slides without a jump from each class into the next, all the way along the list. Drag the box on the node to try it by hand. A single number with a fraction sent to 'class' does the same.\n\nBRUSH: A FADING TRAIL OF CLASSES:\nTick 'brush' and 'category' paints instead of selecting. Each class the moving number passes over is set to full strength, then fades steadily to nothing over 'fade' seconds (0.2 to start with). The class under the newest value does not fade. So a stroke leaves a trail whose oldest end dies first, and the picture is the mix of where you are now and everything still fading: sweep quickly and many classes blur together, slow down and the mix narrows, stop and it settles on the class you stopped at, exactly as 'category' gives it without the brush. A quick stroke paints every class it crosses, not only the ones the number happened to land on.\n\nThe strengths are scaled to total 1 (many classes at full strength at once is just noise). While a trail is fading the 'class' box shows how many classes are alive; once it has settled the box shows the class. Sending anything to 'class' wipes the trail.\n\nThe same thing can be built outside the node, with your own rules: send 'class' an array of 1000 numbers, one strength per class, as often as you like.\n\nLATENT:\nSend 128 numbers to 'latent' (a list, an array or a tensor; fewer are padded with zeros). Numbers mostly between -2 and 2 are what the network was trained with. 'seed' makes a latent from a number, the same one every time; 'randomize' picks a new seed. 'latent out' sends the latent of each picture, so one you like can be stored and returned to, or blended with another.\n\nTRUNCATION:\nThe latent is multiplied by 'truncation' before use. Low values (0.3) give typical, clean, similar pictures; 1.0 gives the most variety and the most breakage.\n\nSPEED:\nThe generator works in the background and always makes the newest request. If latents arrive faster than it can keep up, the ones in between are skipped and the patch does not slow down. The line at the bottom of the node shows the time one picture takes. The smaller sizes are faster.\n\nSIZES:\nThe 'size' option chooses pictures of 128, 256 or 512 pixels square. Each is a separate network of about 230 MB, fetched from the internet the first time it is used and kept after that.\n\nSYNTAX:\nbiggan [128 | 256 | 512] [class]\n\nEXAMPLE:\nbiggan\nbiggan 128\nbiggan 512 volcano\n\nINPUTS and PARAMETERS:\n\nlatent:\n128 numbers. Makes a picture.\n\nclass:\nA number, a name, a mix, or 1000 weights (see CLASS above). Makes a picture.\n\ncategory:\nA position along the class list, 0 to 999; fractions mix the two neighbours. Makes a picture.\n\nbrush:\nCheckbox. 'category' paints a fading trail that settles on the newest class.\n\nfade:\nSeconds for a painted class to fade from full strength to nothing.\n\ntruncation:\n0.02 to 1. Makes a picture.\n\nseed:\nA number that stands for a latent. Makes a picture.\n\nrandomize:\nButton. A new seed.\n\nOPTIONS:\n\nsize (biggan-deep-128, biggan-deep-256, biggan-deep-512), device.\n\nOUTPUTS:\n\nframe:\nThe picture: an array of height x width x 3 whole numbers, 0 to 255.\n\nlatent out:\nThe 128 numbers of the latent that picture was made from, before truncation.\n\nRELATED:\nneural_synth for pictures grown from inside a network; movie_writer to record the stream; mgl_image to show it.",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "lock",
+                            "value": true,
+                            "value_type": "bool"
+                        },
+                        "2": {
+                            "name": "width",
+                            "value": 800,
+                            "value_type": "int"
+                        },
+                        "3": {
+                            "name": "height",
+                            "value": 2100,
+                            "value_type": "int"
+                        },
+                        "4": {
+                            "name": "text_size",
+                            "value": "30",
+                            "value_type": "string"
+                        }
+                    },
+                    "text": "Pictures from BigGAN, a network trained on the ImageNet photographs to invent new pictures of the 1000 kinds of thing in that collection (dogs, birds, tools, landscapes, food...).\n\nTHE NODE:\n\nbiggan   one picture for each change of its inputs\n\nWHAT FIXES A PICTURE:\nTwo things. The CLASS says what kind of thing it is. The LATENT, 128 numbers, says everything else: the pose, the framing, the background, the light. The same latent with a different class gives a related picture of something else. Small changes to either give small changes to the picture, so moving them smoothly makes the picture flow.\n\nWhenever the class, the latent or the truncation changes, the node makes a new picture and sends it from 'frame'. Nothing changes, nothing is sent.\n\nCLASS:\n'class' takes any of these:\n\n207                           a class by number, 0 to 999\ntabby                         a class by name, or the start or part of a name\ntabby, volcano                several: an equal mix\ntabby 0.3, volcano 0.7        a weighted mix: a number with a decimal point is\n207 0.3 980 0.7               the weight of the class before it\n1000 numbers                  a weight for every class, as a list or an array\n\nThe box then shows the full names it settled on. Mixes are where BigGAN gets strange: half cat and half volcano is neither. Weights need not add up to 1;\npushing a weight past 1 exaggerates the class.\n\nCATEGORY: SLIDING THROUGH THE CLASSES:\n'category' takes one number, 0 to 999, meant to be fed a moving value (a mouse position, a sensor, a slow ramp). A whole number is that class. In between, the two neighbouring classes are mixed in proportion: 207.3 is 0.7 of class 207 and 0.3 of class 208. So a smoothly moving number gives a picture that slides without a jump from each class into the next, all the way along the list. Drag the box on the node to try it by hand. A single number with a fraction sent to 'class' does the same.\n\nBRUSH: A FADING TRAIL OF CLASSES:\nTick 'brush' and 'category' paints instead of selecting. Each class the moving number passes over is set to full strength, then fades steadily to nothing over 'fade' seconds (0.2 to start with). The class under the newest value does not fade. So a stroke leaves a trail whose oldest end dies first, and the picture is the mix of where you are now and everything still fading: sweep quickly and many classes blur together, slow down and the mix narrows, stop and it settles on the class you stopped at, exactly as 'category' gives it without the brush. A quick stroke paints every class it crosses, not only the ones the number happened to land on.\n\nThe strengths are scaled to total 1 (many classes at full strength at once is just noise). While a trail is fading the 'class' box shows how many classes are alive; once it has settled the box shows the class. Sending anything to 'class' wipes the trail.\n\nThe same thing can be built outside the node, with your own rules: send 'class' an array of 1000 numbers, one strength per class, as often as you like.\n\nLATENT:\nSend 128 numbers to 'latent' (a list, an array or a tensor; fewer are padded with zeros). Numbers mostly between -2 and 2 are what the network was trained with. 'seed' makes a latent from a number, the same one every time; 'randomize' picks a new seed. 'latent out' sends the latent of each picture, so one you like can be stored and returned to, or blended with another.\n\nTRUNCATION:\nThe latent is multiplied by 'truncation' before use. Low values (0.3) give typical, clean, similar pictures; 1.0 gives the most variety and the most breakage.\n\nSPEED:\nThe generator works in the background and always makes the newest request. If latents arrive faster than it can keep up, the ones in between are skipped and the patch does not slow down. The line at the bottom of the node shows the time one picture takes. The smaller sizes are faster.\n\nSIZES:\nThe 'size' option chooses pictures of 128, 256 or 512 pixels square. Each is a separate network of about 230 MB, fetched from the internet the first time it is used and kept after that.\n\nSYNTAX:\nbiggan [128 | 256 | 512] [class]\n\nEXAMPLE:\nbiggan\nbiggan 128\nbiggan 512 volcano\n\nINPUTS and PARAMETERS:\n\nlatent:\n128 numbers. Makes a picture.\n\nclass:\nA number, a name, a mix, or 1000 weights (see CLASS above). Makes a picture.\n\ncategory:\nA position along the class list, 0 to 999; fractions mix the two neighbours. Makes a picture.\n\nbrush:\nCheckbox. 'category' paints a fading trail that settles on the newest class.\n\nfade:\nSeconds for a painted class to fade from full strength to nothing.\n\ntruncation:\n0.02 to 1. Makes a picture.\n\nseed:\nA number that stands for a latent. Makes a picture.\n\nrandomize:\nButton. A new seed.\n\nOPTIONS:\n\nsize (biggan-deep-128, biggan-deep-256, biggan-deep-512), device.\n\nOUTPUTS:\n\nframe:\nThe picture: an array of height x width x 3 whole numbers, 0 to 255.\n\nlatent out:\nThe 128 numbers of the latent that picture was made from, before truncation.\n\nRELATED:\nneural_synth for pictures grown from inside a network; movie_writer to record the stream; mgl_image to show it."
+                },
+                "3": {
+                    "init": "comment a class by name",
+                    "name": "comment",
+                    "id": 1513,
+                    "sid": 4,
+                    "position_x": 878,
+                    "position_y": 62,
+                    "width": 101,
+                    "height": 30,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "a class by name",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "a class by name"
+                },
+                "4": {
+                    "name": "message",
+                    "id": 1524,
+                    "sid": 5,
+                    "position_x": 30,
+                    "position_y": 105,
+                    "width": 130,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text in",
+                            "value": "tabby",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "adapt_width",
+                            "value": "grow_to_fit",
+                            "value_type": "string"
+                        },
+                        "2": {
+                            "name": "bind to",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "3": {
+                            "name": "width",
+                            "value": 100,
+                            "value_type": "int"
+                        },
+                        "4": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        },
+                        "5": {
+                            "name": "hide_title_bar",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "5": {
+                    "name": "message",
+                    "id": 1556,
+                    "sid": 6,
+                    "position_x": 160,
+                    "position_y": 105,
+                    "width": 130,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text in",
+                            "value": "volcano",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "adapt_width",
+                            "value": "grow_to_fit",
+                            "value_type": "string"
+                        },
+                        "2": {
+                            "name": "bind to",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "3": {
+                            "name": "width",
+                            "value": 100,
+                            "value_type": "int"
+                        },
+                        "4": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        },
+                        "5": {
+                            "name": "hide_title_bar",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "6": {
+                    "init": "comment a mix of two",
+                    "name": "comment",
+                    "id": 1580,
+                    "sid": 7,
+                    "position_x": 878,
+                    "position_y": 182,
+                    "width": 82,
+                    "height": 30,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "a mix of two",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "a mix of two"
+                },
+                "7": {
+                    "name": "message",
+                    "id": 1591,
+                    "sid": 8,
+                    "position_x": 30,
+                    "position_y": 213,
+                    "width": 130,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text in",
+                            "value": "tabby 0.5, volcano 0.5",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "adapt_width",
+                            "value": "grow_to_fit",
+                            "value_type": "string"
+                        },
+                        "2": {
+                            "name": "bind to",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "3": {
+                            "name": "width",
+                            "value": 100,
+                            "value_type": "int"
+                        },
+                        "4": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        },
+                        "5": {
+                            "name": "hide_title_bar",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "8": {
+                    "name": "text_block",
+                    "id": 1615,
+                    "sid": 9,
+                    "position_x": 878,
+                    "position_y": 278,
+                    "width": 261,
+                    "height": 40,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "block",
+                            "value": "drag: slide from class to class.\ntick brush on the node: leave a trail",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "lock",
+                            "value": true,
+                            "value_type": "bool"
+                        },
+                        "2": {
+                            "name": "width",
+                            "value": 253,
+                            "value_type": "int"
+                        },
+                        "3": {
+                            "name": "height",
+                            "value": 24,
+                            "value_type": "int"
+                        },
+                        "4": {
+                            "name": "text_size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "text": "drag: slide from class to class.\ntick brush on the node: leave a trail"
+                },
+                "9": {
+                    "name": "float",
+                    "id": 1632,
+                    "sid": 10,
+                    "position_x": 30,
+                    "position_y": 321,
+                    "width": 130,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": 225.97000122070312,
+                            "value_type": "float"
+                        },
+                        "1": {
+                            "name": "min",
+                            "value": 0.0,
+                            "value_type": "float"
+                        },
+                        "2": {
+                            "name": "max",
+                            "value": 0.0,
+                            "value_type": "float"
+                        },
+                        "3": {
+                            "name": "speed_property",
+                            "value": 0.009999999776482582,
+                            "value_type": "float"
+                        },
+                        "4": {
+                            "name": "format",
+                            "value": "%.3f",
+                            "value_type": "string"
+                        },
+                        "5": {
+                            "name": "bind to",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "6": {
+                            "name": "width",
+                            "value": 100,
+                            "value_type": "int"
+                        },
+                        "7": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        },
+                        "8": {
+                            "name": "hide_title_bar",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "10": {
+                    "init": "comment truncation: typical ... varied",
+                    "name": "comment",
+                    "id": 1665,
+                    "sid": 11,
+                    "position_x": 878,
+                    "position_y": 386,
+                    "width": 193,
+                    "height": 30,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "truncation: typical ... varied",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "truncation: typical ... varied"
+                },
+                "11": {
+                    "name": "float",
+                    "id": 1676,
+                    "sid": 12,
+                    "position_x": 30,
+                    "position_y": 429,
+                    "width": 130,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": 0.5,
+                            "value_type": "float"
+                        },
+                        "1": {
+                            "name": "min",
+                            "value": 0.0,
+                            "value_type": "float"
+                        },
+                        "2": {
+                            "name": "max",
+                            "value": 0.0,
+                            "value_type": "float"
+                        },
+                        "3": {
+                            "name": "speed_property",
+                            "value": 0.009999999776482582,
+                            "value_type": "float"
+                        },
+                        "4": {
+                            "name": "format",
+                            "value": "%.3f",
+                            "value_type": "string"
+                        },
+                        "5": {
+                            "name": "bind to",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "6": {
+                            "name": "width",
+                            "value": 100,
+                            "value_type": "int"
+                        },
+                        "7": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        },
+                        "8": {
+                            "name": "hide_title_bar",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "12": {
+                    "init": "comment tick to wander through the latents",
+                    "name": "comment",
+                    "id": 1709,
+                    "sid": 13,
+                    "position_x": 878,
+                    "position_y": 494,
+                    "width": 217,
+                    "height": 30,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "tick to wander through the latents",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "tick to wander through the latents"
+                },
+                "13": {
+                    "name": "toggle",
+                    "id": 1720,
+                    "sid": 14,
+                    "position_x": 30,
+                    "position_y": 537,
+                    "width": 45,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": false,
+                            "value_type": "bool"
+                        },
+                        "1": {
+                            "name": "bind to",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "2": {
+                            "name": "prefix",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "3": {
+                            "name": "prefix_as_label",
+                            "value": true,
+                            "value_type": "bool"
+                        },
+                        "4": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        },
+                        "5": {
+                            "name": "hide_title_bar",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "14": {
+                    "init": "p make_latent_walk",
+                    "name": "p",
+                    "id": 1744,
+                    "sid": 15,
+                    "position_x": 100,
+                    "position_y": 537,
+                    "width": 115,
+                    "height": 56,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "make_latent_walk",
+                            "value": null,
+                            "value_type": "NoneType"
+                        },
+                        "1": {
+                            "name": "patcher name",
+                            "value": "make_latent_walk",
+                            "value_type": "string"
+                        }
+                    },
+                    "show inputs": [
+                        true,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false
+                    ],
+                    "show outputs": [
+                        true,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false
+                    ],
+                    "patcher id": 1349
+                },
+                "15": {
+                    "init": "comment randomize: another picture of the same class",
+                    "name": "comment",
+                    "id": 1852,
+                    "sid": 16,
+                    "position_x": 878,
+                    "position_y": 102,
+                    "width": 279,
+                    "height": 30,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "randomize: another picture of the same class",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "randomize: another picture of the same class"
+                },
+                "16": {
+                    "name": "biggan",
+                    "id": 1863,
+                    "sid": 17,
+                    "position_x": 390,
+                    "position_y": 105,
+                    "width": 263,
+                    "height": 168,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "highlight": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "class",
+                            "value": "brush (0 classes)",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "category",
+                            "value": 306.0,
+                            "value_type": "float"
+                        },
+                        "2": {
+                            "name": "brush",
+                            "value": true,
+                            "value_type": "bool"
+                        },
+                        "3": {
+                            "name": "fade",
+                            "value": 0.20000000298023224,
+                            "value_type": "float"
+                        },
+                        "4": {
+                            "name": "truncation",
+                            "value": 0.5,
+                            "value_type": "float"
+                        },
+                        "5": {
+                            "name": "seed",
+                            "value": 0,
+                            "value_type": "int"
+                        },
+                        "6": {
+                            "name": "randomize",
+                            "value": null,
+                            "value_type": "NoneType"
+                        },
+                        "7": {
+                            "name": "size",
+                            "value": "biggan-deep-256",
+                            "value_type": "string"
+                        },
+                        "8": {
+                            "name": "device",
+                            "value": "mps",
+                            "value_type": "string"
+                        }
+                    }
+                },
+                "17": {
+                    "init": "comment the picture",
+                    "name": "comment",
+                    "id": 1902,
+                    "sid": 18,
+                    "position_x": 878,
+                    "position_y": 142,
+                    "width": 76,
+                    "height": 30,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "text",
+                            "value": "the picture",
+                            "value_type": "string"
+                        },
+                        "1": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        }
+                    },
+                    "comment": "the picture"
+                },
+                "18": {
+                    "name": "mgl_context",
+                    "id": 1913,
+                    "sid": 19,
+                    "position_x": 248,
+                    "position_y": 320,
+                    "width": 520,
+                    "height": 604,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "auto_render",
+                            "value": true,
+                            "value_type": "bool"
+                        },
+                        "1": {
+                            "name": "reset view",
+                            "value": null,
+                            "value_type": "NoneType"
+                        },
+                        "2": {
+                            "name": "width",
+                            "value": 256,
+                            "value_type": "int"
+                        },
+                        "3": {
+                            "name": "height",
+                            "value": 256,
+                            "value_type": "int"
+                        },
+                        "4": {
+                            "name": "display_width",
+                            "value": 512,
+                            "value_type": "int"
+                        },
+                        "5": {
+                            "name": "display_height",
+                            "value": 512,
+                            "value_type": "int"
+                        },
+                        "6": {
+                            "name": "match_texture_to_window",
+                            "value": false,
+                            "value_type": "bool"
+                        },
+                        "7": {
+                            "name": "display_mode",
+                            "value": "node",
+                            "value_type": "string"
+                        },
+                        "8": {
+                            "name": "node_mouse_events",
+                            "value": true,
+                            "value_type": "bool"
+                        },
+                        "9": {
+                            "name": "samples",
+                            "value": "4",
+                            "value_type": "string"
+                        },
+                        "10": {
+                            "name": "clear_color",
+                            "value": [
+                                0.0,
+                                0.0,
+                                0.0,
+                                1.0
+                            ],
+                            "value_type": "list"
+                        },
+                        "11": {
+                            "name": "win_pos",
+                            "value": [
+                                100.0,
+                                100.0
+                            ],
+                            "value_type": "list"
+                        }
+                    },
+                    "orbit_view": {
+                        "target": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ],
+                        "distance": 3.0,
+                        "yaw": 0.0,
+                        "elevation": 20.0,
+                        "fov": 60.0,
+                        "near": 0.1,
+                        "far": 100.0
+                    }
+                },
+                "19": {
+                    "name": "mgl_image",
+                    "id": 1964,
+                    "sid": 20,
+                    "position_x": 705,
+                    "position_y": 213,
+                    "width": 88,
+                    "height": 56,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all"
+                },
+                "20": {
+                    "name": "close",
+                    "id": 1974,
+                    "sid": 21,
+                    "position_x": 24,
+                    "position_y": 626,
+                    "width": 88,
+                    "height": 44,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "close patch",
+                            "value": null,
+                            "value_type": "NoneType"
+                        }
+                    }
+                },
+                "21": {
+                    "init": "route mouse_move",
+                    "name": "route",
+                    "id": 2084,
+                    "sid": 27,
+                    "position_x": 805,
+                    "position_y": 648,
+                    "width": 70,
+                    "height": 56,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "route address 0",
+                            "value": "mouse_move",
+                            "value_type": "string"
+                        }
+                    }
+                },
+                "22": {
+                    "name": "unpack",
+                    "id": 2179,
+                    "sid": 33,
+                    "position_x": 908,
+                    "position_y": 648,
+                    "width": 45,
+                    "height": 56,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all"
+                },
+                "23": {
+                    "name": "float",
+                    "id": 2249,
+                    "sid": 34,
+                    "position_x": 1073,
+                    "position_y": 717,
+                    "width": 90,
+                    "height": 42,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "",
+                            "value": 306.0,
+                            "value_type": "float"
+                        },
+                        "1": {
+                            "name": "min",
+                            "value": 0.0,
+                            "value_type": "float"
+                        },
+                        "2": {
+                            "name": "max",
+                            "value": 0.0,
+                            "value_type": "float"
+                        },
+                        "3": {
+                            "name": "speed_property",
+                            "value": 0.009999999776482582,
+                            "value_type": "float"
+                        },
+                        "4": {
+                            "name": "format",
+                            "value": "%.3f",
+                            "value_type": "string"
+                        },
+                        "5": {
+                            "name": "bind to",
+                            "value": "",
+                            "value_type": "string"
+                        },
+                        "6": {
+                            "name": "width",
+                            "value": 60,
+                            "value_type": "int"
+                        },
+                        "7": {
+                            "name": "font size",
+                            "value": "24",
+                            "value_type": "string"
+                        },
+                        "8": {
+                            "name": "hide_title_bar",
+                            "value": false,
+                            "value_type": "bool"
+                        }
+                    }
+                },
+                "24": {
+                    "init": "* 4",
+                    "name": "*",
+                    "id": 2300,
+                    "sid": 37,
+                    "position_x": 906,
+                    "position_y": 775,
+                    "width": 88,
+                    "height": 56,
+                    "visibility": "show_all",
+                    "draggable": true,
+                    "presentation_state": "show_all",
+                    "properties": {
+                        "0": {
+                            "name": "operand",
+                            "value": 2,
+                            "value_type": "int"
+                        }
+                    }
+                }
+            },
+            "links": {
+                "0": {
+                    "source_node": 1524,
+                    "source_node_name": "message",
+                    "source_output_index": 0,
+                    "source_output_name": "message out",
+                    "dest_node": 1863,
+                    "dest_node_name": "biggan",
+                    "dest_input_index": 1,
+                    "dest_input_name": "class"
+                },
+                "1": {
+                    "source_node": 1556,
+                    "source_node_name": "message",
+                    "source_output_index": 0,
+                    "source_output_name": "message out",
+                    "dest_node": 1863,
+                    "dest_node_name": "biggan",
+                    "dest_input_index": 1,
+                    "dest_input_name": "class"
+                },
+                "2": {
+                    "source_node": 1591,
+                    "source_node_name": "message",
+                    "source_output_index": 0,
+                    "source_output_name": "message out",
+                    "dest_node": 1863,
+                    "dest_node_name": "biggan",
+                    "dest_input_index": 1,
+                    "dest_input_name": "class"
+                },
+                "3": {
+                    "source_node": 1632,
+                    "source_node_name": "float",
+                    "source_output_index": 0,
+                    "source_output_name": "float out",
+                    "dest_node": 1863,
+                    "dest_node_name": "biggan",
+                    "dest_input_index": 2,
+                    "dest_input_name": "category"
+                },
+                "4": {
+                    "source_node": 1676,
+                    "source_node_name": "float",
+                    "source_output_index": 0,
+                    "source_output_name": "float out",
+                    "dest_node": 1863,
+                    "dest_node_name": "biggan",
+                    "dest_input_index": 5,
+                    "dest_input_name": "truncation"
+                },
+                "5": {
+                    "source_node": 1720,
+                    "source_node_name": "toggle",
+                    "source_output_index": 0,
+                    "source_output_name": "",
+                    "dest_node": 1744,
+                    "dest_node_name": "p",
+                    "dest_input_index": 0,
+                    "dest_input_name": "walk"
+                },
+                "6": {
+                    "source_node": 1744,
+                    "source_node_name": "p",
+                    "source_output_index": 0,
+                    "source_output_name": "latents",
+                    "dest_node": 1863,
+                    "dest_node_name": "biggan",
+                    "dest_input_index": 0,
+                    "dest_input_name": "latent"
+                },
+                "7": {
+                    "source_node": 1863,
+                    "source_node_name": "biggan",
+                    "source_output_index": 0,
+                    "source_output_name": "frame",
+                    "dest_node": 1964,
+                    "dest_node_name": "mgl_image",
+                    "dest_input_index": 1,
+                    "dest_input_name": "texture"
+                },
+                "8": {
+                    "source_node": 1913,
+                    "source_node_name": "mgl_context",
+                    "source_output_index": 0,
+                    "source_output_name": "mgl_chain",
+                    "dest_node": 1964,
+                    "dest_node_name": "mgl_image",
+                    "dest_input_index": 0,
+                    "dest_input_name": "mgl chain in"
+                },
+                "9": {
+                    "source_node": 1913,
+                    "source_node_name": "mgl_context",
+                    "source_output_index": 1,
+                    "source_output_name": "ui",
+                    "dest_node": 2084,
+                    "dest_node_name": "route",
+                    "dest_input_index": 0,
+                    "dest_input_name": "in"
+                },
+                "10": {
+                    "source_node": 2084,
+                    "source_node_name": "route",
+                    "source_output_index": 0,
+                    "source_output_name": "mouse_move",
+                    "dest_node": 2179,
+                    "dest_node_name": "unpack",
+                    "dest_input_index": 0,
+                    "dest_input_name": ""
+                },
+                "11": {
+                    "source_node": 2179,
+                    "source_node_name": "unpack",
+                    "source_output_index": 0,
+                    "source_output_name": "out 1",
+                    "dest_node": 2300,
+                    "dest_node_name": "*",
+                    "dest_input_index": 0,
+                    "dest_input_name": "in"
+                },
+                "12": {
+                    "source_node": 2249,
+                    "source_node_name": "float",
+                    "source_output_index": 0,
+                    "source_output_name": "float out",
+                    "dest_node": 1863,
+                    "dest_node_name": "biggan",
+                    "dest_input_index": 2,
+                    "dest_input_name": "category"
+                },
+                "13": {
+                    "source_node": 2300,
+                    "source_node_name": "*",
+                    "source_output_index": 0,
+                    "source_output_name": "result",
+                    "dest_node": 2249,
+                    "dest_node_name": "float",
+                    "dest_input_index": 0,
+                    "dest_input_name": ""
+                }
+            }
+        }
+    }
+}

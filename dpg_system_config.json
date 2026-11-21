@@ -48,5 +48,6 @@
  "qwen_moe_node": true,
  "monitor_nodes": true,
  "neuronpedia_node": true,
- "neural_synth_nodes": true
+ "neural_synth_nodes": true,
+ "biggan_nodes": true
 }

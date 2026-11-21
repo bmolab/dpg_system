@@ -1569,3 +1569,7 @@ sense:
 
 Validator catches in this batch, both mine: mgl_context's outlet is 'mgl_chain'
 (not 'mgl chain out'), and the take player is `take`, not `open_take`.
+
+`biggan_help.json` is hand-made from 2026-11-21 (David added the mouse feeding
+'category'). Its generator became `seed_biggan_help.py`, which rebuild.py does
+not run and which refuses to overwrite the page without `--force`.

@@ -131,6 +131,12 @@
   "var": [
     "var"
   ],
+  "_biggan_nodes": [
+    "--- biggan_nodes.py ---"
+  ],
+  "biggan": [
+    "biggan"
+  ],
   "_clip_nodes": [
     "--- clip_nodes.py ---"
   ],

@@ -95,6 +95,7 @@ optional_import = [
     'neuronpedia_node',
     'neural_synth_nodes',
     'shelly_nodes',
+    'biggan_nodes',
 ]
 
 imported = []
