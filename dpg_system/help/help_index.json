@@ -585,6 +585,12 @@
   "mpe_in": [
     "mpe_in"
   ],
+  "_mindrove_nodes": [
+    "--- mindrove_nodes.py ---"
+  ],
+  "mindrove": [
+    "mindrove"
+  ],
   "_moderngl_nodes": [
     "--- moderngl_nodes.py ---"
   ],

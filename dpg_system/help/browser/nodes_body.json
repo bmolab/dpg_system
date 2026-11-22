@@ -164,12 +164,12 @@
             "annotation": true,
             "position_x": 219,
             "position_y": 154,
-            "width": 397,
+            "width": 459,
             "height": 40,
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "shadow, shadow_sensor, shadow_sensors, movesense,\npipo_motion / pipo_range, vive_tracker / vive_base_stations",
+                    "value": "shadow, shadow_sensor, shadow_sensors, movesense,\npipo_motion / pipo_range, mindrove, vive_tracker / vive_base_stations",
                     "value_type": "str"
                 },
                 "1": {
@@ -179,7 +179,7 @@
                 },
                 "2": {
                     "name": "width",
-                    "value": 389,
+                    "value": 451,
                     "value_type": "int"
                 },
                 "3": {
@@ -193,7 +193,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "shadow, shadow_sensor, shadow_sensors, movesense,\npipo_motion / pipo_range, vive_tracker / vive_base_stations",
+            "text": "shadow, shadow_sensor, shadow_sensors, movesense,\npipo_motion / pipo_range, mindrove, vive_tracker / vive_base_stations",
             "id": 759,
             "visibility": "show_all",
             "draggable": true,
