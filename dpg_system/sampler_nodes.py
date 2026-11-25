@@ -914,6 +914,18 @@ class SamplerMultiVoiceNode(Node):
         self.sync_ui_to_state()
 
 
+# Grain settings a newly loaded sound starts with (granular_sampler).
+# Patches save each sound's own settings, so changing these leaves saved
+# patches as they were.
+GRANULAR_DEFAULTS = {
+    "density": 60.0,
+    "grain_dur": 0.16,
+    "jitter_pos": 0.0,
+    "jitter_pitch": 0.001,
+    "jitter_dur": 0.001,
+}
+
+
 class Sound:
     def __init__(self, filepath, base_params=None):
         self.sample = Sample(filepath)
@@ -930,11 +942,7 @@ class Sound:
             "sample_start": 0,
             "sample_end": -1,
             "crossfade": 0,
-            "density": 20.0,
-            "grain_dur": 0.1,
-            "jitter_pos": 0.05,
-            "jitter_pitch": 0.0,
-            "jitter_dur": 0.0
+            **GRANULAR_DEFAULTS
         }
         if base_params:
             self.params.update(base_params)
@@ -1495,11 +1503,11 @@ class PolyphonicSamplerNode(Node):
 
             # Granular Params
             if hasattr(self, 'density_input'):
-                 self.density_input.set(snd.params.get("density", 20.0))
-                 self.grain_dur_input.set(snd.params.get("grain_dur", 0.1))
-                 self.jitter_pos_input.set(snd.params.get("jitter_pos", 0.05))
-                 self.jitter_pitch_input.set(snd.params.get("jitter_pitch", 0.0))
-                 self.jitter_dur_input.set(snd.params.get("jitter_dur", 0.0))
+                 self.density_input.set(snd.params.get("density", GRANULAR_DEFAULTS["density"]))
+                 self.grain_dur_input.set(snd.params.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"]))
+                 self.jitter_pos_input.set(snd.params.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"]))
+                 self.jitter_pitch_input.set(snd.params.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"]))
+                 self.jitter_dur_input.set(snd.params.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"]))
         else:
             self.file_label.set("Empty")
             self.length_label.set("")
@@ -2163,15 +2171,15 @@ class GranularSamplerNode(PolyphonicSamplerNode):
         
         # Granular Parameters Widgets
         self.add_label("Granular Params")
-        self.g_density = self.add_input('grain density', widget_type='drag_float', default_value=20.0, min=0.1, max=2000.0, callback=self.on_granular_edit)
-        self.g_dur = self.add_input('grain_size (s)', widget_type='drag_float', default_value=0.1, min=0.001, max=1.0, callback=self.on_granular_edit)
+        self.g_density = self.add_input('grain density', widget_type='drag_float', default_value=GRANULAR_DEFAULTS["density"], min=0.1, max=2000.0, callback=self.on_granular_edit)
+        self.g_dur = self.add_input('grain_size (s)', widget_type='drag_float', default_value=GRANULAR_DEFAULTS["grain_dur"], min=0.001, max=1.0, callback=self.on_granular_edit)
         
         # New: Grain Position Slider (Mod Input)
         self.pos_mod_input = self.add_input('grain position', widget_type='slider_float', default_value=0.0, min=0.0, max=1.0, callback=self.on_pos_change, widget_width=240)
 
-        self.g_jit_pos = self.add_input('jitter pos', widget_type='drag_float', default_value=0.05, min=0.0, max=1.0, callback=self.on_granular_edit)
-        self.g_jit_pitch = self.add_input('jitter pitch', widget_type='drag_float', default_value=0.0, min=0.0, max=1.0, callback=self.on_granular_edit)
-        self.g_jit_dur = self.add_input('jitter size', widget_type='drag_float', default_value=0.0, min=0.0, max=1.0, callback=self.on_granular_edit)
+        self.g_jit_pos = self.add_input('jitter pos', widget_type='drag_float', default_value=GRANULAR_DEFAULTS["jitter_pos"], min=0.0, max=1.0, callback=self.on_granular_edit)
+        self.g_jit_pitch = self.add_input('jitter pitch', widget_type='drag_float', default_value=GRANULAR_DEFAULTS["jitter_pitch"], min=0.0, max=1.0, callback=self.on_granular_edit)
+        self.g_jit_dur = self.add_input('jitter size', widget_type='drag_float', default_value=GRANULAR_DEFAULTS["jitter_dur"], min=0.0, max=1.0, callback=self.on_granular_edit)
         
     def create_loop_widgets(self):
         # Override to prevent creation of loop widgets in Granular Node.
@@ -2196,21 +2204,21 @@ class GranularSamplerNode(PolyphonicSamplerNode):
             # We need to wrap or rely on super's state. Super sets ignore_updates=True then False.
             # So we should call super, then do our own block with ignore_updates=True
             self.ignore_updates = True
-            self.g_density.set(20.0)
-            self.g_dur.set(0.1)
-            self.g_jit_pos.set(0.05)
-            self.g_jit_pitch.set(0.0)
-            self.g_jit_dur.set(0.0)
+            self.g_density.set(GRANULAR_DEFAULTS["density"])
+            self.g_dur.set(GRANULAR_DEFAULTS["grain_dur"])
+            self.g_jit_pos.set(GRANULAR_DEFAULTS["jitter_pos"])
+            self.g_jit_pitch.set(GRANULAR_DEFAULTS["jitter_pitch"])
+            self.g_jit_dur.set(GRANULAR_DEFAULTS["jitter_dur"])
             self.ignore_updates = False
             return
 
         snd = self.sounds[sid]
         self.ignore_updates = True
-        self.g_density.set(snd.params.get("density", 20.0))
-        self.g_dur.set(snd.params.get("grain_dur", 0.1))
-        self.g_jit_pos.set(snd.params.get("jitter_pos", 0.05))
-        self.g_jit_pitch.set(snd.params.get("jitter_pitch", 0.0))
-        self.g_jit_dur.set(snd.params.get("jitter_dur", 0.0))
+        self.g_density.set(snd.params.get("density", GRANULAR_DEFAULTS["density"]))
+        self.g_dur.set(snd.params.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"]))
+        self.g_jit_pos.set(snd.params.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"]))
+        self.g_jit_pitch.set(snd.params.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"]))
+        self.g_jit_dur.set(snd.params.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"]))
         self.ignore_updates = False
 
     def on_granular_edit(self):
@@ -2301,11 +2309,11 @@ class GranularSamplerNode(PolyphonicSamplerNode):
                  e.set_voice_envelope(idx, vp["attack"], vp["decay"], vp["decay_curve"])
                  
                  # Granular Params from Sound
-                 d = vp.get("density", 20.0)
-                 dur = vp.get("grain_dur", 0.1)
-                 jp = vp.get("jitter_pos", 0.05)
-                 jpi = vp.get("jitter_pitch", 0.0)
-                 jd = vp.get("jitter_dur", 0.0)
+                 d = vp.get("density", GRANULAR_DEFAULTS["density"])
+                 dur = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
+                 jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
+                 jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
+                 jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
                  
                  e.set_voice_mode(idx, "granular")
                  e.set_voice_granular_params(idx, d, dur, jp, jpi, jd)
@@ -2385,11 +2393,11 @@ class GranularSamplerNode(PolyphonicSamplerNode):
                             eff_pitch = vp["pitch"]
                             
                             # Granular Params from Sound (Per-Sound!)
-                            d = vp.get("density", 20.0)
-                            dur_s = vp.get("grain_dur", 0.1)
-                            jp = vp.get("jitter_pos", 0.05)
-                            jpi = vp.get("jitter_pitch", 0.0)
-                            jd = vp.get("jitter_dur", 0.0)
+                            d = vp.get("density", GRANULAR_DEFAULTS["density"])
+                            dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
+                            jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
+                            jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
+                            jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
                             
                             SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
                             SamplerEngineNode.engine.set_voice_grain_position(idx, pos)
@@ -2481,11 +2489,11 @@ class GranularSamplerNode(PolyphonicSamplerNode):
                             eff_pitch = vp["pitch"]
                             
                             # Granular Params from Sound (Per-Sound!)
-                            d = vp.get("density", 20.0)
-                            dur_s = vp.get("grain_dur", 0.1)
-                            jp = vp.get("jitter_pos", 0.05)
-                            jpi = vp.get("jitter_pitch", 0.0)
-                            jd = vp.get("jitter_dur", 0.0)
+                            d = vp.get("density", GRANULAR_DEFAULTS["density"])
+                            dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
+                            jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
+                            jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
+                            jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
                             
                             SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
                             SamplerEngineNode.engine.set_voice_grain_position(idx, pos)
@@ -2556,11 +2564,11 @@ class GranularSamplerNode(PolyphonicSamplerNode):
                 eff_pitch = vp["pitch"] # Use sound pitch, ignore MIDI note pitch
                 
                 # Granular Params
-                d = vp.get("density", 20.0)
-                dur_s = vp.get("grain_dur", 0.1)
-                jp = vp.get("jitter_pos", 0.05)
-                jpi = vp.get("jitter_pitch", 0.0)
-                jd = vp.get("jitter_dur", 0.0)
+                d = vp.get("density", GRANULAR_DEFAULTS["density"])
+                dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
+                jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
+                jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
+                jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
                 
                 if SamplerEngineNode.engine:
                     SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
@@ -2629,11 +2637,11 @@ class GranularSamplerNode(PolyphonicSamplerNode):
              eff_pitch = vp["pitch"] * pitch_mult
              
              # Granular Params from Sound
-             d = vp.get("density", 20.0)
-             dur_s = vp.get("grain_dur", 0.1)
-             jp = vp.get("jitter_pos", 0.05)
-             jpi = vp.get("jitter_pitch", 0.0)
-             jd = vp.get("jitter_dur", 0.0)
+             d = vp.get("density", GRANULAR_DEFAULTS["density"])
+             dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
+             jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
+             jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
+             jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
              
              if SamplerEngineNode.engine:
                  SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
