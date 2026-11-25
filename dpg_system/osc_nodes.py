@@ -1952,7 +1952,14 @@ class OSCSourceNode(OSCThreadingSource, OSCRegistrableMixin, Node):
 
 class PipoMotionSourceNode(Node):
     """Receives OSC from a PiPo-Motion sensor and outputs yaw, pitch, roll as separate floats, acceleration as an np.array,
-    and (when the sensor is set to send /motion/quat{w,x,y,z}) the orientation as a scalar-first quaternion."""
+    and (when the sensor is set to send /motion/quat{w,x,y,z}) the orientation as a scalar-first quaternion.
+
+    Messages are received on the server thread but sent on the main thread,
+    every one of them, in order, at the next frame. Sending from the server
+    thread ran the whole downstream patch beside the main loop: a sampler's
+    fade input could start a voice while its frame_task was rebuilding the
+    voice list, losing the voice (left sounding, later stolen mid-grain).
+    """
 
     @staticmethod
     def factory(name, data, args=None):
@@ -1965,7 +1972,6 @@ class PipoMotionSourceNode(Node):
         self.server = None
         self.server_thread = None
         self.dispatcher = None
-        self.lock = threading.Lock()
 
         # default port
         self.source_port = 8000
@@ -1990,6 +1996,9 @@ class PipoMotionSourceNode(Node):
         self.quat_seen = 0
         self.quat_index = {'/motion/quatw': 0, '/motion/quatx': 1, '/motion/quaty': 2, '/motion/quatz': 3}
 
+        # (address, value) from the server thread, drained by frame_task
+        self.received = queue.SimpleQueue()
+        self.add_frame_task()
         self.start_serving()
 
     def port_changed(self):
@@ -2000,37 +2009,45 @@ class PipoMotionSourceNode(Node):
             self.start_serving()
 
     def osc_handler(self, address, *args):
-        if self.lock.acquire(blocking=True):
+        # Server thread: only hand the message over.
+        if len(args) > 0:
             try:
-                value = 0.0
-                if len(args) > 0:
-                    try:
-                        value = float(args[0])
-                    except (ValueError, TypeError):
-                        return
+                value = float(args[0])
+            except (ValueError, TypeError):
+                return
+        else:
+            value = 0.0
+        self.received.put((address, value))
 
-                if address == '/motion/yaw':
-                    self.yaw_output.send(value)
-                elif address == '/motion/pitch':
-                    self.pitch_output.send(value)
-                elif address == '/motion/roll':
-                    self.roll_output.send(value)
-                elif address == '/motion/accX':
-                    self.acc[0] = value
-                elif address == '/motion/accY':
-                    self.acc[1] = value
-                elif address == '/motion/accZ':
-                    self.acc[2] = value
-                    self.acc_output.send(self.acc.copy())
-                elif address in self.quat_index:
-                    index = self.quat_index[address]
-                    self.quat[index] = value
-                    self.quat_seen |= (1 << index)
-                    if self.quat_seen == 0b1111:
-                        self.quat_seen = 0
-                        self.quat_output.send(self.quat.copy())
-            finally:
-                self.lock.release()
+    def frame_task(self):
+        while True:
+            try:
+                address, value = self.received.get_nowait()
+            except queue.Empty:
+                return
+            self.dispatch(address, value)
+
+    def dispatch(self, address, value):
+        if address == '/motion/yaw':
+            self.yaw_output.send(value)
+        elif address == '/motion/pitch':
+            self.pitch_output.send(value)
+        elif address == '/motion/roll':
+            self.roll_output.send(value)
+        elif address == '/motion/accX':
+            self.acc[0] = value
+        elif address == '/motion/accY':
+            self.acc[1] = value
+        elif address == '/motion/accZ':
+            self.acc[2] = value
+            self.acc_output.send(self.acc.copy())
+        elif address in self.quat_index:
+            index = self.quat_index[address]
+            self.quat[index] = value
+            self.quat_seen |= (1 << index)
+            if self.quat_seen == 0b1111:
+                self.quat_seen = 0
+                self.quat_output.send(self.quat.copy())
 
     def start_serving(self):
         try:
@@ -2043,7 +2060,11 @@ class PipoMotionSourceNode(Node):
             self.dispatcher.map('/motion/accZ', self.osc_handler)
             for address in self.quat_index:
                 self.dispatcher.map(address, self.osc_handler)
-            self.server = osc_server.ThreadingOSCUDPServer(('0.0.0.0', self.source_port), self.dispatcher)
+            # One thread, messages in arrival order. The threading server
+            # started a thread per packet: Wi-Fi delivers this sensor's
+            # stream in bursts of ~80 packets, and each burst spawned ~80
+            # threads at once, out of order, competing with the audio thread.
+            self.server = osc_server.BlockingOSCUDPServer(('0.0.0.0', self.source_port), self.dispatcher)
             self.server_thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.server_thread.start()
         except Exception as e:
@@ -2068,7 +2089,10 @@ class PipoMotionSourceNode(Node):
         if thread is not None:
             thread.join(timeout=2.0)
 
-    def cleanup(self):
+    def custom_cleanup(self):
+        # Called from Node.cleanup, which also removes the frame task and
+        # this node's links and widgets (overriding cleanup itself skipped
+        # all of that).
         def _stop():
             self.destroy_server()
         stop_thread = threading.Thread(target=_stop, daemon=True)
@@ -2076,7 +2100,10 @@ class PipoMotionSourceNode(Node):
 
 
 class PipoRangeSourceNode(Node):
-    """Receives OSC from a PiPo range sensor and outputs distance as a float."""
+    """Receives OSC from a PiPo range sensor and outputs distance as a float.
+
+    Received on the server thread, sent on the main thread at the next frame
+    (see PipoMotionSourceNode)."""
 
     @staticmethod
     def factory(name, data, args=None):
@@ -2089,7 +2116,6 @@ class PipoRangeSourceNode(Node):
         self.server = None
         self.server_thread = None
         self.dispatcher = None
-        self.lock = threading.Lock()
 
         self.source_port = 8001
         if args is not None:
@@ -2101,6 +2127,8 @@ class PipoRangeSourceNode(Node):
         self.port_property = self.add_property('port', widget_type='input_int', default_value=self.source_port, callback=self.port_changed)
         self.dist_output = self.add_output('dist')
 
+        self.received = queue.SimpleQueue()
+        self.add_frame_task()
         self.start_serving()
 
     def port_changed(self):
@@ -2111,24 +2139,33 @@ class PipoRangeSourceNode(Node):
             self.start_serving()
 
     def osc_handler(self, address, *args):
-        if self.lock.acquire(blocking=True):
+        # Server thread: only hand the value over.
+        value = 0.0
+        if len(args) > 0:
             try:
-                value = 0.0
-                if len(args) > 0:
-                    try:
-                        value = float(args[0])
-                    except (ValueError, TypeError):
-                        return
-                if address == '/range/dist':
-                    self.dist_output.send(value)
-            finally:
-                self.lock.release()
+                value = float(args[0])
+            except (ValueError, TypeError):
+                return
+        if address == '/range/dist':
+            self.received.put(value)
+
+    def frame_task(self):
+        while True:
+            try:
+                value = self.received.get_nowait()
+            except queue.Empty:
+                return
+            self.dist_output.send(value)
 
     def start_serving(self):
         try:
             self.dispatcher = Dispatcher()
             self.dispatcher.map('/range/dist', self.osc_handler)
-            self.server = osc_server.ThreadingOSCUDPServer(('0.0.0.0', self.source_port), self.dispatcher)
+            # One thread, messages in arrival order. The threading server
+            # started a thread per packet: Wi-Fi delivers this sensor's
+            # stream in bursts of ~80 packets, and each burst spawned ~80
+            # threads at once, out of order, competing with the audio thread.
+            self.server = osc_server.BlockingOSCUDPServer(('0.0.0.0', self.source_port), self.dispatcher)
             self.server_thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.server_thread.start()
         except Exception as e:
@@ -2153,7 +2190,9 @@ class PipoRangeSourceNode(Node):
         if thread is not None:
             thread.join(timeout=2.0)
 
-    def cleanup(self):
+    def custom_cleanup(self):
+        # Called from Node.cleanup, which also removes the frame task and
+        # this node's links and widgets.
         def _stop():
             self.destroy_server()
         stop_thread = threading.Thread(target=_stop, daemon=True)
