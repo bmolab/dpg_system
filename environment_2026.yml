@@ -77,6 +77,7 @@ dependencies:
     - ffmpeg-python
     - fuzzywuzzy
     - matplotlib
+    - rapidfuzz
     - psutil
     - pydantic
     - python-levenshtein

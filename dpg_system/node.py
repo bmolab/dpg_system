@@ -5,7 +5,7 @@ import numpy as np
 from dpg_system.conversion_utils import *
 import json
 from typing import List, Any, Callable, Union, Tuple, Optional, Dict, Set, Type, TypeVar, cast
-from fuzzywuzzy import fuzz
+from rapidfuzz import fuzz, process as fuzz_process
 import sys
 import os
 import threading
@@ -4670,59 +4670,48 @@ class PlaceholderNameNode(Node):
             best = max(best, score)
         return best
 
-    def calc_fuzz(self, test: str, node_name: str) -> float:
-        test = test.lower()
-        node_name = node_name.lower()
-        if test == node_name:
-            return 100
-        return max(self.edit_score(test, node_name), self.word_score(test, node_name))
-
-    def edit_score(self, test: str, node_name: str) -> float:
-        ratio = fuzz.partial_ratio(node_name.lower(), test.lower())
-        full_ratio = fuzz.ratio(node_name.lower(), test.lower())
-
-        if ratio == 100:
-            test_len = len(test)
-            node_len = len(node_name)
-            if test_len > node_len:
-                if node_name[:node_len] != test[:node_len]:
-                    ratio = (full_ratio * 2 + ratio) / 3
-            else:
-                if node_name[:test_len] != test[:test_len]:
-                    ratio = (full_ratio * 2 + ratio) / 3
-        len_ratio = len(test) / len(node_name)
-
-        if len_ratio < 1:
-            len_ratio = pow(len_ratio, 4)
-        len_ratio = len_ratio * .5 + 0.5
-        final_ratio = (ratio * (1 - len_ratio) + full_ratio * len_ratio)
-        return final_ratio
-
     def fuzzy_score(self, test: str) -> None:
-        scores: Dict[str, float] = {}
-        for index, node_name in enumerate(self.node_list):
-            final_ratio = self.calc_fuzz(test, node_name)
-            scores[node_name] = final_ratio
+        # Runs on every keystroke. The edit-distance part goes through
+        # rapidfuzz's cdist, which scores every name in C with the GIL
+        # released; scoring name by name in Python (fuzzywuzzy) held the GIL
+        # ~16 ms per key and stretched the Python audio callback past its
+        # block period -> clicks while typing into a placeholder.
+        test = test.lower()
+        names = list(dict.fromkeys(list(self.node_list) + list(self.variable_list)
+                                   + list(self.patcher_list) + list(self.action_list)))
+        if len(names) == 0 or len(test) == 0:
+            self.filtered_list = []
+            return
+        lowered = [n.lower() for n in names]
+        partial = np.round(fuzz_process.cdist(lowered, [test], scorer=fuzz.partial_ratio, workers=1)[:, 0])
+        full = np.round(fuzz_process.cdist(lowered, [test], scorer=fuzz.ratio, workers=1)[:, 0])
 
-        for index, variable_name in enumerate(self.variable_list):
-            final_ratio = self.calc_fuzz(test, variable_name)
-            scores[variable_name] = final_ratio
+        # a substring match that is not at the start of the name counts less
+        test_len = len(test)
+        for i in np.nonzero(partial == 100)[0]:
+            name = lowered[i]
+            n = min(test_len, len(name))
+            if name[:n] != test[:n]:
+                partial[i] = (full[i] * 2 + partial[i]) / 3
 
-        for index, patcher_name in enumerate(self.patcher_list):
-            final_ratio = self.calc_fuzz(test, patcher_name)
-            scores[patcher_name] = final_ratio
+        name_lens = np.array([len(n) for n in lowered], dtype=np.float64)
+        len_ratio = test_len / np.maximum(name_lens, 1)
+        len_ratio = np.where(len_ratio < 1, len_ratio ** 4, len_ratio) * .5 + .5
+        scores = partial * (1 - len_ratio) + full * len_ratio
 
-        for index, action_name in enumerate(self.action_list):
-            final_ratio = self.calc_fuzz(test, action_name)
-            scores[action_name] = final_ratio
+        for i, name in enumerate(lowered):
+            if name == test:
+                scores[i] = 100
+            elif test in name:  # word_score needs test as a substring
+                scores[i] = max(scores[i], self.word_score(test, name))
 
-        sorted_scores = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+        order = sorted(range(len(names)), key=lambda i: scores[i], reverse=True)
         self.filtered_list = []
-        for index, item in enumerate(sorted_scores):
-            if item[1] == 100:
-                self.filtered_list.append(item[0])
-            elif item[1] > 20 and len(self.filtered_list) < 10:
-                self.filtered_list.append(item[0])
+        for i in order:
+            if scores[i] == 100:
+                self.filtered_list.append(names[i])
+            elif scores[i] > 20 and len(self.filtered_list) < 10:
+                self.filtered_list.append(names[i])
 
     def increment_widget(self, widget: PropertyWidget) -> None:
         filter_name = dpg.get_value(self.node_list_box.widget.uuid)
