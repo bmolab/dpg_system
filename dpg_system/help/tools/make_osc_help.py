@@ -439,10 +439,30 @@ THE NODES:
 pipo_motion  orientation and acceleration
 pipo_range   a distance reading
 
-These take data from a Pipo Motion or a phone running a sensor-streaming app, 
-over OSC, on a port you set. That makes a small wireless inertial sensor - 
-useful for testing a patch without setting up a suit, for a hand-held prop, 
-for a second performer, or for putting a sensor somewhere a suit will not go.
+These take data from a Pipo sensor over OSC, on a port you set. That makes a 
+small wireless inertial sensor - useful for testing a patch without setting up 
+a suit, for a hand-held prop, for a second performer, or for putting a sensor 
+somewhere a suit will not go.
+
+CHOOSING AND CLAIMING A SENSOR:
+The node finds the Pipo sensors on the network itself and lists them in its 
+'sensor' menu - pipo_motion lists the motion sensors, pipo_range the range 
+sensors. The names are the ones given on each sensor's own config page (a 
+sensor named motion1 is pipo-motion1.local on the network). Give every sensor 
+a different name, or they cannot be told apart.
+
+Picking a sensor shows, in the status line, where it is sending now. To make it 
+send to this node, press 'claim' in the options: the node writes this 
+computer's address and the node's port into the sensor's settings - the same 
+change you would make on the config page - and the data starts arriving at 
+once, with no restart. Nothing is written if the sensor already sends here.
+
+The claim stays in the sensor, so it holds until someone claims it from 
+elsewhere. To use the sensors with another computer, claim them there. With 
+several sensors, use one node per sensor, each on its own port.
+
+The sensor puts its own name at the front of every address it sends 
+(/motion1/yaw), so renaming a sensor needs no change in the patch.
 
 WHAT YOU GET:
 pipo_motion gives yaw, pitch and roll as separate outlets, acceleration, and - 
@@ -471,16 +491,58 @@ right as negative twist, your front is the sensor's -x, so use
 swing_twist to measure from that pose rather than from magnetic north.
 
 SYNTAX:
-pipo_motion
-pipo_range
+pipo_motion [port] [sensor]
+pipo_range [port] [sensor]
 
 EXAMPLE:
-pipo_motion
+pipo_motion 8001 motion1
+
+The port defaults to 8000 (pipo_motion) and 8001 (pipo_range).
 
 INPUTS and PARAMETERS:
 
+sensor:
+The sensor this node reads, chosen from the sensors found on the network. 
+Its inlet takes messages:
+  claim                  make the sensor send to this node
+  claim <ip>             make it send to <ip>, at this node's port
+  claim <ip> <port>      make it send to <ip> and <port>
+  query                  show where the sensor sends now
+  scan                   search the network again
+  motion1                pick a sensor by name (or an ip address), 
+                         also for one that is not in the list
+
 port:
-The port to listen on. Set the sensor to send there.
+The port to listen on - and the port the sensor is told to send to when 
+claimed.
+
+OPTIONS:
+
+send yaw ... send acc magnitude (pipo_motion):
+Which channels the sensor sends. Ticking one changes the sensor at once (a run 
+of quick ticks is written as one change). Picking a sensor, or 'query', sets 
+the boxes to what the sensor sends now; 'claim' applies them, so a saved patch 
+claims its sensors with the channels it needs. A channel switched on is also 
+set to raw values, so the three acc axes always arrive in the same units. 
+Send only what the patch uses: every channel adds to the Wi-Fi traffic. Yaw, 
+pitch, roll, acc and quaternion are ticked on a new node.
+
+target ip:
+Where 'claim' points the sensor. 'auto' is this computer's address on the 
+network the sensor is on.
+
+claim:
+Point the sensor at the target ip and this node's port.
+
+scan:
+Search the network for sensors again (one is done when the node is made).
+
+claim on load:
+Claim the sensor each time the patch opens. Off by default, so opening a 
+patch does not take a sensor from another computer that is using it.
+
+The status line below the options reports what the last claim, query or scan 
+did.
 
 OUTPUTS: 
 
@@ -492,7 +554,17 @@ Acceleration.
 
 quaternion:
 Orientation as a scalar-first quaternion. Sends once all four components have 
-arrived; nothing comes out until the sensor is set to send them.
+arrived; nothing comes out unless 'send quaternion' is ticked.
+
+gyro:
+Rotation speed about the sensor's x, y and z axes ('send gyro').
+
+mag:
+The magnetometer reading, x y z ('send mag') - useful for seeing magnetic 
+disturbance directly.
+
+acc magnitude:
+The overall acceleration, one number ('send acc magnitude').
 
 dist (pipo_range):
 The distance reading.
@@ -502,32 +574,42 @@ The orientation comes from the same kind of sensor fusion a suit uses, so
 it has the same weakness: the heading depends on the magnetic field and is 
 wrong near steel. The pitch and roll come from gravity and are dependable; 
 the yaw is the one to distrust. That is the same story as the mag_offset help 
-patch tells for the suit, and the same reasoning applies."""
+patch tells for the suit, and the same reasoning applies.
+
+The data arrives over Wi-Fi in bursts rather than evenly; with the computer on 
+Ethernet the gaps are much shorter."""
 
 demo = [
-    {'key': 'pm', 'init': 'pipo_motion', 'pos': (30, 62), 'w': 260, 'h': 200},
-    {'key': 'c0', 'comment': True, 'text': 'set the port the sensor sends to',
-     'pos': (30, 275)},
+    {'key': 'mq', 'init': 'message', 'pos': (30, 62), 'w': 130, 'h': 42,
+     'props': {'text in': 'query', 'font size': '24'}},
+    {'key': 'mc', 'init': 'message', 'pos': (180, 62), 'w': 130, 'h': 42,
+     'props': {'text in': 'claim', 'font size': '24'}},
+    {'key': 'c5', 'comment': True, 'text': 'pick a sensor in the menu; query shows where\nit sends, claim makes it send here',
+     'pos': (300, 62)},
+    {'key': 'pm', 'init': 'pipo_motion', 'pos': (30, 122), 'w': 169, 'h': 154},
+    {'key': 'c0', 'comment': True, 'text': 'target ip, scan and claim on load\nare in the options',
+     'pos': (30, 290)},
     {'key': 'f1', 'init': 'float', 'pos': (30, 315), 'w': 127, 'h': 42, 'props': FLT},
     {'key': 'f2', 'init': 'float', 'pos': (180, 315), 'w': 127, 'h': 42, 'props': FLT},
     {'key': 'f3', 'init': 'float', 'pos': (330, 315), 'w': 127, 'h': 42, 'props': FLT},
     {'key': 'c1', 'comment': True, 'text': 'yaw, pitch, roll - pitch and roll are\ndependable; yaw is the magnetic one',
      'pos': (30, 370)},
-    {'key': 'st', 'init': 'swing_twist x z', 'pos': (30, 445), 'w': 300, 'h': 190,
+    {'key': 'st', 'init': 'swing_twist x z', 'pos': (30, 435), 'w': 300, 'h': 190,
      'props': {'twist axis': 'x', 'up axis': 'z'}},
-    {'key': 'f4', 'init': 'float', 'pos': (30, 650), 'w': 127, 'h': 42, 'props': FLT},
-    {'key': 'f5', 'init': 'float', 'pos': (180, 650), 'w': 127, 'h': 42, 'props': FLT},
-    {'key': 'f6', 'init': 'float', 'pos': (330, 650), 'w': 127, 'h': 42, 'props': FLT},
+    {'key': 'f4', 'init': 'float', 'pos': (30, 640), 'w': 127, 'h': 42, 'props': FLT},
+    {'key': 'f5', 'init': 'float', 'pos': (180, 640), 'w': 127, 'h': 42, 'props': FLT},
+    {'key': 'f6', 'init': 'float', 'pos': (330, 640), 'w': 127, 'h': 42, 'props': FLT},
     {'key': 'c3', 'comment': True, 'text': 'the quaternion outlet through swing_twist:\nazimuth, elevation, and a roll that stays roll\nhowever the sensor is tipped',
-     'pos': (30, 705)},
-    {'key': 'p1', 'init': 'plot', 'pos': (360, 62), 'w': 208, 'h': 176,
+     'pos': (30, 695)},
+    {'key': 'p1', 'init': 'plot', 'pos': (490, 122), 'w': 208, 'h': 176,
      'props': PLOT(-2.0, 2.0)},
     {'key': 'c4', 'comment': True, 'text': 'acceleration needs no heading,\nso no magnetic error',
-     'pos': (360, 245)},
+     'pos': (490, 305)},
 ]
-links = [('pm', 'yaw', 'f1', ''), ('pm', 'pitch', 'f2', ''), ('pm', 'roll', 'f3', ''),
+links = [('mq', 'message out', 'pm', 'sensor'), ('mc', 'message out', 'pm', 'sensor'),
+         ('pm', 'yaw', 'f1', ''), ('pm', 'pitch', 'f2', ''), ('pm', 'roll', 'f3', ''),
          ('pm', 'quaternion', 'st', 'quaternion'),
          ('st', 'azimuth', 'f4', ''), ('st', 'elevation', 'f5', ''), ('st', 'twist', 'f6', ''),
          ('pm', 'acc', 'p1', 'y')]
 print(build('pipo_motion', 'pipo_motion - a small wireless sensor', body, demo, links,
-            demo_width=600, text_width=790, text_height=760))
+            demo_width=720, text_width=790, text_height=760))

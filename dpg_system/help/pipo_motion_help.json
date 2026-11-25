@@ -1,11 +1,11 @@
 {
     "height": 881,
-    "width": 1779,
+    "width": 1909,
     "position": [
         100,
         100
     ],
-    "id": 866,
+    "id": 977,
     "name": "pipo_motion_help",
     "path": "/Users/drokeby/dpg_system/dpg_system/help/pipo_motion_help.json",
     "nodes": {
@@ -56,7 +56,7 @@
         "2": {
             "name": "text_block",
             "id": 311,
-            "position_x": 941,
+            "position_x": 1071,
             "position_y": 45,
             "width": 798,
             "height": 776,
@@ -66,7 +66,7 @@
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "Two nodes that read a Pipo sensor over the network.\n\nTHE NODES:\n\npipo_motion  orientation and acceleration\npipo_range   a distance reading\n\nThese take data from a Pipo Motion or a phone running a sensor-streaming app,  over OSC, on a port you set. That makes a small wireless inertial sensor -  useful for testing a patch without setting up a suit, for a hand-held prop,  for a second performer, or for putting a sensor somewhere a suit will not go.\n\nWHAT YOU GET:\npipo_motion gives yaw, pitch and roll as separate outlets, acceleration, and -  when the sensor is set to send its quaternion - the orientation as one  quaternion, scalar first.\n\nYaw, pitch and roll are Euler angles. They read well on a display but  gimbal-lock and are awkward to do arithmetic on, and for a sensor held in the  hand they stop matching what the hand feels as soon as it is tipped - see the  swing_twist help patch for why. Prefer the quaternion outlet whenever the  sensor can send it, and feed it to swing_twist for a hand-held reading or to  quaternion_relative to measure from a captured starting pose.\n\nThe acceleration outlet is directly useful for movement work because it does  not depend on a heading and so is not subject to magnetic error.\n\npipo_range gives a distance, from whatever ranging sensor the device offers.\n\nTHE SENSOR'S AXES:\nThe Pipo Motion has z up, pitch about y and roll about x - so x is along the  sensor, and is the axis to name as 'twist axis' in swing_twist, with 'up axis'  set to z: 'swing_twist x z'. Which END of the sensor you call the front decides  the sign: if tipping the front up reads as negative elevation and rolling  right as negative twist, your front is the sensor's -x, so use  'swing_twist -x z'. Hold the sensor straight and press 'set neutral' on  swing_twist to measure from that pose rather than from magnetic north.\n\nSYNTAX:\npipo_motion\npipo_range\n\nEXAMPLE:\npipo_motion\n\nINPUTS and PARAMETERS:\n\nport:\nThe port to listen on. Set the sensor to send there.\n\nOUTPUTS: \n\nyaw / pitch / roll:\nOrientation, as angles.\n\nacc:\nAcceleration.\n\nquaternion:\nOrientation as a scalar-first quaternion. Sends once all four components have  arrived; nothing comes out until the sensor is set to send them.\n\ndist (pipo_range):\nThe distance reading.\n\nWHAT TO EXPECT OF THE DATA:\nThe orientation comes from the same kind of sensor fusion a suit uses, so  it has the same weakness: the heading depends on the magnetic field and is  wrong near steel. The pitch and roll come from gravity and are dependable; \nthe yaw is the one to distrust. That is the same story as the mag_offset help  patch tells for the suit, and the same reasoning applies.",
+                    "value": "Two nodes that read a Pipo sensor over the network.\n\nTHE NODES:\n\npipo_motion  orientation and acceleration\npipo_range   a distance reading\n\nThese take data from a Pipo sensor over OSC, on a port you set. That makes a  small wireless inertial sensor - useful for testing a patch without setting up  a suit, for a hand-held prop, for a second performer, or for putting a sensor  somewhere a suit will not go.\n\nCHOOSING AND CLAIMING A SENSOR:\nThe node finds the Pipo sensors on the network itself and lists them in its  'sensor' menu - pipo_motion lists the motion sensors, pipo_range the range  sensors. The names are the ones given on each sensor's own config page (a  sensor named motion1 is pipo-motion1.local on the network). Give every sensor  a different name, or they cannot be told apart.\n\nPicking a sensor shows, in the status line, where it is sending now. To make it  send to this node, press 'claim' in the options: the node writes this  computer's address and the node's port into the sensor's settings - the same  change you would make on the config page - and the data starts arriving at  once, with no restart. Nothing is written if the sensor already sends here.\n\nThe claim stays in the sensor, so it holds until someone claims it from  elsewhere. To use the sensors with another computer, claim them there. With  several sensors, use one node per sensor, each on its own port.\n\nThe sensor puts its own name at the front of every address it sends  (/motion1/yaw), so renaming a sensor needs no change in the patch.\n\nWHAT YOU GET:\npipo_motion gives yaw, pitch and roll as separate outlets, acceleration, and -  when the sensor is set to send its quaternion - the orientation as one  quaternion, scalar first.\n\nYaw, pitch and roll are Euler angles. They read well on a display but  gimbal-lock and are awkward to do arithmetic on, and for a sensor held in the  hand they stop matching what the hand feels as soon as it is tipped - see the  swing_twist help patch for why. Prefer the quaternion outlet whenever the  sensor can send it, and feed it to swing_twist for a hand-held reading or to  quaternion_relative to measure from a captured starting pose.\n\nThe acceleration outlet is directly useful for movement work because it does  not depend on a heading and so is not subject to magnetic error.\n\npipo_range gives a distance, from whatever ranging sensor the device offers.\n\nTHE SENSOR'S AXES:\nThe Pipo Motion has z up, pitch about y and roll about x - so x is along the  sensor, and is the axis to name as 'twist axis' in swing_twist, with 'up axis'  set to z: 'swing_twist x z'. Which END of the sensor you call the front decides  the sign: if tipping the front up reads as negative elevation and rolling  right as negative twist, your front is the sensor's -x, so use  'swing_twist -x z'. Hold the sensor straight and press 'set neutral' on  swing_twist to measure from that pose rather than from magnetic north.\n\nSYNTAX:\npipo_motion [port] [sensor]\npipo_range [port] [sensor]\n\nEXAMPLE:\npipo_motion 8001 motion1\n\nThe port defaults to 8000 (pipo_motion) and 8001 (pipo_range).\n\nINPUTS and PARAMETERS:\n\nsensor:\nThe sensor this node reads, chosen from the sensors found on the network.  Its inlet takes messages:\n  claim                  make the sensor send to this node\n  claim <ip>             make it send to <ip>, at this node's port\n  claim <ip> <port>      make it send to <ip> and <port>\n  query                  show where the sensor sends now\n  scan                   search the network again\n  motion1                pick a sensor by name (or an ip address), \n                         also for one that is not in the list\n\nport:\nThe port to listen on - and the port the sensor is told to send to when  claimed.\n\nOPTIONS:\n\nsend yaw ... send acc magnitude (pipo_motion):\nWhich channels the sensor sends. Ticking one changes the sensor at once (a run  of quick ticks is written as one change). Picking a sensor, or 'query', sets  the boxes to what the sensor sends now; 'claim' applies them, so a saved patch  claims its sensors with the channels it needs. A channel switched on is also  set to raw values, so the three acc axes always arrive in the same units.  Send only what the patch uses: every channel adds to the Wi-Fi traffic. Yaw,  pitch, roll, acc and quaternion are ticked on a new node.\n\ntarget ip:\nWhere 'claim' points the sensor. 'auto' is this computer's address on the  network the sensor is on.\n\nclaim:\nPoint the sensor at the target ip and this node's port.\n\nscan:\nSearch the network for sensors again (one is done when the node is made).\n\nclaim on load:\nClaim the sensor each time the patch opens. Off by default, so opening a  patch does not take a sensor from another computer that is using it.\n\nThe status line below the options reports what the last claim, query or scan  did.\n\nOUTPUTS: \n\nyaw / pitch / roll:\nOrientation, as angles.\n\nacc:\nAcceleration.\n\nquaternion:\nOrientation as a scalar-first quaternion. Sends once all four components have  arrived; nothing comes out unless 'send quaternion' is ticked.\n\ngyro:\nRotation speed about the sensor's x, y and z axes ('send gyro').\n\nmag:\nThe magnetometer reading, x y z ('send mag') - useful for seeing magnetic  disturbance directly.\n\nacc magnitude:\nThe overall acceleration, one number ('send acc magnitude').\n\ndist (pipo_range):\nThe distance reading.\n\nWHAT TO EXPECT OF THE DATA:\nThe orientation comes from the same kind of sensor fusion a suit uses, so  it has the same weakness: the heading depends on the magnetic field and is  wrong near steel. The pitch and roll come from gravity and are dependable; \nthe yaw is the one to distrust. That is the same story as the mag_offset help  patch tells for the suit, and the same reasoning applies.\n\nThe data arrives over Wi-Fi in bursts rather than evenly; with the computer on  Ethernet the gaps are much shorter.",
                     "value_type": "str"
                 },
                 "1": {
@@ -90,36 +90,22 @@
                     "value_type": "str"
                 }
             },
-            "text": "Two nodes that read a Pipo sensor over the network.\n\nTHE NODES:\n\npipo_motion  orientation and acceleration\npipo_range   a distance reading\n\nThese take data from a Pipo Motion or a phone running a sensor-streaming app,  over OSC, on a port you set. That makes a small wireless inertial sensor -  useful for testing a patch without setting up a suit, for a hand-held prop,  for a second performer, or for putting a sensor somewhere a suit will not go.\n\nWHAT YOU GET:\npipo_motion gives yaw, pitch and roll as separate outlets, acceleration, and -  when the sensor is set to send its quaternion - the orientation as one  quaternion, scalar first.\n\nYaw, pitch and roll are Euler angles. They read well on a display but  gimbal-lock and are awkward to do arithmetic on, and for a sensor held in the  hand they stop matching what the hand feels as soon as it is tipped - see the  swing_twist help patch for why. Prefer the quaternion outlet whenever the  sensor can send it, and feed it to swing_twist for a hand-held reading or to  quaternion_relative to measure from a captured starting pose.\n\nThe acceleration outlet is directly useful for movement work because it does  not depend on a heading and so is not subject to magnetic error.\n\npipo_range gives a distance, from whatever ranging sensor the device offers.\n\nTHE SENSOR'S AXES:\nThe Pipo Motion has z up, pitch about y and roll about x - so x is along the  sensor, and is the axis to name as 'twist axis' in swing_twist, with 'up axis'  set to z: 'swing_twist x z'. Which END of the sensor you call the front decides  the sign: if tipping the front up reads as negative elevation and rolling  right as negative twist, your front is the sensor's -x, so use  'swing_twist -x z'. Hold the sensor straight and press 'set neutral' on  swing_twist to measure from that pose rather than from magnetic north.\n\nSYNTAX:\npipo_motion\npipo_range\n\nEXAMPLE:\npipo_motion\n\nINPUTS and PARAMETERS:\n\nport:\nThe port to listen on. Set the sensor to send there.\n\nOUTPUTS: \n\nyaw / pitch / roll:\nOrientation, as angles.\n\nacc:\nAcceleration.\n\nquaternion:\nOrientation as a scalar-first quaternion. Sends once all four components have  arrived; nothing comes out until the sensor is set to send them.\n\ndist (pipo_range):\nThe distance reading.\n\nWHAT TO EXPECT OF THE DATA:\nThe orientation comes from the same kind of sensor fusion a suit uses, so  it has the same weakness: the heading depends on the magnetic field and is  wrong near steel. The pitch and roll come from gravity and are dependable; \nthe yaw is the one to distrust. That is the same story as the mag_offset help  patch tells for the suit, and the same reasoning applies."
+            "text": "Two nodes that read a Pipo sensor over the network.\n\nTHE NODES:\n\npipo_motion  orientation and acceleration\npipo_range   a distance reading\n\nThese take data from a Pipo sensor over OSC, on a port you set. That makes a  small wireless inertial sensor - useful for testing a patch without setting up  a suit, for a hand-held prop, for a second performer, or for putting a sensor  somewhere a suit will not go.\n\nCHOOSING AND CLAIMING A SENSOR:\nThe node finds the Pipo sensors on the network itself and lists them in its  'sensor' menu - pipo_motion lists the motion sensors, pipo_range the range  sensors. The names are the ones given on each sensor's own config page (a  sensor named motion1 is pipo-motion1.local on the network). Give every sensor  a different name, or they cannot be told apart.\n\nPicking a sensor shows, in the status line, where it is sending now. To make it  send to this node, press 'claim' in the options: the node writes this  computer's address and the node's port into the sensor's settings - the same  change you would make on the config page - and the data starts arriving at  once, with no restart. Nothing is written if the sensor already sends here.\n\nThe claim stays in the sensor, so it holds until someone claims it from  elsewhere. To use the sensors with another computer, claim them there. With  several sensors, use one node per sensor, each on its own port.\n\nThe sensor puts its own name at the front of every address it sends  (/motion1/yaw), so renaming a sensor needs no change in the patch.\n\nWHAT YOU GET:\npipo_motion gives yaw, pitch and roll as separate outlets, acceleration, and -  when the sensor is set to send its quaternion - the orientation as one  quaternion, scalar first.\n\nYaw, pitch and roll are Euler angles. They read well on a display but  gimbal-lock and are awkward to do arithmetic on, and for a sensor held in the  hand they stop matching what the hand feels as soon as it is tipped - see the  swing_twist help patch for why. Prefer the quaternion outlet whenever the  sensor can send it, and feed it to swing_twist for a hand-held reading or to  quaternion_relative to measure from a captured starting pose.\n\nThe acceleration outlet is directly useful for movement work because it does  not depend on a heading and so is not subject to magnetic error.\n\npipo_range gives a distance, from whatever ranging sensor the device offers.\n\nTHE SENSOR'S AXES:\nThe Pipo Motion has z up, pitch about y and roll about x - so x is along the  sensor, and is the axis to name as 'twist axis' in swing_twist, with 'up axis'  set to z: 'swing_twist x z'. Which END of the sensor you call the front decides  the sign: if tipping the front up reads as negative elevation and rolling  right as negative twist, your front is the sensor's -x, so use  'swing_twist -x z'. Hold the sensor straight and press 'set neutral' on  swing_twist to measure from that pose rather than from magnetic north.\n\nSYNTAX:\npipo_motion [port] [sensor]\npipo_range [port] [sensor]\n\nEXAMPLE:\npipo_motion 8001 motion1\n\nThe port defaults to 8000 (pipo_motion) and 8001 (pipo_range).\n\nINPUTS and PARAMETERS:\n\nsensor:\nThe sensor this node reads, chosen from the sensors found on the network.  Its inlet takes messages:\n  claim                  make the sensor send to this node\n  claim <ip>             make it send to <ip>, at this node's port\n  claim <ip> <port>      make it send to <ip> and <port>\n  query                  show where the sensor sends now\n  scan                   search the network again\n  motion1                pick a sensor by name (or an ip address), \n                         also for one that is not in the list\n\nport:\nThe port to listen on - and the port the sensor is told to send to when  claimed.\n\nOPTIONS:\n\nsend yaw ... send acc magnitude (pipo_motion):\nWhich channels the sensor sends. Ticking one changes the sensor at once (a run  of quick ticks is written as one change). Picking a sensor, or 'query', sets  the boxes to what the sensor sends now; 'claim' applies them, so a saved patch  claims its sensors with the channels it needs. A channel switched on is also  set to raw values, so the three acc axes always arrive in the same units.  Send only what the patch uses: every channel adds to the Wi-Fi traffic. Yaw,  pitch, roll, acc and quaternion are ticked on a new node.\n\ntarget ip:\nWhere 'claim' points the sensor. 'auto' is this computer's address on the  network the sensor is on.\n\nclaim:\nPoint the sensor at the target ip and this node's port.\n\nscan:\nSearch the network for sensors again (one is done when the node is made).\n\nclaim on load:\nClaim the sensor each time the patch opens. Off by default, so opening a  patch does not take a sensor from another computer that is using it.\n\nThe status line below the options reports what the last claim, query or scan  did.\n\nOUTPUTS: \n\nyaw / pitch / roll:\nOrientation, as angles.\n\nacc:\nAcceleration.\n\nquaternion:\nOrientation as a scalar-first quaternion. Sends once all four components have  arrived; nothing comes out unless 'send quaternion' is ticked.\n\ngyro:\nRotation speed about the sensor's x, y and z axes ('send gyro').\n\nmag:\nThe magnetometer reading, x y z ('send mag') - useful for seeing magnetic  disturbance directly.\n\nacc magnitude:\nThe overall acceleration, one number ('send acc magnitude').\n\ndist (pipo_range):\nThe distance reading.\n\nWHAT TO EXPECT OF THE DATA:\nThe orientation comes from the same kind of sensor fusion a suit uses, so  it has the same weakness: the heading depends on the magnetic field and is  wrong near steel. The pitch and roll come from gravity and are dependable; \nthe yaw is the one to distrust. That is the same story as the mag_offset help  patch tells for the suit, and the same reasoning applies.\n\nThe data arrives over Wi-Fi in bursts rather than evenly; with the computer on  Ethernet the gaps are much shorter."
         },
         "3": {
-            "name": "pipo_motion",
+            "name": "message",
             "id": 348,
             "position_x": 30,
             "position_y": 62,
-            "width": 117,
-            "height": 98,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {},
-            "highlight": true
-        },
-        "4": {
-            "init": "comment set the port the sensor sends to",
-            "name": "comment",
-            "id": 385,
-            "position_x": 594,
-            "position_y": 295,
-            "width": 205,
-            "height": 30,
+            "width": 130,
+            "height": 42,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
-                    "name": "text",
-                    "value": "set the port the sensor sends to",
+                    "name": "text in",
+                    "value": "query",
                     "value_type": "str"
                 },
                 "1": {
@@ -127,12 +113,127 @@
                     "value": "24",
                     "value_type": "str"
                 }
-            },
-            "comment": "set the port the sensor sends to"
+            }
+        },
+        "4": {
+            "name": "message",
+            "id": 385,
+            "position_x": 180,
+            "position_y": 62,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "claim",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
         },
         "5": {
-            "name": "float",
+            "name": "text_block",
             "id": 422,
+            "annotation": true,
+            "position_x": 724,
+            "position_y": 62,
+            "width": 305,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "pick a sensor in the menu; query shows where\nit sends, claim makes it send here",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 297,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "pick a sensor in the menu; query shows where\nit sends, claim makes it send here"
+        },
+        "6": {
+            "name": "pipo_motion",
+            "id": 459,
+            "position_x": 30,
+            "position_y": 122,
+            "width": 169,
+            "height": 154,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {},
+            "highlight": true
+        },
+        "7": {
+            "name": "text_block",
+            "id": 496,
+            "annotation": true,
+            "position_x": 724,
+            "position_y": 290,
+            "width": 237,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "target ip, scan and claim on load\nare in the options",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 229,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "target ip, scan and claim on load\nare in the options"
+        },
+        "8": {
+            "name": "float",
+            "id": 533,
             "position_x": 30,
             "position_y": 315,
             "width": 130,
@@ -158,9 +259,9 @@
                 }
             }
         },
-        "6": {
+        "9": {
             "name": "float",
-            "id": 459,
+            "id": 570,
             "position_x": 180,
             "position_y": 315,
             "width": 130,
@@ -186,9 +287,9 @@
                 }
             }
         },
-        "7": {
+        "10": {
             "name": "float",
-            "id": 496,
+            "id": 607,
             "position_x": 330,
             "position_y": 315,
             "width": 130,
@@ -214,12 +315,12 @@
                 }
             }
         },
-        "8": {
+        "11": {
             "name": "text_block",
-            "id": 533,
+            "id": 644,
             "annotation": true,
-            "position_x": 594,
-            "position_y": 370,
+            "position_x": 724,
+            "position_y": 390,
             "width": 261,
             "height": 40,
             "visibility": "show_all",
@@ -254,11 +355,11 @@
             },
             "text": "yaw, pitch, roll - pitch and roll are\ndependable; yaw is the magnetic one"
         },
-        "9": {
+        "12": {
             "name": "swing_twist",
-            "id": 570,
+            "id": 681,
             "position_x": 30,
-            "position_y": 445,
+            "position_y": 435,
             "width": 154,
             "height": 168,
             "visibility": "show_all",
@@ -278,96 +379,96 @@
             },
             "init": "swing_twist x z"
         },
-        "10": {
-            "name": "float",
-            "id": 607,
-            "position_x": 30,
-            "position_y": 650,
-            "width": 130,
-            "height": 42,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "format",
-                    "value": "%.3f",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "width",
-                    "value": 100,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
-        "11": {
-            "name": "float",
-            "id": 644,
-            "position_x": 180,
-            "position_y": 650,
-            "width": 130,
-            "height": 42,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "format",
-                    "value": "%.3f",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "width",
-                    "value": 100,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
-        "12": {
-            "name": "float",
-            "id": 681,
-            "position_x": 330,
-            "position_y": 650,
-            "width": 130,
-            "height": 42,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "format",
-                    "value": "%.3f",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "width",
-                    "value": 100,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
         "13": {
-            "name": "text_block",
+            "name": "float",
             "id": 718,
+            "position_x": 30,
+            "position_y": 640,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "14": {
+            "name": "float",
+            "id": 755,
+            "position_x": 180,
+            "position_y": 640,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "15": {
+            "name": "float",
+            "id": 792,
+            "position_x": 330,
+            "position_y": 640,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "16": {
+            "name": "text_block",
+            "id": 829,
             "annotation": true,
-            "position_x": 594,
-            "position_y": 705,
+            "position_x": 724,
+            "position_y": 695,
             "width": 317,
             "height": 52,
             "visibility": "show_all",
@@ -402,11 +503,11 @@
             },
             "text": "the quaternion outlet through swing_twist:\nazimuth, elevation, and a roll that stays roll\nhowever the sensor is tipped"
         },
-        "14": {
+        "17": {
             "name": "plot",
-            "id": 755,
-            "position_x": 360,
-            "position_y": 62,
+            "id": 866,
+            "position_x": 490,
+            "position_y": 122,
             "width": 208,
             "height": 178,
             "visibility": "show_all",
@@ -465,12 +566,12 @@
                 }
             }
         },
-        "15": {
+        "18": {
             "name": "text_block",
-            "id": 792,
+            "id": 903,
             "annotation": true,
-            "position_x": 594,
-            "position_y": 245,
+            "position_x": 724,
+            "position_y": 340,
             "width": 218,
             "height": 40,
             "visibility": "show_all",
@@ -505,11 +606,11 @@
             },
             "text": "acceleration needs no heading,\nso no magnetic error"
         },
-        "16": {
+        "19": {
             "name": "close",
-            "id": 829,
+            "id": 940,
             "position_x": 24,
-            "position_y": 722,
+            "position_y": 712,
             "width": 88,
             "height": 44,
             "visibility": "show_all",
@@ -529,78 +630,98 @@
             "source_node": 348,
             "source_node_name": "",
             "source_output_index": 0,
-            "source_output_name": "yaw",
-            "dest_node": 422,
-            "dest_node_name": "",
-            "dest_input_index": 0,
-            "dest_input_name": ""
-        },
-        "1": {
-            "source_node": 348,
-            "source_node_name": "",
-            "source_output_index": 0,
-            "source_output_name": "pitch",
+            "source_output_name": "message out",
             "dest_node": 459,
             "dest_node_name": "",
             "dest_input_index": 0,
-            "dest_input_name": ""
+            "dest_input_name": "sensor"
         },
-        "2": {
-            "source_node": 348,
+        "1": {
+            "source_node": 385,
             "source_node_name": "",
             "source_output_index": 0,
-            "source_output_name": "roll",
-            "dest_node": 496,
+            "source_output_name": "message out",
+            "dest_node": 459,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "sensor"
+        },
+        "2": {
+            "source_node": 459,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "yaw",
+            "dest_node": 533,
             "dest_node_name": "",
             "dest_input_index": 0,
             "dest_input_name": ""
         },
         "3": {
-            "source_node": 348,
+            "source_node": 459,
             "source_node_name": "",
             "source_output_index": 0,
-            "source_output_name": "quaternion",
+            "source_output_name": "pitch",
             "dest_node": 570,
             "dest_node_name": "",
             "dest_input_index": 0,
-            "dest_input_name": "quaternion"
+            "dest_input_name": ""
         },
         "4": {
-            "source_node": 570,
+            "source_node": 459,
             "source_node_name": "",
             "source_output_index": 0,
-            "source_output_name": "azimuth",
+            "source_output_name": "roll",
             "dest_node": 607,
             "dest_node_name": "",
             "dest_input_index": 0,
             "dest_input_name": ""
         },
         "5": {
-            "source_node": 570,
+            "source_node": 459,
             "source_node_name": "",
             "source_output_index": 0,
-            "source_output_name": "elevation",
-            "dest_node": 644,
+            "source_output_name": "quaternion",
+            "dest_node": 681,
             "dest_node_name": "",
             "dest_input_index": 0,
-            "dest_input_name": ""
+            "dest_input_name": "quaternion"
         },
         "6": {
-            "source_node": 570,
+            "source_node": 681,
             "source_node_name": "",
             "source_output_index": 0,
-            "source_output_name": "twist",
-            "dest_node": 681,
+            "source_output_name": "azimuth",
+            "dest_node": 718,
             "dest_node_name": "",
             "dest_input_index": 0,
             "dest_input_name": ""
         },
         "7": {
-            "source_node": 348,
+            "source_node": 681,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "elevation",
+            "dest_node": 755,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "8": {
+            "source_node": 681,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "twist",
+            "dest_node": 792,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "9": {
+            "source_node": 459,
             "source_node_name": "",
             "source_output_index": 0,
             "source_output_name": "acc",
-            "dest_node": 755,
+            "dest_node": 866,
             "dest_node_name": "",
             "dest_input_index": 0,
             "dest_input_name": "y"

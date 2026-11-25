@@ -1950,7 +1950,421 @@ class OSCSourceNode(OSCThreadingSource, OSCRegistrableMixin, Node):
         self._registerable_cleanup()
 
 
-class PipoMotionSourceNode(Node):
+def pipo_host(sensor):
+    """'motion1' -> 'pipo-motion1.local'; 'pipo-motion1' -> 'pipo-motion1.local';
+    anything with a dot (an IP, a full .local name) is used as given."""
+    sensor = (sensor or '').strip()
+    if sensor.startswith('http://'):
+        sensor = sensor[7:]
+    sensor = sensor.rstrip('/')
+    if sensor == '' or '.' in sensor:
+        return sensor
+    if not sensor.startswith('pipo-'):
+        sensor = 'pipo-' + sensor
+    return sensor + '.local'
+
+
+def local_ip_toward(address):
+    """This machine's address on the interface that reaches 'address'
+    (a UDP connect sends nothing; it only picks the route)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect((address, 80))
+        return s.getsockname()[0]
+    finally:
+        s.close()
+
+
+def pipo_sensor_kind(address):
+    """'motion', 'range' or '' from the sensor's own config (its inputs)."""
+    import requests
+    base = f'http://{address}'
+    name = requests.get(base + '/config-active', timeout=2).text.strip().strip('"')
+    inputs = requests.get(base + '/configs', params={'name': name}, timeout=3).json().get('inputs', {})
+    if 'yaw' in inputs:
+        return 'motion'
+    if 'dist' in inputs:
+        return 'range'
+    return ''
+
+
+class PipoScanner:
+    """One network scan shared by every pipo node: a patch with four nodes
+    asks four times at load, the network is searched once. A result younger
+    than max_age is handed out again without searching.
+
+    Sensors advertise their config page as pipo-<name>._http._tcp; the
+    advertisement carries no type, so each one is asked for its config."""
+
+    lock = threading.Lock()
+    results = None          # [(name, kind, ip), ...]
+    results_time = 0.0
+    max_age = 10.0
+
+    @classmethod
+    def scan(cls, force=False):
+        with cls.lock:      # a second caller waits for the scan in flight
+            if (not force and cls.results is not None
+                    and time.time() - cls.results_time < cls.max_age):
+                return cls.results
+            cls.results = cls.search()
+            cls.results_time = time.time()
+            return cls.results
+
+    @staticmethod
+    def search(duration=2.5):
+        from zeroconf import Zeroconf, ServiceBrowser
+        from concurrent.futures import ThreadPoolExecutor
+        found = {}
+
+        class Listener:
+            def add_service(self, zc, service_type, name):
+                instance = name.split('.')[0]
+                if not instance.startswith('pipo-'):
+                    return
+                info = zc.get_service_info(service_type, name, 2000)
+                if info is None:
+                    return
+                addresses = info.parsed_addresses()
+                if addresses:
+                    found[instance[5:]] = addresses[0]
+
+            def update_service(self, *args):
+                pass
+
+            def remove_service(self, *args):
+                pass
+
+        zc = Zeroconf()
+        try:
+            ServiceBrowser(zc, '_http._tcp.local.', Listener())
+            time.sleep(duration)
+        finally:
+            zc.close()
+
+        def probe(item):
+            name, ip = item
+            try:
+                return (name, pipo_sensor_kind(ip), ip)
+            except Exception:
+                return (name, '', ip)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            sensors = list(pool.map(probe, found.items()))
+        return sorted(sensors)
+
+
+# Channel groups a node can switch on the sensor: option label ->
+# [(engine section, channel), ...]. A group reads as on when all of its
+# channels are on.
+PIPO_MOTION_CHANNELS = [
+    ('send yaw', [('engine-osc', 'yaw')]),
+    ('send pitch', [('engine-osc', 'pitch')]),
+    ('send roll', [('engine-osc', 'roll')]),
+    ('send acc', [('engine-osc', 'accX'), ('engine-osc', 'accY'), ('engine-osc', 'accZ')]),
+    ('send quaternion', [('engine-special', 'quat')]),
+    ('send gyro', [('engine-osc', 'gyroX'), ('engine-osc', 'gyroY'), ('engine-osc', 'gyroZ')]),
+    ('send mag', [('engine-osc', 'magX'), ('engine-osc', 'magY'), ('engine-osc', 'magZ')]),
+    ('send acc magnitude', [('engine-osc', 'AccComb')]),
+]
+PIPO_MOTION_CHANNEL_DEFAULTS = {'send yaw': True, 'send pitch': True, 'send roll': True,
+                                'send acc': True, 'send quaternion': True}
+
+
+def pipo_read_channels(config, groups):
+    """{label: bool} from a sensor config; groups the sensor lacks are left out."""
+    engine = config.get('engine', {})
+    state = {}
+    for label, channels in groups:
+        entries = [engine.get(section, {}).get(channel) for section, channel in channels]
+        if all(isinstance(entry, dict) for entry in entries):
+            state[label] = all(bool(entry.get('enabled')) for entry in entries)
+    return state
+
+
+def pipo_apply_channels(config, groups, wanted):
+    """Switch the groups in 'wanted' ({label: bool}) on or off in place.
+    A channel switched on is also set to raw (mode_raw): scaled channels are
+    mapped into osc_min..osc_max, and a mix of the two made the acc vector
+    carry two different units."""
+    engine = config.get('engine', {})
+    for label, channels in groups:
+        if label not in wanted:
+            continue
+        for section, channel in channels:
+            entry = engine.get(section, {}).get(channel)
+            if not isinstance(entry, dict):
+                continue
+            entry['enabled'] = bool(wanted[label])
+            if wanted[label] and 'mode_raw' in entry:
+                entry['mode_raw'] = True
+
+
+class PipoConfigMixin:
+    """Points a Pipo sensor's OSC output at this node, through the same HTTP
+    endpoints its own config page uses:
+
+        GET  /config-active           -> name of the active config ('Config-1')
+        GET  /configs?name=<name>     -> the whole config as JSON
+        POST /save  (multipart, field 'file', filename <name>, the JSON)
+
+    Only general.OSC_IP / general.OSC_PORT are changed; everything else is
+    written back exactly as read. The page reboots the sensor only for
+    MIDI/OSC mode, name or BLE changes, so a new destination applies at once.
+    Writes go to the sensor's flash, so nothing is written when the
+    destination is already right.
+
+    The 'sensor' combo lists the sensors of this node's kind found on the
+    network (PipoScanner); 'sensor <name or ip>' sets one that is not listed.
+
+    Network work runs on short-lived threads; results come back through
+    config_events and are applied from frame_task (main thread)."""
+
+    sensor_kind = ''
+
+    def add_pipo_sensor_input(self, default_sensor):
+        # The sensor combo is also the node's inlet: 'claim', 'query' and
+        # 'scan' messages are handled there; a bare name ('motion2') or
+        # 'sensor <name or ip>' picks a sensor.
+        self.sensor_option = self.add_input('sensor', widget_type='combo', widget_width=120,
+                                            default_value=default_sensor, callback=self.sensor_chosen)
+        self.sensor_option.widget.combo_items = [default_sensor] if default_sensor else []
+
+    channel_groups = []
+
+    def add_pipo_config_options(self, channel_defaults=None):
+        # Added after the outputs: drawn in creation order, so the options
+        # (and the status line, which hides with them) sit at the bottom.
+        # One checkbox per channel group: ticking one writes it to the sensor
+        # (gathered: written once the ticking stops), choosing a sensor or
+        # 'query' sets them from what the sensor sends, 'claim' applies them.
+        channel_defaults = channel_defaults or {}
+        self.channel_options = {}
+        for label, channels in self.channel_groups:
+            self.channel_options[label] = self.add_option(label, widget_type='checkbox',
+                                                          default_value=channel_defaults.get(label, False),
+                                                          callback=self.channel_toggled)
+        self.channels_dirty = False
+        self.channels_touched = 0.0
+        self.target_ip_option = self.add_option('target ip', widget_type='text_input', width=120,
+                                                default_value='auto')
+        self.claim_button = self.add_option('claim', widget_type='button', callback=self.claim_pressed)
+        self.scan_button = self.add_option('scan', widget_type='button', callback=self.scan_pressed)
+        self.claim_on_load_option = self.add_option('claim on load', widget_type='checkbox', default_value=False)
+        self.config_status = self.add_label('')
+        self.message_handlers['claim'] = self.claim_message
+        self.message_handlers['query'] = self.query_message
+        self.message_handlers['scan'] = self.scan_message
+        self.config_events = queue.SimpleQueue()
+        self.config_busy = False
+        self.scanning = False
+        self.start_scan(force=False)
+
+    def block_options(self):
+        # the status line shows and hides with the options
+        return super().block_options() + [self.config_status]
+
+    # --- triggers ---------------------------------------------------------
+
+    def claim_pressed(self):
+        self.start_config_job(claim=True)
+
+    def claim_message(self, message, data):
+        # claim               -> target ip option, this node's port
+        # claim <ip>          -> that ip, this node's port
+        # claim <ip> <port>   -> both given
+        ip = None
+        port = None
+        if len(data) > 0:
+            ip = any_to_string(data[0]).strip()
+        if len(data) > 1:
+            port = any_to_int(data[1])
+        self.start_config_job(claim=True, ip=ip, port=port)
+
+    def query_message(self, message, data):
+        self.start_config_job(claim=False)
+
+    def scan_pressed(self):
+        self.start_scan(force=True)
+
+    def scan_message(self, message, data):
+        self.start_scan(force=True)
+
+    def sensor_chosen(self):
+        # Picking a sensor shows where it sends now; claiming is separate.
+        # On load the saved choice is only restored.
+        if self.in_loading_process:
+            return
+        self.start_config_job(claim=False)
+
+    def channel_toggled(self):
+        # restored from a patch: that is the patch's wish, applied by claim
+        if self.in_loading_process:
+            return
+        self.channels_dirty = True
+        self.channels_touched = time.time()
+
+    def wanted_channels(self):
+        return {label: bool(option()) for label, option in self.channel_options.items()}
+
+    def write_channels_if_due(self):
+        # main thread, every frame: half a second after the last tick, once
+        # nothing else is talking to the sensor
+        if (self.channels_dirty and not self.config_busy
+                and time.time() - self.channels_touched > 0.5):
+            self.channels_dirty = False
+            self.start_config_job(claim=False, channels=self.wanted_channels())
+
+    def show_channels(self, state):
+        for label, on in state.items():
+            option = self.channel_options.get(label)
+            if option is not None:
+                option.set(on)
+
+    def pipo_post_load(self):
+        if self.claim_on_load_option():
+            self.start_config_job(claim=True)
+
+    # --- scan -----------------------------------------------------------------
+
+    def start_scan(self, force):
+        if self.scanning:
+            return
+        self.scanning = True
+        if force:
+            self.show_config_status('scanning...')
+
+        def run():
+            try:
+                sensors = PipoScanner.scan(force=force)
+                self.config_events.put(('sensors', (sensors, force)))
+            except Exception as e:
+                self.config_events.put(('status', f'scan: {type(e).__name__}: {e}'))
+            finally:
+                self.scanning = False
+        threading.Thread(target=run, daemon=True).start()
+
+    def show_sensors(self, sensors, report):
+        """Main thread. Lists this node's kind (and sensors of unknown kind),
+        keeping the current choice in the list even when it was not heard."""
+        names = [name for name, kind, ip in sensors if kind in (self.sensor_kind, '')]
+        current = any_to_string(self.sensor_option()).strip()
+        if current and current not in names:
+            names.insert(0, current)
+        widget = self.sensor_option.widget
+        widget.combo_items = names
+        if widget is not None and dpg.does_item_exist(widget.uuid):
+            dpg.configure_item(widget.uuid, items=names)
+        if report:
+            found = [name for name, kind, ip in sensors if kind == self.sensor_kind]
+            self.show_config_status(f'found: {", ".join(found)}' if found else f'no {self.sensor_kind} sensors found')
+
+    # --- claim / query ------------------------------------------------------
+
+    def start_config_job(self, claim, ip=None, port=None, channels=None):
+        if claim and channels is None and self.channel_groups:
+            channels = self.wanted_channels()
+        if self.config_busy:
+            self.show_config_status('busy...')
+            return
+        host = pipo_host(any_to_string(self.sensor_option()))
+        if host == '':
+            self.show_config_status('no sensor chosen')
+            return
+        if ip is None:
+            ip = any_to_string(self.target_ip_option()).strip()
+        if port is None:
+            port = self.source_port
+        self.config_busy = True
+        verb = 'claiming ' if claim else ('setting channels on ' if channels is not None else 'reading ')
+        self.show_config_status(verb + host + '...')
+        threading.Thread(target=self.config_job, args=(host, claim, ip, port, channels), daemon=True).start()
+
+    def config_job(self, host, claim, ip, port, channels=None):
+        """Read the sensor's config; with claim, set its destination; with
+        channels ({label: bool}), set those channel groups. Writes only when
+        something changed, then reads back to check. Always reports the
+        sensor's channel state so the checkboxes follow the sensor."""
+        import requests
+        try:
+            address = socket.gethostbyname(host)
+            base = f'http://{address}'
+            name = requests.get(base + '/config-active', timeout=5).text.strip().strip('"')
+            config = requests.get(base + '/configs', params={'name': name}, timeout=5).json()
+            before = json.dumps(config, sort_keys=True)
+            general = config['general']
+            current = (general.get('OSC_IP'), any_to_int(general.get('OSC_PORT')))
+            note = '' if general.get('OSC_ENA') else ' (OSC is OFF on the sensor)'
+            if claim and ip in ('', 'auto'):
+                ip = local_ip_toward(address)
+            if claim:
+                general['OSC_IP'] = ip
+                general['OSC_PORT'] = port
+            if channels is not None:
+                pipo_apply_channels(config, self.channel_groups, channels)
+
+            if json.dumps(config, sort_keys=True) == before:
+                if self.channel_groups:
+                    self.config_events.put(('channels', pipo_read_channels(config, self.channel_groups)))
+                if claim:
+                    text = f'{host} already -> {ip}:{port}'
+                elif channels is not None:
+                    text = f'{host}: channels already set'
+                else:
+                    text = f'{host} -> {current[0]}:{current[1]}'
+                self.config_events.put(('status', text + note))
+                return
+
+            reply = requests.post(base + '/save',
+                                  files={'file': (name, json.dumps(config), 'application/json')},
+                                  timeout=10)
+            reply.raise_for_status()
+            check = requests.get(base + '/configs', params={'name': name}, timeout=5).json()
+            if self.channel_groups:
+                self.config_events.put(('channels', pipo_read_channels(check, self.channel_groups)))
+            now = (check['general'].get('OSC_IP'), any_to_int(check['general'].get('OSC_PORT')))
+            if claim and now != (ip, port):
+                self.config_events.put(('status', f'{host}: save did not take (now {now[0]}:{now[1]})'))
+                return
+            if channels is not None and pipo_read_channels(check, self.channel_groups) != pipo_read_channels(config, self.channel_groups):
+                self.config_events.put(('status', f'{host}: channel change did not take'))
+                return
+            if claim and now != current:
+                text = f'{host} -> {ip}:{port} (was {current[0]}:{current[1]})'
+            elif claim:
+                text = f'{host} -> {ip}:{port}, channels set'
+            else:
+                text = f'{host}: channels set'
+            self.config_events.put(('status', text + note))
+        except Exception as e:
+            self.config_events.put(('status', f'{host}: {type(e).__name__}: {e}'))
+        finally:
+            self.config_busy = False
+
+    # --- main thread --------------------------------------------------------
+
+    def drain_config_events(self):
+        self.write_channels_if_due()
+        while True:
+            try:
+                kind, payload = self.config_events.get_nowait()
+            except queue.Empty:
+                return
+            if kind == 'sensors':
+                self.show_sensors(*payload)
+            elif kind == 'channels':
+                self.show_channels(payload)
+            else:
+                print(f'{self.label}: {payload}')
+                self.show_config_status(payload)
+
+    def show_config_status(self, text):
+        widget = getattr(self.config_status, 'widget', None)
+        if widget is not None and dpg.does_item_exist(widget.uuid):
+            dpg.set_value(widget.uuid, text)
+
+
+class PipoMotionSourceNode(PipoConfigMixin, Node):
     """Receives OSC from a PiPo-Motion sensor and outputs yaw, pitch, roll as separate floats, acceleration as an np.array,
     and (when the sensor is set to send /motion/quat{w,x,y,z}) the orientation as a scalar-first quaternion.
 
@@ -1960,6 +2374,9 @@ class PipoMotionSourceNode(Node):
     fade input could start a voice while its frame_task was rebuilding the
     voice list, losing the voice (left sounding, later stolen mid-grain).
     """
+
+    sensor_kind = 'motion'
+    channel_groups = PIPO_MOTION_CHANNELS
 
     @staticmethod
     def factory(name, data, args=None):
@@ -1973,22 +2390,32 @@ class PipoMotionSourceNode(Node):
         self.server_thread = None
         self.dispatcher = None
 
-        # default port
+        # default port; a word argument names the sensor (pipo_motion 8001 motion1)
         self.source_port = 8000
+        sensor = ''
         if args is not None:
             for i in range(len(args)):
                 arg, t = decode_arg(args, i)
                 if t == int:
                     self.source_port = arg
+                elif t == str:
+                    sensor = arg
 
+        self.add_pipo_sensor_input(sensor)
         self.port_property = self.add_property('port', widget_type='input_int', default_value=self.source_port, callback=self.port_changed)
         self.yaw_output = self.add_output('yaw')
         self.pitch_output = self.add_output('pitch')
         self.roll_output = self.add_output('roll')
         self.acc_output = self.add_output('acc')
         self.quat_output = self.add_output('quaternion')
+        self.gyro_output = self.add_output('gyro')
+        self.mag_output = self.add_output('mag')
+        self.acc_magnitude_output = self.add_output('acc magnitude')
+        self.add_pipo_config_options(PIPO_MOTION_CHANNEL_DEFAULTS)
 
         self.acc = np.zeros(3, dtype=np.float32)
+        self.gyro = np.zeros(3, dtype=np.float32)
+        self.mag = np.zeros(3, dtype=np.float32)
         # scalar-first [w, x, y, z]; the sensor sends the four components as
         # separate messages, so gather all four before sending, whatever order
         # they arrive in
@@ -1999,7 +2426,11 @@ class PipoMotionSourceNode(Node):
         # (address, value) from the server thread, drained by frame_task
         self.received = queue.SimpleQueue()
         self.add_frame_task()
-        self.start_serving()
+        # The first server starts on the first frame, not here: a patch load
+        # builds the node with the default port and only then restores the
+        # saved one, so starting now grabbed the default port (four nodes ->
+        # three 'Address already in use' errors) before moving.
+        self.start_pending = True
 
     def port_changed(self):
         port = any_to_int(self.port_property())
@@ -2007,9 +2438,20 @@ class PipoMotionSourceNode(Node):
             self.destroy_server()
             self.source_port = port
             self.start_serving()
+        self.start_pending = False
+
+    def start_if_pending(self):
+        if self.start_pending:
+            self.start_pending = False
+            if self.server is None:
+                self.source_port = any_to_int(self.port_property())
+                self.start_serving()
 
     def osc_handler(self, address, *args):
-        # Server thread: only hand the message over.
+        # Server thread: only hand the message over. The sensor prefixes
+        # every address with its own name (/motion3/yaw once renamed
+        # 'motion3'), so match on the last part only.
+        address = '/motion/' + address.rsplit('/', 1)[-1]
         if len(args) > 0:
             try:
                 value = float(args[0])
@@ -2019,7 +2461,12 @@ class PipoMotionSourceNode(Node):
             value = 0.0
         self.received.put((address, value))
 
+    def post_load_callback(self):
+        self.pipo_post_load()
+
     def frame_task(self):
+        self.start_if_pending()
+        self.drain_config_events()
         while True:
             try:
                 address, value = self.received.get_nowait()
@@ -2041,6 +2488,22 @@ class PipoMotionSourceNode(Node):
         elif address == '/motion/accZ':
             self.acc[2] = value
             self.acc_output.send(self.acc.copy())
+        elif address == '/motion/gyroX':
+            self.gyro[0] = value
+        elif address == '/motion/gyroY':
+            self.gyro[1] = value
+        elif address == '/motion/gyroZ':
+            self.gyro[2] = value
+            self.gyro_output.send(self.gyro.copy())
+        elif address == '/motion/magX':
+            self.mag[0] = value
+        elif address == '/motion/magY':
+            self.mag[1] = value
+        elif address == '/motion/magZ':
+            self.mag[2] = value
+            self.mag_output.send(self.mag.copy())
+        elif address == '/motion/AccComb':
+            self.acc_magnitude_output.send(value)
         elif address in self.quat_index:
             index = self.quat_index[address]
             self.quat[index] = value
@@ -2052,14 +2515,8 @@ class PipoMotionSourceNode(Node):
     def start_serving(self):
         try:
             self.dispatcher = Dispatcher()
-            self.dispatcher.map('/motion/yaw', self.osc_handler)
-            self.dispatcher.map('/motion/pitch', self.osc_handler)
-            self.dispatcher.map('/motion/roll', self.osc_handler)
-            self.dispatcher.map('/motion/accX', self.osc_handler)
-            self.dispatcher.map('/motion/accY', self.osc_handler)
-            self.dispatcher.map('/motion/accZ', self.osc_handler)
-            for address in self.quat_index:
-                self.dispatcher.map(address, self.osc_handler)
+            # any address: the prefix is the sensor's name (see osc_handler)
+            self.dispatcher.set_default_handler(self.osc_handler)
             # One thread, messages in arrival order. The threading server
             # started a thread per packet: Wi-Fi delivers this sensor's
             # stream in bursts of ~80 packets, and each burst spawned ~80
@@ -2099,11 +2556,13 @@ class PipoMotionSourceNode(Node):
         stop_thread.start()
 
 
-class PipoRangeSourceNode(Node):
+class PipoRangeSourceNode(PipoConfigMixin, Node):
     """Receives OSC from a PiPo range sensor and outputs distance as a float.
 
     Received on the server thread, sent on the main thread at the next frame
     (see PipoMotionSourceNode)."""
+
+    sensor_kind = 'range'
 
     @staticmethod
     def factory(name, data, args=None):
@@ -2118,18 +2577,27 @@ class PipoRangeSourceNode(Node):
         self.dispatcher = None
 
         self.source_port = 8001
+        sensor = ''
         if args is not None:
             for i in range(len(args)):
                 arg, t = decode_arg(args, i)
                 if t == int:
                     self.source_port = arg
+                elif t == str:
+                    sensor = arg
 
+        self.add_pipo_sensor_input(sensor)
         self.port_property = self.add_property('port', widget_type='input_int', default_value=self.source_port, callback=self.port_changed)
         self.dist_output = self.add_output('dist')
+        self.add_pipo_config_options()
 
         self.received = queue.SimpleQueue()
         self.add_frame_task()
-        self.start_serving()
+        # The first server starts on the first frame, not here: a patch load
+        # builds the node with the default port and only then restores the
+        # saved one, so starting now grabbed the default port (four nodes ->
+        # three 'Address already in use' errors) before moving.
+        self.start_pending = True
 
     def port_changed(self):
         port = any_to_int(self.port_property())
@@ -2137,6 +2605,14 @@ class PipoRangeSourceNode(Node):
             self.destroy_server()
             self.source_port = port
             self.start_serving()
+        self.start_pending = False
+
+    def start_if_pending(self):
+        if self.start_pending:
+            self.start_pending = False
+            if self.server is None:
+                self.source_port = any_to_int(self.port_property())
+                self.start_serving()
 
     def osc_handler(self, address, *args):
         # Server thread: only hand the value over.
@@ -2146,10 +2622,16 @@ class PipoRangeSourceNode(Node):
                 value = float(args[0])
             except (ValueError, TypeError):
                 return
-        if address == '/range/dist':
+        # The prefix is the sensor's name (/range/dist, /range2/dist, ...).
+        if address.rsplit('/', 1)[-1] == 'dist':
             self.received.put(value)
 
+    def post_load_callback(self):
+        self.pipo_post_load()
+
     def frame_task(self):
+        self.start_if_pending()
+        self.drain_config_events()
         while True:
             try:
                 value = self.received.get_nowait()
@@ -2160,7 +2642,7 @@ class PipoRangeSourceNode(Node):
     def start_serving(self):
         try:
             self.dispatcher = Dispatcher()
-            self.dispatcher.map('/range/dist', self.osc_handler)
+            self.dispatcher.set_default_handler(self.osc_handler)
             # One thread, messages in arrival order. The threading server
             # started a thread per packet: Wi-Fi delivers this sensor's
             # stream in bursts of ~80 packets, and each burst spawned ~80
