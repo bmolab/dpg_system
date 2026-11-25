@@ -44,7 +44,8 @@ class NodeEditor:
         self.uuid = dpg.generate_uuid()
         self.loaded_uuid = -1
         self.loaded_parent_node_uuid = -1
-        self.active_pins = []
+        self.active_pins = set()  # pins data passed through this frame
+        self._lit_pins = {}  # pin uuid -> active theme bound to it
         self.app = NodeEditor.app
         self.num_nodes = 0
         self.node_theme = None
@@ -561,7 +562,8 @@ class NodeEditor:
         self._nodes = []
         self.num_nodes = len(self._nodes)
         self.modified = True
-        self.active_pins = []
+        self.active_pins = set()
+        self._lit_pins = {}
 
     def node_cleanup(self, node_uuid):
         node = dpg.get_item_user_data(node_uuid)
@@ -585,12 +587,9 @@ class NodeEditor:
                 break
 
     def remove_active_pins(self, node):
-        for input in node.inputs:
-            if input.uuid in self.active_pins:
-                self.active_pins.remove(input.uuid)
-        for output in node.outputs:
-            if output.uuid in self.active_pins:
-                self.active_pins.remove(output.uuid)
+        for pin in list(node.inputs) + list(node.outputs):
+            self.active_pins.discard(pin.uuid)
+            self._lit_pins.pop(pin.uuid, None)
 
     def create(self, parent):
         with dpg.child_window(width=0, parent=parent, user_data=self) as self.frame_uuid:
@@ -608,14 +607,29 @@ class NodeEditor:
         self.origin.create(self.uuid, pos=[0, 0])
         self.add_node(self.origin)
 
-    def add_active_pin(self, uuid):
-        self.active_pins.append(uuid)
+    def flash_pin(self, uuid, theme):
+        """Light a pin that data just passed through.
+
+        bind_item_theme costs time in proportion to every item in the app,
+        and it holds the GIL throughout, stretching the Python audio
+        callback. A pin that streams every frame used to be bound on each
+        send and unbound each frame; now it is bound once and stays lit
+        while data keeps coming."""
+        if self._lit_pins.get(uuid) != theme:
+            dpg.bind_item_theme(uuid, theme)
+            self._lit_pins[uuid] = theme
+        self.active_pins.add(uuid)
 
     def reset_pins(self):
-        for uuid in self.active_pins:
-            if dpg.does_item_exist(uuid):
-                dpg.bind_item_theme(uuid, 0)
-        self.active_pins = []
+        """Called just before render: pins that carried nothing this frame
+        go dark, the rest stay lit without being re-bound."""
+        touched = self.active_pins
+        self.active_pins = set()
+        for uuid in list(self._lit_pins):
+            if uuid not in touched:
+                del self._lit_pins[uuid]
+                if dpg.does_item_exist(uuid):
+                    dpg.bind_item_theme(uuid, 0)
 
     def show_minimap(self, show):
         if show:
@@ -761,13 +775,23 @@ class NodeEditor:
 
         self.modified = True
 
-    def capture_snapshot(self):
+    def capture_snapshot(self, positions=None):
         """Capture a snapshot dict suitable for apply_snapshot().
         Positions are stored as the patch file stores them - relative to the
         origin and at 100% - and apply_snapshot() places them relative to where
         the origin is then, at the zoom then, so undo doesn't fight with
-        intervening pans or zooms."""
-        return self.containerize({})
+        intervening pans or zooms.
+        If `positions` ({node uuid: (x, y)} in dpg item coordinates) is
+        given, those nodes are recorded there instead of where they are:
+        a drag is snapshotted after the fact, as it was before it.
+        """
+        if positions is None:
+            return self.containerize({})
+        self._snapshot_positions = (threading.get_ident(), positions)
+        try:
+            return self.containerize({})
+        finally:
+            self._snapshot_positions = None
 
     def _origin_offset(self):
         if self.origin is None:
@@ -904,7 +928,7 @@ class NodeEditor:
             sx, sy = dx / self.zoom, dy / self.zoom
             for stack in (self.app.undo_stack, self.app.redo_stack):
                 for editor, snap in stack:
-                    if editor is not self:
+                    if editor is not self or not isinstance(snap, dict):
                         continue
                     for nc in snap.get('nodes', {}).values():
                         if nc.get('name') != '' and 'position_x' in nc:
@@ -1070,7 +1094,12 @@ class NodeEditor:
         does. Zooming out and back in, or saving while zoomed out, would
         otherwise move nodes by a pixel or two each time. Once the node has
         been moved by anything else, its dpg position is the truth again."""
-        pos = dpg.get_item_pos(node.uuid)
+        pos = None
+        override = getattr(self, '_snapshot_positions', None)
+        if override is not None and override[0] == threading.get_ident():
+            pos = override[1].get(node.uuid)
+        if pos is None:
+            pos = dpg.get_item_pos(node.uuid)
         exact = getattr(self, '_zoom_exact', {}).get(node.uuid)
         if exact is not None and abs(exact[0] - pos[0]) <= 0.5 and abs(exact[1] - pos[1]) <= 0.5:
             return exact

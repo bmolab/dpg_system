@@ -380,6 +380,31 @@ def _distance_to_segment(x, y, a, b):
     t = 0.0 if length == 0 else max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / length))
     return math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy))
 
+class _WidgetEdit:
+    """An undo step for one widget edit: the widget and the value to put
+    back. Taking a whole-patch snapshot on every click held the GIL long
+    enough to stretch the Python audio callback (audible clicks); this
+    costs nothing to record."""
+
+    def __init__(self, widget, value):
+        self.widget = widget
+        self.value = value
+
+    def read(self):
+        w = self.widget
+        if len(w.uuids) > 1:
+            return [dpg.get_value(u) for u in w.uuids]
+        return dpg.get_value(w.uuid)
+
+    def alive(self):
+        return bool(self.widget.uuids) and dpg.does_item_exist(self.widget.uuid)
+
+    def apply(self):
+        # as restore_properties applies a changed widget
+        self.widget.set(self.value)
+        self.widget.value_changed(force=True)
+
+
 class App:
     def __init__(self):
         self.config = None
@@ -499,8 +524,8 @@ class App:
         self.undo_stack = []  # app-wide stack of (editor, snapshot_dict)
         self.redo_stack = []
         self.undo_stack_max = 50
-        self._pending_drag_snapshot = None  # (editor, positions_fingerprint) speculatively pushed on mouse-down
-        self._pending_widget_edit = None    # (editor, widget_uuid, before_value) speculatively pushed on widget-activated
+        self._pending_drag_snapshot = None  # (editor, positions_fingerprint) recorded on mouse-down; snapshot taken on mouse-up only if nodes moved
+        self._pending_widget_edit = None    # (editor, widget_uuid, before_value, widget-or-None) recorded on widget-activated
         self._pending_help_target = None    # (node, mouse_down_pos) captured on alt-mouse-down, fired on mouse-up
         self._zoom_drag = None  # (editor, press position, zoom at press) during a Cmd-Shift-drag zoom
         self._zoom_drag_level = None
@@ -2225,28 +2250,59 @@ class App:
         # commit path is responsible for clearing redo once the edit is confirmed.
         self._push_snapshot(self.undo_stack)
 
+    def _property_widget_for(self, widget_uuid):
+        """The PropertyWidget drawn as widget_uuid, and whether it is an
+        option, or (None, False)."""
+        try:
+            item = dpg.get_item_user_data(widget_uuid)
+        except Exception:
+            return None, False
+        node = item if isinstance(item, Node) else getattr(item, 'node', None)
+        if node is None:
+            return None, False
+        for ports, is_option in ((list(node.inputs) + list(node.properties), False),
+                                 (list(node.options), True)):
+            for port in ports:
+                widget = getattr(port, 'widget', None)
+                if widget is not None and not isinstance(widget, str) \
+                        and widget_uuid in getattr(widget, 'uuids', ()):
+                    return widget, is_option
+        return None, False
+
+    def _push_undo_step(self, editor, step):
+        self.undo_stack.append((editor, step))
+        if len(self.undo_stack) > self.undo_stack_max:
+            self.undo_stack.pop(0)
+
     def snapshot_for_widget_edit(self, widget_uuid):
         editor = self.get_current_editor()
         if editor is None or editor.presenting:
             return
+        # The click went to a widget, so it is not a node drag.
+        self._pending_drag_snapshot = None
         try:
             before = dpg.get_value(widget_uuid)
         except Exception:
             before = None
-        # Mouse-down already speculatively pushed a snapshot for the (potential) drag.
-        # If that snapshot is still pending for this editor, claim it as the edit baseline
-        # and cancel the drag rollback — otherwise we'd push a redundant snapshot.
-        if (self._pending_drag_snapshot is not None
-                and self._pending_drag_snapshot[0] is editor):
-            self._pending_drag_snapshot = None
-        else:
-            self._speculative_snapshot_for_undo()
-        self._pending_widget_edit = (editor, widget_uuid, before)
+        widget, is_option = self._property_widget_for(widget_uuid)
+        if widget is not None and not is_option:
+            # Recorded now, pushed on commit if the value changed.
+            try:
+                whole = _WidgetEdit(widget, None)
+                whole.value = whole.read()
+            except Exception:
+                whole = None
+            self._pending_widget_edit = (editor, widget_uuid, before, whole)
+            return
+        # Options can rebuild a node (inputs, outputs, links), which a
+        # widget value alone can't undo: keep the whole-patch snapshot.
+        self._speculative_snapshot_for_undo()
+        self._pending_widget_edit = (editor, widget_uuid, before, None)
 
     def commit_widget_edit_snapshot(self):
         if self._pending_widget_edit is None:
             return
-        editor, widget_uuid, before = self._pending_widget_edit
+        editor, widget_uuid, before, step = self._pending_widget_edit
         self._pending_widget_edit = None
         try:
             after = dpg.get_value(widget_uuid)
@@ -2254,11 +2310,13 @@ class App:
             after = None
         if before == after:
             # No actual edit — discard the speculative snapshot if it's still on top.
-            if self.undo_stack and self.undo_stack[-1][0] is editor:
+            if step is None and self.undo_stack and self.undo_stack[-1][0] is editor:
                 self.undo_stack.pop()
         else:
             # Real edit confirmed — branches the timeline, drop pending redo.
             self.redo_stack.clear()
+            if step is not None:
+                self._push_undo_step(editor, step)
 
     def Z_handler(self):
         if not self.control_or_command_down():
@@ -2276,6 +2334,10 @@ class App:
         editor, snap = self.undo_stack[-1]
         if editor is None:
             self.undo_stack.pop()
+            return
+        if isinstance(snap, _WidgetEdit):
+            self.undo_stack.pop()
+            self._swap_widget_edit(editor, snap, self.redo_stack)
             return
         # Save current state to redo before mutating.
         try:
@@ -2298,6 +2360,10 @@ class App:
         if editor is None:
             self.redo_stack.pop()
             return
+        if isinstance(snap, _WidgetEdit):
+            self.redo_stack.pop()
+            self._swap_widget_edit(editor, snap, self.undo_stack)
+            return
         # Save current state to undo before mutating (without clearing redo).
         try:
             current = editor.capture_snapshot()
@@ -2311,6 +2377,18 @@ class App:
             editor.apply_snapshot(snap)
         except Exception as e:
             print(f'redo apply_snapshot failed: {e}')
+
+    def _swap_widget_edit(self, editor, step, other_stack):
+        """Put a widget back, leaving its present value on other_stack."""
+        try:
+            if not step.alive():
+                return
+            other_stack.append((editor, _WidgetEdit(step.widget, step.read())))
+            if len(other_stack) > self.undo_stack_max:
+                other_stack.pop(0)
+            step.apply()
+        except Exception as e:
+            print(f'undo widget edit failed: {e}')
 
     def home_current_editor(self):
         if self.get_current_editor() is not None:
@@ -2497,9 +2575,11 @@ class App:
                     # Speculative undo capture for node drags. DPG handles node movement
                     # internally with no callback, so we snapshot now and rollback on
                     # mouse-up if no node actually moved.
+                    # Only positions now; the snapshot waits for mouse-up and
+                    # is taken only if something moved (a whole-patch
+                    # snapshot on every click stretched the audio callback).
                     try:
                         positions = self._node_position_fingerprint(editor)
-                        self._speculative_snapshot_for_undo()
                         self._pending_drag_snapshot = (editor, positions)
                     except Exception as e:
                         print(f'drag capture setup failed: {e}')
@@ -2559,12 +2639,12 @@ class App:
             self._pending_drag_snapshot = None
             try:
                 after = self._node_position_fingerprint(editor)
-                if after == before:
-                    # Nothing moved — discard the speculative snapshot if it's still on top.
-                    if self.undo_stack and self.undo_stack[-1][0] is editor:
-                        self.undo_stack.pop()
-                else:
-                    # Real drag confirmed — branches the timeline, drop pending redo.
+                if after != before and not editor.presenting:
+                    # Real drag: snapshot the patch as it was before it, which
+                    # is now with the moved nodes back where they started.
+                    snap = editor.capture_snapshot(
+                        positions={uuid: (x, y) for uuid, x, y in before})
+                    self._push_undo_step(editor, snap)
                     self.redo_stack.clear()
             except Exception as e:
                 print(f'drag commit check failed: {e}')
@@ -3430,7 +3510,6 @@ class App:
                     now = time.perf_counter()
                     self.remember_window_size()
                     for node_editor in self.node_editors:
-                        node_editor.reset_pins()
                         node_editor.frame_shift_check()
                     self.follow_space_pan()
                     self.trace_indent = ''
@@ -3472,6 +3551,8 @@ class App:
                     self.frame_time_variable.set(elapsed)
                     if do_osc_async:
                         osc_nodes.OSCThreadingSource.osc_manager.relay_pending_messages()
+                    for node_editor in self.node_editors:
+                        node_editor.reset_pins()
                     self.render_count += 1
                     dpg.render_dearpygui_frame()
                     for node_editor in self.node_editors:

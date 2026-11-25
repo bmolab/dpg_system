@@ -1082,7 +1082,7 @@ class SamplerEngine:
                 samplerate=self.sample_rate,
                 channels=self.channels,
                 device=self.device,
-                callback=self.audio_callback,
+                callback=self._stream_callback(),
                 blocksize=512
             )
             # The callback is Python, so it needs the GIL, and a thread that
@@ -1228,8 +1228,14 @@ class SamplerEngine:
         for v in self.voices:
             v.release()
 
+    def _stream_callback(self):
+        if not audio_watchdog.ENABLED:
+            return self.audio_callback
+        watched = audio_watchdog.wrap(self.audio_callback)
+        watched.sample_rate = self.sample_rate
+        return watched
+
     def audio_callback(self, outdata, frames, time, status):
-        audio_watchdog.tick(frames, self.sample_rate, status)
         outdata.fill(0)
         mix = np.zeros((frames, self.channels), dtype=np.float32)
 

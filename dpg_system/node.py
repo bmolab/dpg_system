@@ -313,25 +313,18 @@ class NodeOutput:
         if self.output_always or self.new_output:
             if Node.app.show_active_pins and self.node.visibility == 'show_all' and not self.node.presenting() and dpg.does_item_exist(self.uuid):
                 try:
+                    theme = _get_pin_active_theme()
                     if Node.app.color_code_pins:
                         t = self.sent_type
-
                         if t is np.ndarray:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_array_theme())
+                            theme = _get_pin_active_array_theme()
                         elif torch_available and t is torch.Tensor:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_tensor_theme())
+                            theme = _get_pin_active_tensor_theme()
                         elif t is list:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_list_theme())
+                            theme = _get_pin_active_list_theme()
                         elif t is str:
-                            if self.sent_bang:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_bang_theme())
-                            else:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_string_theme())
-                        else:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                    else:
-                        dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                    Node.app.get_current_editor().add_active_pin(self.uuid)
+                            theme = _get_pin_active_bang_theme() if self.sent_bang else _get_pin_active_string_theme()
+                    Node.app.get_current_editor().flash_pin(self.uuid, theme)
                 except Exception as e:
                     print(f"NodeOutput pin theme error (node='{self.node.label}'): {e}")
             if not no_trigger:
@@ -2617,23 +2610,18 @@ class NodeInput:
                 self.fresh_input = True
                 if Node.app.show_active_pins and self.node.visibility == 'show_all' and not self.node.presenting() and dpg.does_item_exist(self.uuid):
                     try:
+                        theme = _get_pin_active_theme()
                         if Node.app.color_code_pins:
-                            if self.received_type is list:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_list_theme())
-                            elif self.received_type is np.ndarray:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_array_theme())
-                            elif torch_available and self.received_type is torch.Tensor:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_tensor_theme())
-                            elif self.received_type is str:
-                                if self.received_bang:
-                                    dpg.bind_item_theme(self.uuid, _get_pin_active_bang_theme())
-                                else:
-                                    dpg.bind_item_theme(self.uuid, _get_pin_active_string_theme())
-                            else:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                        else:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                        Node.app.get_current_editor().add_active_pin(self.uuid)
+                            t = self.received_type
+                            if t is list:
+                                theme = _get_pin_active_list_theme()
+                            elif t is np.ndarray:
+                                theme = _get_pin_active_array_theme()
+                            elif torch_available and t is torch.Tensor:
+                                theme = _get_pin_active_tensor_theme()
+                            elif t is str:
+                                theme = _get_pin_active_bang_theme() if self.received_bang else _get_pin_active_string_theme()
+                        Node.app.get_current_editor().flash_pin(self.uuid, theme)
                     except Exception as e:
                         print(f"NodeInput pin theme error (node='{self.node.label}'): {e}")
                 if self.accepted_types:
