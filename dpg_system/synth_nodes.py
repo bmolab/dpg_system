@@ -3692,7 +3692,76 @@ class PlaceNode(SynthNode):
                 self._space_applied = True
 
 
-class AudioOutNode(SynthNode):
+class OutputDeviceChooser:
+    """The engine's output device as a combo on a node's face.
+
+    The device is ENGINE-WIDE -- one stream, shared with the sampler -- so
+    every node carrying this is a way of saying the same thing; the last
+    one set wins. Shared by audio_out~ and fader_out~ so the deferred
+    reopen and the reopen-on-load cannot drift apart between them.
+    Mix in ahead of SynthNode; call add_device_option() while building the
+    face and poll_device_choice() from synth_frame_task().
+    """
+
+    def add_device_option(self):
+        self._device_pending = False
+        self._devices = self.list_output_devices()
+        self.device_option = self.add_option('device', widget_type='combo',
+                                             default_value='',
+                                             callback=self.device_chosen)
+        if self.device_option.widget is not None:
+            self.device_option.widget.combo_items = \
+                [''] + [name for name, _index, _count in self._devices]
+            self.device_option.widget.set_tooltip(
+                'engine-wide: one stream is shared with the sampler, so this '
+                'changes the device for everything')
+
+    @staticmethod
+    def list_output_devices():
+        """(display name, device index, channel count) for the combo."""
+        try:
+            from dpg_system.sampler import output_devices
+        except ImportError:
+            return []
+        return [('%s (%d ch)' % (name, count), index, count)
+                for index, name, count in output_devices()]
+
+    def device_chosen(self):
+        # Deferred: reopening the stream stalls for ~100 ms, which belongs in
+        # the frame task, not in whatever thread the widget callback rides in.
+        self._device_pending = True
+        self.parameters_changed()
+
+    def update_parameters_from_widgets(self):
+        # A patch saved with a device choice reopens that device on load.
+        if any_to_string(self.device_option()).strip():
+            self._device_pending = True
+        super().update_parameters_from_widgets()
+
+    def poll_device_choice(self):
+        if self._device_pending:
+            self._device_pending = False
+            self.apply_device_choice()
+
+    def apply_device_choice(self):
+        chosen = any_to_string(self.device_option()).strip()
+        if not chosen:
+            return
+        for display, index, _count in self._devices:
+            if display == chosen:
+                engine = ensure_engine()
+                if engine is None:
+                    self.status_output.send('no audio engine')
+                    return
+                ok, message = engine.set_device(index)
+                self.status_output.send(message)
+                if not ok:
+                    print('%s: %s' % (self.label, message))
+                return
+        self.status_output.send('unknown device ' + chosen)
+
+
+class AudioOutNode(OutputDeviceChooser, SynthNode):
     """Graph terminus: which inputs land on which device channels.
 
     Nothing is heard without one of these, and this is all it is now: a
@@ -3730,7 +3799,6 @@ class AudioOutNode(SynthNode):
                       'level lives on fader~ now')
         self.unit = AudioOutUnit(synth_graph.sample_rate, len(channel_list))
         self.unit.channels = [max(0, channel - 1) for channel in channel_list]
-        self._device_pending = False
 
         names = ['left in', 'right in'] if self.unit.count >= 2 else ['in']
         names += ['in %d' % (index + 1) for index in range(2, self.unit.count)]
@@ -3744,16 +3812,7 @@ class AudioOutNode(SynthNode):
             'channels', widget_type='text_input', width=140,
             default_value=' '.join(str(channel) for channel in channel_list),
             callback=self.parameters_changed)
-        self._devices = self.list_output_devices()
-        self.device_option = self.add_option('device', widget_type='combo',
-                                             default_value='',
-                                             callback=self.device_chosen)
-        if self.device_option.widget is not None:
-            self.device_option.widget.combo_items = \
-                [''] + [name for name, _index, _count in self._devices]
-            self.device_option.widget.set_tooltip(
-                'engine-wide: one stream is shared with the sampler, so this '
-                'changes the device for everything')
+        self.add_device_option()
 
         # Two lines rather than one long one: the device is one fact, where
         # this node's channels land is another.
@@ -3768,45 +3827,6 @@ class AudioOutNode(SynthNode):
         self._last_device_text = ''
         self._last_channel_text = ''
         self.finish_synth_node()
-
-    @staticmethod
-    def list_output_devices():
-        """(display name, device index, channel count) for the combo."""
-        try:
-            from dpg_system.sampler import output_devices
-        except ImportError:
-            return []
-        return [('%s (%d ch)' % (name, count), index, count)
-                for index, name, count in output_devices()]
-
-    def device_chosen(self):
-        # Deferred: reopening the stream stalls for ~100 ms, which belongs in
-        # the frame task, not in whatever thread the widget callback rides in.
-        self._device_pending = True
-        self.parameters_changed()
-
-    def update_parameters_from_widgets(self):
-        # A patch saved with a device choice reopens that device on load.
-        if any_to_string(self.device_option()).strip():
-            self._device_pending = True
-        super().update_parameters_from_widgets()
-
-    def apply_device_choice(self):
-        chosen = any_to_string(self.device_option()).strip()
-        if not chosen:
-            return
-        for display, index, _count in self._devices:
-            if display == chosen:
-                engine = ensure_engine()
-                if engine is None:
-                    self.status_output.send('no audio engine')
-                    return
-                ok, message = engine.set_device(index)
-                self.status_output.send(message)
-                if not ok:
-                    print('audio_out~: ' + message)
-                return
-        self.status_output.send('unknown device ' + chosen)
 
     def sync_options(self):
         self.unit.muted = any_to_bool(self.mute_input())
@@ -3830,9 +3850,7 @@ class AudioOutNode(SynthNode):
     def synth_frame_task(self):
         # Re-attach if the sampler engine was restarted or replaced.
         engine = ensure_engine()
-        if self._device_pending:
-            self._device_pending = False
-            self.apply_device_choice()
+        self.poll_device_choice()
         self.level_output.send(self.unit.peak)
         status = synth_graph.last_error
         if status != self._last_status:
@@ -7914,7 +7932,7 @@ class FaderNode(SynthNode):
 
 
 
-class FaderOutNode(FaderNode):
+class FaderOutNode(OutputDeviceChooser, FaderNode):
     """A fader and the socket it lands on, in one.
 
     The split between fader~ and audio_out~ is right and it stays: level
@@ -7933,11 +7951,10 @@ class FaderOutNode(FaderNode):
     first pair. A channel the device does not have is silent rather than
     an error, so a patch written for a rig still runs on a laptop.
 
-    There is deliberately no device chooser. The device is ENGINE-WIDE --
-    one stream, shared with the sampler -- so a copy of that control on
-    every strip would be several ways of saying one thing. It follows
-    whatever the engine is on; set it on an audio_out~ if you need to
-    move it.
+    'device' is the same chooser audio_out~ has, and like that one it is
+    ENGINE-WIDE -- one stream, shared with the sampler -- so choosing here
+    moves everything, and with several choosers in a patch the last one
+    set wins. Left blank, the strip follows whatever the engine is on.
 
     Left and right still come out as well as going to the device, so a
     meter, a recorder or a second socket can take the same signal.
@@ -7971,9 +7988,11 @@ class FaderOutNode(FaderNode):
                 'which device outputs this lands on, counted from 1 the '
                 'way the interface\'s front panel counts them. A channel '
                 'the device does not have is silent rather than an error, '
-                'so a patch written for a rig still runs on a laptop. The '
-                'DEVICE itself is engine-wide and is not here -- set it '
-                'on an audio_out~')
+                'so a patch written for a rig still runs on a laptop')
+        self.add_device_option()
+        # Where a device choice reports back; the strip had no status
+        # before it could choose one.
+        self.status_output = self.add_output('status')
 
     def sync_options(self):
         super().sync_options()
@@ -7986,6 +8005,10 @@ class FaderOutNode(FaderNode):
                 continue
         if len(wanted) >= 2:
             self.unit.channels = [max(0, c - 1) for c in wanted[:2]]
+
+    def synth_frame_task(self):
+        self.poll_device_choice()
+        super().synth_frame_task()
 
 class CaptureNode(SynthNode):
     """Signal to numpy array: hands whole blocks of audio to the node world.
