@@ -1,0 +1,487 @@
+{
+    "height": 921,
+    "width": 2309,
+    "position": [
+        100,
+        100
+    ],
+    "id": 829,
+    "name": "vision_describe_mlx_help",
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/vision_describe_mlx_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment vision_describe_mlx - fast captions on Apple silicon",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 647,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "vision_describe_mlx - fast captions on Apple silicon",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "vision_describe_mlx - fast captions on Apple silicon"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 1451,
+            "position_y": 45,
+            "width": 818,
+            "height": 816,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "Looks at an image and describes it in words, on this machine, using MLX - Apple's own machine-learning framework - rather than PyTorch.\n\nWHY THIS ONE RATHER THAN THE OTHER vision_describe NODES:\nIt is much faster. The same models run 4 to 9 times faster through MLX than through PyTorch on Apple silicon, with the same captions. Measured on webcam frames (M1 Max, 384 pixels, one-sentence captions), seconds per caption:\n\nlfm2.5-vl-450m   0.11     about 9 a second, 0.8 GB\nqwen3.5-0.8b     0.17\nqwen3.5-2b       0.32     the default - the best descriptions for the time\nqwen3-vl-2b      0.29\ngemma4-e2b       0.59     vision_describe_gemma runs this model in 4.2\nqwen3.5-4b       0.66     the most detailed\nqwen3-vl-4b      0.61\n\nFor comparison, vision_describe (moondream2) takes 1.65 and vision_describe_smol at 256M about 1.0.\n\nPICKING A MODEL:\nStart with qwen3.5-2b. If you need answers faster than about three a second, drop to lfm2.5-vl-450m - plainer sentences, and it occasionally invents a detail, but nine a second. Go up to qwen3.5-4b only when the extra detail is the point.\n\n'model' is an option. Changing it loads the new model on the next frame and lets go of the old one if no other vision_describe_mlx node is using it. Several of these nodes naming the same model share one copy of it.\n\nYou can also give any mlx-vlm model on Hugging Face as the argument - vision_describe_mlx mlx-community/SomeModel-4bit - and it will try to load it.\n\nIT DROPS FRAMES, ON PURPOSE:\nThe model runs on its own thread, so the patch never waits for it. There is no queue: while the model is busy, an arriving frame REPLACES whatever frame was waiting, and only the most recent one is ever described.\n\nMeasured: 30 frames sent at 30 a second into lfm2.5-vl-450m gave 9 captions.\n\nSo do not expect one caption per frame. Drive whatever comes next from the description ARRIVING, not from the frame going in.\n\nIT IS A QUESTION, NOT JUST A CAPTION:\n'prompt' is a real prompt. Ask something specific - \"how many people are in this?\", \"is anyone holding anything?\" - and you get a short answer you can act on, rather than a sentence you then have to search.\n\nSend the prompt from a string or text node. A message node splits what you type into separate words, and this inlet wants one string.\n\n'max_image_dim' is the speed control: the image is scaled down to this before the model sees it, 384 pixels by default. Raise it only when what you are asking about is small in the frame.\n\n'max_tokens' caps the length of the answer. It is a limit, not a target.\n\nTHE FIRST FRAME IS SLOW:\nNothing is loaded until the first image arrives. The very first time, the model is downloaded (0.4 to 3 GB); after that it loads in a second or two, and the first caption still pays a one-off warm-up of about a second.\n\n'seconds' reports how long each caption took, so you can see what a model and image size actually cost on this machine.\n\nSYNTAX:\nvision_describe_mlx\nvision_describe_mlx <model>\n\nEXAMPLE:\nvision_describe_mlx lfm2.5-vl-450m\n\nINPUTS and PARAMETERS:\n\nimage:\nAn RGB image as an array. Receiving one asks for a description - or replaces the frame already waiting.\n\nprompt:\nWhat to ask about the image.\n\nmax_tokens:\nThe longest answer allowed.\n\nmax_image_dim:\nWhat the image is scaled down to first. The main speed control.\n\nmodel (option):\nlfm2.5-vl-450m, qwen3.5-0.8b, qwen3.5-2b, qwen3.5-4b, qwen3-vl-2b, qwen3-vl-4b or gemma4-e2b.\n\nOUTPUTS:\n\ndescription:\nThe answer, as a string. It arrives whenever the model finishes - not on any particular frame.\n\nseconds:\nHow long that answer took. Sent just before the description.\n\nRELATED:\nvision_describe, vision_describe_smol, vision_describe_qwen and vision_describe_gemma are the PyTorch versions - slower, but the same inlets. text_display is the place to put the answer where you can read it. context_tracker will pull place, time and actors out of a stream of descriptions.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 810,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 800,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "Looks at an image and describes it in words, on this machine, using MLX - Apple's own machine-learning framework - rather than PyTorch.\n\nWHY THIS ONE RATHER THAN THE OTHER vision_describe NODES:\nIt is much faster. The same models run 4 to 9 times faster through MLX than through PyTorch on Apple silicon, with the same captions. Measured on webcam frames (M1 Max, 384 pixels, one-sentence captions), seconds per caption:\n\nlfm2.5-vl-450m   0.11     about 9 a second, 0.8 GB\nqwen3.5-0.8b     0.17\nqwen3.5-2b       0.32     the default - the best descriptions for the time\nqwen3-vl-2b      0.29\ngemma4-e2b       0.59     vision_describe_gemma runs this model in 4.2\nqwen3.5-4b       0.66     the most detailed\nqwen3-vl-4b      0.61\n\nFor comparison, vision_describe (moondream2) takes 1.65 and vision_describe_smol at 256M about 1.0.\n\nPICKING A MODEL:\nStart with qwen3.5-2b. If you need answers faster than about three a second, drop to lfm2.5-vl-450m - plainer sentences, and it occasionally invents a detail, but nine a second. Go up to qwen3.5-4b only when the extra detail is the point.\n\n'model' is an option. Changing it loads the new model on the next frame and lets go of the old one if no other vision_describe_mlx node is using it. Several of these nodes naming the same model share one copy of it.\n\nYou can also give any mlx-vlm model on Hugging Face as the argument - vision_describe_mlx mlx-community/SomeModel-4bit - and it will try to load it.\n\nIT DROPS FRAMES, ON PURPOSE:\nThe model runs on its own thread, so the patch never waits for it. There is no queue: while the model is busy, an arriving frame REPLACES whatever frame was waiting, and only the most recent one is ever described.\n\nMeasured: 30 frames sent at 30 a second into lfm2.5-vl-450m gave 9 captions.\n\nSo do not expect one caption per frame. Drive whatever comes next from the description ARRIVING, not from the frame going in.\n\nIT IS A QUESTION, NOT JUST A CAPTION:\n'prompt' is a real prompt. Ask something specific - \"how many people are in this?\", \"is anyone holding anything?\" - and you get a short answer you can act on, rather than a sentence you then have to search.\n\nSend the prompt from a string or text node. A message node splits what you type into separate words, and this inlet wants one string.\n\n'max_image_dim' is the speed control: the image is scaled down to this before the model sees it, 384 pixels by default. Raise it only when what you are asking about is small in the frame.\n\n'max_tokens' caps the length of the answer. It is a limit, not a target.\n\nTHE FIRST FRAME IS SLOW:\nNothing is loaded until the first image arrives. The very first time, the model is downloaded (0.4 to 3 GB); after that it loads in a second or two, and the first caption still pays a one-off warm-up of about a second.\n\n'seconds' reports how long each caption took, so you can see what a model and image size actually cost on this machine.\n\nSYNTAX:\nvision_describe_mlx\nvision_describe_mlx <model>\n\nEXAMPLE:\nvision_describe_mlx lfm2.5-vl-450m\n\nINPUTS and PARAMETERS:\n\nimage:\nAn RGB image as an array. Receiving one asks for a description - or replaces the frame already waiting.\n\nprompt:\nWhat to ask about the image.\n\nmax_tokens:\nThe longest answer allowed.\n\nmax_image_dim:\nWhat the image is scaled down to first. The main speed control.\n\nmodel (option):\nlfm2.5-vl-450m, qwen3.5-0.8b, qwen3.5-2b, qwen3.5-4b, qwen3-vl-2b, qwen3-vl-4b or gemma4-e2b.\n\nOUTPUTS:\n\ndescription:\nThe answer, as a string. It arrives whenever the model finishes - not on any particular frame.\n\nseconds:\nHow long that answer took. Sent just before the description.\n\nRELATED:\nvision_describe, vision_describe_smol, vision_describe_qwen and vision_describe_gemma are the PyTorch versions - slower, but the same inlets. text_display is the place to put the answer where you can read it. context_tracker will pull place, time and actors out of a stream of descriptions."
+        },
+        "3": {
+            "name": "toggle",
+            "id": 348,
+            "position_x": 30,
+            "position_y": 62,
+            "width": 45,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "4": {
+            "name": "cv_camera",
+            "id": 385,
+            "position_x": 30,
+            "position_y": 115,
+            "width": 249,
+            "height": 70,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "5": {
+            "init": "comment any source of RGB frames will do",
+            "name": "comment",
+            "id": 422,
+            "position_x": 1190,
+            "position_y": 270,
+            "width": 205,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "any source of RGB frames will do",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "any source of RGB frames will do"
+        },
+        "6": {
+            "name": "subsample",
+            "id": 459,
+            "position_x": 280,
+            "position_y": 115,
+            "width": 117,
+            "height": 56,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "rate",
+                    "value": 10,
+                    "value_type": "int"
+                }
+            },
+            "init": "subsample 10"
+        },
+        "7": {
+            "name": "text_block",
+            "id": 496,
+            "annotation": true,
+            "position_x": 1190,
+            "position_y": 205,
+            "width": 231,
+            "height": 52,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "optional - the node drops frames\nitself; this just spares it\nwork it would throw away",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 223,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 36,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "optional - the node drops frames\nitself; this just spares it\nwork it would throw away"
+        },
+        "8": {
+            "name": "string",
+            "id": 533,
+            "position_x": 480,
+            "position_y": 62,
+            "width": 470,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "Describe this scene in one sentence.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 440,
+                    "value_type": "int"
+                }
+            }
+        },
+        "9": {
+            "init": "comment or ask a specific question",
+            "name": "comment",
+            "id": 570,
+            "position_x": 1190,
+            "position_y": 70,
+            "width": 168,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "or ask a specific question",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "or ask a specific question"
+        },
+        "10": {
+            "name": "vision_describe_mlx",
+            "id": 607,
+            "position_x": 480,
+            "position_y": 130,
+            "width": 172,
+            "height": 98,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "model",
+                    "value": "qwen3.5-2b",
+                    "value_type": "str"
+                }
+            },
+            "highlight": true
+        },
+        "11": {
+            "name": "text_block",
+            "id": 644,
+            "annotation": true,
+            "position_x": 1190,
+            "position_y": 345,
+            "width": 212,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "try lfm2.5-vl-450m for speed,\nqwen3.5-4b for detail",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 204,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "try lfm2.5-vl-450m for speed,\nqwen3.5-4b for detail"
+        },
+        "12": {
+            "name": "text_display",
+            "id": 681,
+            "position_x": 830,
+            "position_y": 130,
+            "width": 334,
+            "height": 230,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 320,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 200,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 50,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "13": {
+            "name": "float",
+            "id": 718,
+            "position_x": 830,
+            "position_y": 375,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "14": {
+            "init": "comment seconds per caption",
+            "name": "comment",
+            "id": 755,
+            "position_x": 1190,
+            "position_y": 385,
+            "width": 125,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "seconds per caption",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "seconds per caption"
+        },
+        "15": {
+            "name": "close",
+            "id": 792,
+            "position_x": 24,
+            "position_y": 447,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 348,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 385,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "on/off"
+        },
+        "1": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 459,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "input"
+        },
+        "2": {
+            "source_node": 459,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "out",
+            "dest_node": 607,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "image"
+        },
+        "3": {
+            "source_node": 533,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "string out",
+            "dest_node": 607,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "prompt"
+        },
+        "4": {
+            "source_node": 607,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "seconds",
+            "dest_node": 718,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "5": {
+            "source_node": 607,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "description",
+            "dest_node": 681,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        }
+    }
+}

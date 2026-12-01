@@ -16,6 +16,7 @@ def register_vision_describe_nodes():
     Node.app.register_node('vision_describe_smol', SmolVLMDescribeNode.factory)
     Node.app.register_node('vision_describe_qwen', QwenVLDescribeNode.factory)
     Node.app.register_node('vision_describe_gemma', GemmaVLDescribeNode.factory)
+    Node.app.register_node('vision_describe_mlx', MLXVisionDescribeNode.factory)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -605,3 +606,212 @@ class GemmaVLDescribeNode(VisionDescribeBase):
         # Decode only the generated portion
         answer = cls._processor.decode(generated_ids[0][input_len:], skip_special_tokens=True)
         return answer.strip()
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  MLX — mlx-vlm models on Apple Silicon (Qwen3.5, LFM2.5-VL, Qwen3-VL, Gemma 4)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class MLXVisionThread:
+    """Every MLX call this node family makes happens on this one thread.
+
+    MLX streams are per-thread (mlx-vlm creates its generation stream with
+    new_thread_local_stream), so a model loaded on one thread cannot safely be
+    run from another; qwen_moe hit "There is no Stream(gpu, 1) in current thread"
+    the same way.  Loaded models are shared by every vision_describe_mlx node
+    that names the same repo.
+
+    Nodes are queued, not frames: each node holds only its latest frame, so a
+    30 fps camera never builds a backlog — a frame that arrives while the
+    previous caption is running replaces any frame still waiting.
+    """
+
+    lock = threading.Lock()
+    wake = threading.Event()
+    waiting = []            # nodes with a pending frame, in arrival order
+    thread = None
+    models = {}             # repo -> (model, processor, config)
+
+    @classmethod
+    def request(cls, node):
+        with cls.lock:
+            if node not in cls.waiting:
+                cls.waiting.append(node)
+            if cls.thread is None:
+                cls.thread = threading.Thread(target=cls.run, daemon=True,
+                                              name='vision_describe_mlx')
+                cls.thread.start()
+        cls.wake.set()
+
+    @classmethod
+    def forget(cls, node):
+        with cls.lock:
+            if node in cls.waiting:
+                cls.waiting.remove(node)
+
+    @classmethod
+    def run(cls):
+        while True:
+            cls.wake.wait()
+            with cls.lock:
+                node = cls.waiting.pop(0) if cls.waiting else None
+                if not cls.waiting:
+                    cls.wake.clear()
+            if node is not None:
+                node._process_pending()
+
+    @classmethod
+    def get_model(cls, repo):
+        """Called on the MLX thread only."""
+        entry = cls.models.get(repo)
+        if entry is None:
+            from mlx_vlm import load
+            import time
+            print(f'[vision_describe_mlx] loading {repo} (downloaded on first use) …')
+            t0 = time.perf_counter()
+            model, processor = load(repo)
+            entry = (model, processor, model.config)
+            cls.models[repo] = entry
+            print(f'[vision_describe_mlx] {repo} ready in {time.perf_counter() - t0:.1f} s')
+        return entry
+
+    @classmethod
+    def release_unused(cls, in_use):
+        """Drop models no live node names any more.  MLX thread only."""
+        for repo in [r for r in cls.models if r not in in_use]:
+            del cls.models[repo]
+            print(f'[vision_describe_mlx] unloaded {repo}')
+        try:
+            import mlx.core as mx
+            mx.clear_cache()
+        except Exception:
+            pass
+
+
+class MLXVisionDescribeNode(Node):
+    """Image captioning with small vision-language models on MLX.
+
+    Benchmarked on webcam frames (M1 Max, 384 px, ~25-word captions), median per
+    caption: lfm2.5-vl-450m 0.11 s, qwen3.5-0.8b 0.17 s, qwen3.5-2b 0.32 s,
+    gemma4-e2b 0.59 s, qwen3.5-4b 0.66 s — 4-9x faster than the same models
+    through transformers.  See vlm_benchmark/bench_vlm.py.
+    """
+
+    MODELS = {
+        'lfm2.5-vl-450m': 'LiquidAI/LFM2.5-VL-450M-MLX-4bit',
+        'qwen3.5-0.8b': 'mlx-community/Qwen3.5-0.8B-4bit',
+        'qwen3.5-2b': 'mlx-community/Qwen3.5-2B-4bit',
+        'qwen3.5-4b': 'mlx-community/Qwen3.5-4B-4bit',
+        'qwen3-vl-2b': 'mlx-community/Qwen3-VL-2B-Instruct-4bit',
+        'qwen3-vl-4b': 'mlx-community/Qwen3-VL-4B-Instruct-4bit',
+        'gemma4-e2b': 'mlx-community/gemma-4-e2b-it-4bit',
+    }
+    DEFAULT_MODEL = 'qwen3.5-2b'
+    live_nodes = set()
+
+    @staticmethod
+    def factory(name, data, args=None):
+        return MLXVisionDescribeNode(name, data, args)
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+
+        model_name = self.DEFAULT_MODEL
+        if args:
+            # a known short name, or any mlx-vlm repo id ('org/name')
+            if args[0] in self.MODELS or '/' in args[0]:
+                model_name = args[0]
+
+        # internal state first: widget callbacks can fire during patch load
+        self._pending = None
+        self._pending_lock = threading.Lock()
+        self._results = []
+        self._results_lock = threading.Lock()
+
+        self.image_input = self.add_input('image', triggers_execution=True)
+        self.prompt_input = self.add_input(
+            'prompt', widget_type='text_input',
+            default_value='Describe this scene in one sentence.')
+        self.max_tokens_input = self.add_input(
+            'max_tokens', widget_type='drag_int', default_value=60, min=8, max=1024)
+        self.max_image_dim_input = self.add_input(
+            'max_image_dim', widget_type='drag_int', default_value=384, min=128, max=1024)
+
+        self.description_output = self.add_output('description')
+        self.seconds_output = self.add_output('seconds')
+
+        self.model_option = self.add_option('model', widget_type='combo',
+                                            default_value=model_name)
+        self.model_option.widget.combo_items = list(self.MODELS.keys())
+
+        MLXVisionDescribeNode.live_nodes.add(self)
+        self.add_frame_task()
+
+    def _repo(self):
+        name = self.model_option()
+        if not isinstance(name, str) or not name:
+            name = self.DEFAULT_MODEL
+        return self.MODELS.get(name, name)
+
+    # ------------------------------------------------------- UI thread
+    def execute(self):
+        image = self.image_input()
+        if not isinstance(image, np.ndarray):
+            return
+        prompt = self.prompt_input()
+        if not isinstance(prompt, str) or not prompt.strip():
+            prompt = 'Describe this scene in one sentence.'
+        job = (image.copy(), prompt, int(self.max_tokens_input()),
+               int(self.max_image_dim_input()), self._repo())
+        with self._pending_lock:
+            self._pending = job
+        MLXVisionThread.request(self)
+
+    def frame_task(self):
+        # outputs go out on the main thread, never from the MLX thread
+        with self._results_lock:
+            results, self._results = self._results, []
+        for text, seconds in results:
+            self.seconds_output.send(seconds)
+            self.description_output.send(text)
+
+    # ------------------------------------------------------- MLX thread
+    def _process_pending(self):
+        import time
+        with self._pending_lock:
+            job, self._pending = self._pending, None
+        if job is None:
+            return
+        image, prompt, max_tokens, max_dim, repo = job
+        try:
+            pil_image = VisionDescribeBase._prepare_image(image, max_dim)
+            if pil_image is None:
+                return
+            MLXVisionThread.release_unused({n._repo() for n in MLXVisionDescribeNode.live_nodes})
+            model, processor, config = MLXVisionThread.get_model(repo)
+
+            from mlx_vlm import stream_generate
+            from mlx_vlm.prompt_utils import apply_chat_template
+            try:
+                formatted = apply_chat_template(processor, config, prompt,
+                                                num_images=1, enable_thinking=False)
+            except TypeError:
+                formatted = apply_chat_template(processor, config, prompt, num_images=1)
+
+            t0 = time.perf_counter()
+            pieces = [r.text for r in stream_generate(
+                model, processor, formatted, image=[pil_image],
+                max_tokens=max_tokens, temperature=0.0)]
+            seconds = time.perf_counter() - t0
+            text = ''.join(pieces)
+            if '</think>' in text:
+                text = text.split('</think>', 1)[1]
+            with self._results_lock:
+                self._results.append((text.strip(), seconds))
+        except Exception as e:
+            print(f'[vision_describe_mlx] {repo}: {type(e).__name__}: {e}')
+            traceback.print_exc()
+
+    def custom_cleanup(self):
+        MLXVisionDescribeNode.live_nodes.discard(self)
+        MLXVisionThread.forget(self)

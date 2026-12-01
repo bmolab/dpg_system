@@ -138,7 +138,7 @@ TREE = {
         ('Sources', ['cv_camera', 'cv_image', 'movie_player', 'movie_clip_dict', 'ndi_receiver', 'visca_camera']),
         ('Image processing', ['k.rgb_to_grayscale', 'k.sobel', 'tv.Grayscale', 'tv.gaussian_blur', 'tv.adjust_brightness']),
         ('Motion', ['cv_optical_flow']),
-        ('Understanding', ['vision_describe', 'depth_anything']),
+        ('Understanding', ['vision_describe', 'vision_describe_mlx', 'depth_anything']),
         ('Making pictures', ['neural_synth', 'neural_atlas', 'biggan']),
         ('Recording', ['movie_writer']),
     ]),
@@ -252,7 +252,7 @@ TREE = {
     ]),
     'nodes_ai': ('AI models', 'Models that run in or alongside the patch.', [
         ('Language models', ['gemma_4', 'gemma', 'neuronpedia_search', 'qwen_moe', 'bonsai_2']),
-        ('Vision', ['vision_describe', 'depth_anything', 'clip_embedding', 'neural_synth', 'neural_atlas', 'biggan']),
+        ('Vision', ['vision_describe', 'vision_describe_mlx', 'depth_anything', 'clip_embedding', 'neural_synth', 'neural_atlas', 'biggan']),
         ('Speech', ['whisper', 'nemotron', 'eleven_labs']),
         ('Autoencoders', ['vposer', 'vae']),
     ]),

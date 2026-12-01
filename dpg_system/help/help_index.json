@@ -2379,6 +2379,9 @@
     "vision_describe_qwen",
     "vision_describe_gemma"
   ],
+  "vision_describe_mlx": [
+    "vision_describe_mlx"
+  ],
   "_vive_tracker_nodes": [
     "--- vive_tracker_nodes.py ---"
   ],
