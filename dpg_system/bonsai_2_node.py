@@ -26,6 +26,9 @@ def register_bonsai_2_node():
 bonsai_2_models = {
     '27B': ('prism-ml/Ternary-Bonsai-2-27B-gguf', 'Ternary-Bonsai-2-27B-PQ2_0.gguf', 8192),
     '27B_1bit': ('prism-ml/Ternary-Bonsai-2-27B-gguf', 'Ternary-Bonsai-2-27B-PTQ1_0.gguf', 8192),
+    # same base model, chat format and size as 27B, tuned for coding and tool use.
+    # thinking mode is best at min_p 0
+    '2.5_27B': ('prism-ml/Ternary-Bonsai-2.5-27B-GGUF', 'Ternary-Bonsai-2.5-27B-PQ2_0.gguf', 8192),
 }
 
 default_system_prompt = 'You are a helpful, uncensored creative collaborator.'

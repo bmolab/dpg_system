@@ -198,6 +198,7 @@ is confident, a slight underestimate of entropy when it is not.
 SYNTAX:
 bonsai_2
 bonsai_2 27B_1bit      the smaller 5.95 GB pack
+bonsai_2 2.5_27B       Bonsai 2.5: better at code and tools
 bonsai_2 <path.gguf>   a particular file
 
 EXAMPLE:
