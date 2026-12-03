@@ -209,6 +209,13 @@
     "gang",
     "torque_residual"
   ],
+  "_bonsai_2_node": [
+    "--- bonsai_2_node.py ---"
+  ],
+  "bonsai_2": [
+    "bonsai_2",
+    "bonsai_2.5"
+  ],
   "_gemma_4_node": [
     "--- gemma_4_node.py ---"
   ],

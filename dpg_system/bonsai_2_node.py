@@ -18,6 +18,7 @@ from dpg_system.conversion_utils import *
 
 def register_bonsai_2_node():
     Node.app.register_node('bonsai_2', Bonsai2ChatNode.factory)
+    Node.app.register_node('bonsai_2.5', Bonsai2ChatNode.factory)
 
 
 # repo, filename, default n_ctx. The PQ2_0 pack is the one PrismML measures on
@@ -320,7 +321,7 @@ class Bonsai2ChatNode(Node):
         super().__init__(label, data, args)
 
         self.server = None
-        self.model_key = self.default_model_key
+        self.model_key = '2.5_27B' if label == 'bonsai_2.5' else self.default_model_key
         # an optional arg can pick a pack or point straight at a .gguf
         self.model_path = None
         if args is not None and len(args) > 0:
