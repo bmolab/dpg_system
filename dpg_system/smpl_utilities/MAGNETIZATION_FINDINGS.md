@@ -295,6 +295,46 @@ Status legend: **[V]** validated (cross-checked / multiple independent tests) ·
   **Open:** an elbow-bend correction (right elbow reads ~12° more bent in the holds); hand heading
   (palms face −60° apart when hanging - the validated hand magnetization); torso size per dancer.
 
+- **Upper-arm sensor under-follows the bone's roll (2026-11-10) [~, correlation only].** Came out
+  of a failed test: finding the elbow's hinge axis from MOTION (the direction the forearm's
+  movement avoids, seen from the upper-arm sensor) instead of from pose, to get the elbow turn
+  without video. Scripts in `~/Projects/GVHMR/tools/shadow_compare/video_fix/`: `motion_hinge.py`,
+  `roll_follow.py`, `roll_static.py`; raw Shadow files of S7, S2, S11.
+  (i) **The motion-based hinge fails [X].** There is no single axis. S7: 20-27% of the forearm
+  direction's movement lies outside any plane; the estimate flips 180° between halves of a take
+  and lands 80-90° from the pose reading (the degenerate answer, the mean forearm direction).
+  It cannot replace the video check of the turn. A synthetic check confirmed the estimator
+  itself (a known added roll reads back degree for degree, in `elbow_turn`'s sign).
+  (ii) **The forearm travels around the bone.** Elbow bent 45°+: 20-26% of the forearm
+  direction's travel is AROUND the upper-arm bone (S7 and S2 alike). A real elbow cannot do
+  that, so it is error in one of the two sensors.
+  (iii) **The turn reading falls as the reported shoulder twist rises** (per-frame `elbow_turn`
+  reading against the upper arm's twist about its bone, chest-relative, bend 45-120). Change in
+  turn per degree of twist: S11 −0.09 to −0.27 in all 16 arm-takes; S2 −0.20 to −0.54 in all 6;
+  S7 left mostly −0.2 to −0.3; S7 right mostly about −0.05 with outliers (−1.06, +0.40). The
+  sign is what a sensor on skin following only part of the bone's roll would give (share
+  followed about 0.85 in S11, 0.77 in S2, 0.8 S7 left); roll noise shared by the two readings
+  would give the opposite sign.
+  (iv) **Direct rate comparison, loosely the same:** elbow bent 60-120, rates smoothed over
+  ~1 s, the upper arm reports 0.86-0.90 of the forearm's roll about the upper-arm bone in S2
+  (correlation 0.95-0.97) and 0.61-0.68 in S7 (0.84-0.88). Noise biases these low; frame-to-frame
+  rates are too noisy to tell under-following from independent noise (range 0.6 to 1.1).
+  (v) **Held-out:** a session line (constant + slope) fitted on the other takes, scored on the
+  left-out one, against a session constant: turn spread better by 1-4° in most S2 and S11 takes
+  (e.g. 16.4 → 11.8, 12.3 → 8.1), worse in two S11 takes (take 1, both arms), nothing on S7.
+  (vi) **The constant is still there.** Extrapolated to zero shoulder twist (the T-pose), the
+  turn is LARGER than its average (S2 about +50 left, +40 right; S11 +26 to +52). Under-following
+  partly hides the calibration turn; it does not explain it.
+  **Reading:** the elbow turn looks like a calibration constant plus a part that scales with
+  shoulder twist: a slope of −0.2 over the 30-50° twist spread of these takes is 6-10° of
+  pose-dependent roll error. One number per arm ("share of roll followed") would be a smooth,
+  physical alternative to the per-frame hinge roll (`build_elbow_hinge.py` map mode), and may
+  be what "right upper-arm roll error grows with arm height" was seeing.
+  **Not established:** a forearm error varying with the same poses could make the same
+  correlation; the video cannot see roll; the twist measure (swing-twist against the chest) is
+  shaky for arms far from T-pose. Studio check: gate swings, in test 8 and in the reference
+  routine of `HANG_BANK_STUDIO_TESTS.md`. Not built: a correction term using it.
+
 ## DISPROVEN / dead-ends [X] — do not repeat
 
 - **"Chest roll-bleed 68%"** — AXIS ERROR. Trunk-sensor local-x is LATERAL, not forward; the 68% was
@@ -331,7 +371,8 @@ Status legend: **[V]** validated (cross-checked / multiple independent tests) ·
   sessions (no S7-style offset in the Shadow-only screen; S6 is the next candidate for video).
 - **Elbow turn (upper-arm roll, the candy-wrapper source):** confirmed against the video in Subject 7,
   and present under both fusions in nearly every session (+20..+45°, a few near 0). Suspected T-pose
-  upper-arm roll; test 8 in `HANG_BANK_STUDIO_TESTS.md`.
+  upper-arm roll; test 8 in `HANG_BANK_STUDIO_TESTS.md`. On top of the constant, the reading
+  varies with shoulder twist (2026-11-10, "Upper-arm sensor under-follows the bone's roll").
 - **Does any properly-combined heading-dependent correction improve the *rendered* defect?** Never
   cleanly demonstrated (yaw and twist fixes did not).
 - **Hang bank: cause of the within-session leftward drift** (warming, battery, filter, or

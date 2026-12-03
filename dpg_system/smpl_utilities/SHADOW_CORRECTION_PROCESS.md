@@ -45,7 +45,12 @@ Play the take in the three-body patch (raw | previous | candidate), and note:
 
 David's eye finds the problems; the measurements say which model explains them.
 
-Patch generator: `make_three_body_patch_final.py TAKE [FRAME ...]` (raw, pd, corrected). It needs one or two frame buttons per problem; without frames it picks the six biggest arm changes. `make_three_body_patch_take8_final.py` is the take 8 historical one.
+Patch generator: `make_three_body_patch_final.py TAKE [FRAME ...]` (raw, pd, corrected). It needs one or two frame buttons per problem; without frames it picks the six biggest arm changes. `make_three_body_patch_take8_final.py` is the take 8 historical one. Layout: David's, from `video_fix/three_body_template.json`, a copy of his edit of the take 5 patch:
+- the 3D view in its own 960×960 window, with an orthographic orbit camera
+- bodies 0.8 apart, raw and middle wireframe, the right one solid
+- the frame boxes in two staggered rows
+
+The generator replaces only the content. To change the layout, edit a generated patch in the app, save it, and copy it over the template. `TEMPLATE=0` gives the old generated layout. `MODE=ab` gives raw | corrected | across-body.
 
 ### 1. Trunk: lower-back roll drift → `build_root_tilt.py`, then `build_lowspine.py`
 

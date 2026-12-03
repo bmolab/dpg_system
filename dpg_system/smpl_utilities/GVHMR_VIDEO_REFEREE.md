@@ -1031,7 +1031,7 @@ Open:
 | 6 | 8.7° / 15.3° | 11.6 > 12.2, 4.5 > 8.4 | worse |
 | 4 | 0 | none | take shorter than the 60 s reference |
 
-Take 6 is the stretches take with floor work. The hip-line referee probably fails once the dancer is off her feet, and the raw twist range is ±174°, so the twist wall is meaningless there.
+Take 6 is the stretches take with floor work. The hip-line referee probably fails once the dancer is off his feet, and the raw twist range is ±174°, so the twist wall is meaningless there.
 
 **Constant arm offsets:** mostly 3–16°, and they vary per take, as expected if the suit is recalibrated between takes.
 - **Unsupported (held-out video worse in both halves):**
@@ -1085,6 +1085,152 @@ The left side dominates in every take except 5. That points to the same left-arm
 
 1. **Per-take trunk decision.** Apply the trunk roll only where the held-out hip line and the feet support it: take 8 yes, take 6 no, take 7 undecided. This is a choice of model for the whole take, not a pose trigger. `correct_take.sh` currently applies it everywhere.
 2. **Is the left forearm penetration real?** Look at takes 5 and 6 in their patches. The oval torso model counts a hand resting at the hip as "inside" (seen on take 7), so some of the 11–16% may be grazing, not error.
+   - **David, take 5 (2026-11-08), at the six largest-arm-change frames:**
+     - 11745: the arm slightly inside the body; could be the body shape from the betas.
+     - 12267, 13955, 15194: no contact.
+     - 12882: slight contact with the belly. The SMPL belly is larger than the dancer's, so not a real problem.
+     - 14465: no contact; the right shoulder is suspect, but the pose pushes the SMPL body hard.
+   - **Lesson:** the body shape itself is a source of apparent penetration. Contact evidence needs a margin for the shape mismatch, for the belly especially.
+   - **Not yet checked:** the deepest penetration episodes. The oval model puts the forearm 15–19 cm inside there, with the wrist at the side of the trunk, 1–5 cm in front of the pelvis and 5–35 cm above it. Patch: `patches/shadow_raw_pd_corrected_s11_take5_penetration.json`.
+     - left: 17606, 12959, 14765, 15019
+     - right: 11478, 17693
+   - **David viewed these (2026-11-08): all genuinely inside the body,** in raw, pd and corrected. The video at the 14 deepest episodes, in torso-frame components:
+     - **Forearm too far across the body:** Shadow −0.82 to −0.97 across-body, video −0.5 to −0.8.
+     - **Arm too far back:**
+       - forearm forward: Shadow +0.0 to +0.46, video +0.5 to +0.9
+       - upper arm forward: Shadow −0.1 to −0.5, video in front of the body
+     - **Disagreement:** forearm 20–40° (72° at 12959), upper arm 10–40°.
+     - **Reliability:** mostly back to camera, so the video's depth is weak there. The across-body component is in the image plane, though, and it agrees, as does the non-penetration.
+     - **Reading:** the arm is swung back and inward about a vertical axis, on both arms. That's mirror-symmetric, so not a single room-field heading error. It looks tied to the gesture (forearm held across in front), like take 8's left-arm crossing error, but bilateral.
+     - **pd on take 5** (pose models on the left upper arm and right forearm) reduces left deep-inside only from 18.5% to 14.3%, and its left forearm fit was dropped by the torso check.
+   - **Next model:** a smooth error term tied to the forearm's across-body pose.
+     - Evidence: penetration as soft evidence with a belly margin, and the video's across-body (image-plane) component.
+     - Fit it on takes 2, 3, 5 and 6 together, and test it held-out.
+   - **First fit (2026-11-08), `video_fix/build_acrossbody.py`, log `s11_work/logs/acrossbody_fit.txt`:**
+     - **Model:** a turn about the torso vertical, angle = a·c + b·c², where c is the forearm's across-body component.
+     - **Evidence, each kind weighted equally:**
+       - video components, weighted by how much the camera sees them
+       - penetration beyond a 3 cm margin
+       - hands-together distance
+     - **Tests:**
+       - held-out 20 s blocks
+       - leave one take out
+       - takes never fitted
+     - **Chose:** a left forearm turn (25·c − 17.8·c²) and a right upper-arm turn (13.2·c − 11.7·c²).
+     - **Penetration:** left deep inside, take 3 10.9 → 2.1%, take 5 11.4 → 4.8%, take 2 12.4 → 7.5%.
+     - **Not accepted:**
+       - the c² term overshoots at outward poses: −43° at c = −1, where the data says −9° to −18°
+       - added speed up to 350°/s
+       - never-fitted video worse for the left arm in take 1 and for the right arm in takes 8 and 9
+     - The files in `s11_work/ab_out/` are experimental.
+   - **Model-free measurement, all nine takes:** the video-minus-Shadow turn about the torso vertical, by c (+ = forward).
+     - **Left forearm:**
+       - outward: −9 to −18°
+       - forward: about 0
+       - partly across (c 0.5–0.7): +14 to +16°
+       - fully across (c > 0.7): +23 to +35°
+     - **Left upper arm:** about 0 outward, rising to +21 to +37° fully across.
+     - **Right arm, weaker:** upper arm +16 to +21° across and −6 to −27° outward; the forearm barely changes across.
+     - **The face/back and side views agree,** so this isn't the video's depth error.
+     - **Left deep inside, by c:** 0% outward, 13–62% for c > 0.5.
+     - **Reading:** relative to the torso, Shadow fans the arm's horizontal direction out too far at both extremes.
+     - **Across the body,** video and non-penetration agree.
+     - **Out to the side,** only the video speaks. It may be GVHMR's pull toward average poses, so it's unconfirmed.
+   - **Next version (proposed):**
+     - a monotone, roughly linear curve in c
+     - modelled on the across-body side only, flattening smoothly to zero outward (a fixed part of the model, not a trigger), until mirror pairs or another referee can check the outward side
+     - an added-speed check
+   - **Version (a), built 2026-11-08** (`SHAPE=across`, the default in `build_acrossbody.py`):
+     - **Shape:** angle = a·s + b·s², with s = 0.15·log(1 + e^(c/0.15)), a smooth ramp that is zero outward. a and b are kept non-negative. The knee (0) and width (0.15) are fixed parts of the model.
+     - **Two weighting bugs on the way:**
+       - Fitting each arm alone with the other wrist held fixed turned every clasp into a brake. Now both arms are fitted together, over all 16 left/right model pairings.
+       - Equal weight per kind let about 300 hands frames outweigh about 25,000 video samples. Now every sample counts once, divided by its own noise: video 10° per component, penetration 3 cm, hands 5 cm.
+     - **Chosen:** a left upper-arm turn of 42·s² (about 0° forward, 34–42° fully across). The right arm gets none: it is better on the held-out blocks but not when a take is left out.
+       - Left and right forearm turns together scored 0.6% better, short of the 2% a richer model needs.
+     - **Left across-body bins (video minus Shadow, all nine takes):**
+       - forearm: +13.5 / +23.0 / +32.6° → −2.7 / −1.3 / −1.9°
+       - upper arm: +14.0 / +22.1 / +27.6° → −1.4 / −3.3 / −8.9°
+       - The outward bins are unchanged.
+     - **Left deep inside, before → after:**
+       - take 1: 7.3 → 1.3%
+       - take 2: 12.4 → 3.7%
+       - take 3: 10.9 → 1.0%
+       - take 5: 11.4 → 2.5%
+       - take 6: 16.3 → 12.5%
+       - take 9: 3.2 → 0.1%
+     - **Takes never fitted, video before → after:**
+       - take 1: 14.2 → 12.9°
+       - take 7: 10.7 → 10.2°
+       - take 9: 9.4 → 9.1°
+       - take 8: 12.1 → 12.5° (within the 0.5° tolerance)
+     - **Added joint speed:** up to 120–183°/s in the fast takes.
+     - **Hands:** across-body frames with the hands together are only 6–7%, and there the video has the wrists 17–20 cm apart, against Shadow's under 12 cm.
+       - take 8: one moment (870–914) separated from 12 to 28 cm; the video says 17 cm there
+       - take 5: a few moments separated by 8–13 cm (4763–4802, 9520–9544, 14855–14869, 15042–15056)
+     - **Files:**
+       - `s11_work/ab_out/*_ab.npz`
+       - log: `s11_work/logs/acrossbody_fit_joint_w.txt`
+       - patch (raw | corrected | across-body; `MODE=ab make_three_body_patch_final.py`): `patches/shadow_raw_corrected_ab_s11_take5.json`
+         - penetration frames: 17606, 12959, 14765, 15019
+         - held-hands frames: 4780, 9532
+     - **Waiting for David's review.**
+     - **David, take 5 across-body patch (2026-11-09):**
+       - The SMPL belly is exaggerated against these very fit dancers, so some belly penetrations come from the body shape, not the arm.
+       - 12959 (video 2:09.19): with a trimmer belly, likely no penetration. In the video, though, the left arm doesn't really come close to the body. The left shoulder looks artificially set back, as though the shoulder blade is wrong.
+       - **Lead:** the across-body error may sit at the collar (shoulder blade protraction), not in the upper-arm turn at the shoulder. A collar turn moves the shoulder joint itself forward. It is a separate candidate model to test against the same evidence.
+       - 14765 (2:27.3): the belly is part of it, but the arm really doesn't come that close. The shoulder isn't visible; it may again be set back. In these poses the real shoulders are rounded forward.
+       - 17606 (2:55.7): the left upper arm is much too tight to the body. The across-body version is better, but the arm still passes through the body from back to front. The real shoulder is more open, pulling the forearm away from the torso. That needs abduction, not just a turn about the vertical.
+       - 4780 (0:47.4): the hands are clasped through this section; the left arm is slightly lower, with the wrist bent up to meet the right hand. **The model wrongly pulls a real clasp apart.**
+       - 9532 (1:34.9): the across-body version looks correct. The older versions cross the arms in a way that contradicts the video.
+       - 11478 (1:54.4) and 17693 (2:56.5): the left arm is too tight to the body (the belly makes it worse). The left shoulder seems turned in toward the body about the vertical; it isn't clear whether the shoulder or the collar is at fault.
+     - **Next version, proposed:**
+       - a left collar protraction turn about the vertical as a candidate, against and alongside the upper-arm turn
+       - an abduction term
+       - sustained raw clasps (over about 0.5 s) treated as near-certain contact (about 1.5 cm), brief ones loose
+       - penetration measured against a torso slimmed at the belly instead of a flat 3 cm margin
+   - **The torso used for every penetration figure was wrong (found 2026-11-09).**
+     - `arm_penetration` builds Shadow's torso from `DANCER_BETAS` and falls back to a zero-betas average male body. No run set that variable.
+     - With the dancer's own betas, the belly is 2–3 cm shallower at the front, and much of the "penetration" disappears:
+       - take 3 left: 10.9 → 0.9%
+       - take 5: left 11.8 → 6.4%, right 15.4 → 3.2%
+       - take 2 left: 12.8 → 7.3%
+     - So the cross-take penetration table above (all-takes section) is inflated. The video evidence for the arm being too far back doesn't depend on the body and stands.
+     - **The viewer draws the same average body.** `smpl_take` has no config output, so `mgl_smpl_mesh` never gets the betas. That is likely David's "exaggerated belly". Fixing it needs a small dpg_system change; not done.
+   - **Version 2 (2026-11-09), `video_fix/build_acrossbody2.py`, log `s11_work/logs/acrossbody2_fit.txt`, output `s11_work/ab2_out/*_ab2.npz`:**
+     - **Torso:** the dancer's own.
+     - **Candidates per arm:** upper-arm turn, collar turn (protraction about the torso vertical at the collar joint), each with or without abduction about the torso forward axis, and collar + upper.
+     - **Clasps:** palm to palm.
+       - Where raw Shadow keeps the palms within 15 cm for at least 0.4 s, opening is resisted at 1.5 cm; brief closeness at 5 cm.
+       - The first 6 cm of opening beyond raw is free. In these poses the video has the wrists 3–7 cm further apart than Shadow: medians 25 against 18 (take 2), 20 against 15 (take 3), 22 against 18 (take 5), 17 against 14 (take 6). Without that allowance, take 3's salute frames froze every model at about 2°.
+     - **Model choice:** left arm first, then the right.
+     - **Chosen:** left collar + abduction.
+       - collar 33.7·s²: about 33° fully across
+       - abduction 3.7·s: at most 4°
+     - **Held-out totals:**
+       - none: 2965.6
+       - collar alone: 2915.2 (1.70% better)
+       - collar + abduction: 2905.0 (2.04%, just clears the 2% bar)
+       - upper-arm turn: fails leave one take out
+     - **Right arm:** none; every candidate fails both held-out tests.
+     - **Left bins, before → after:**
+       - forearm: +13.5 / +23.0 / +32.6° → +0.4 / +3.5 / +4.8°
+       - upper arm: +13.9 / +22.1 / +27.6° → +1.4 / +1.8 / −2.5°
+       - The outward bins are unchanged.
+     - **Left deep inside, his torso, before → after:**
+       - take 1: 5.1 → 2.8%
+       - take 2: 6.9 → 3.4%
+       - take 5: 6.0 → 2.4%
+       - take 9: 0.9 → 0.1%
+       - take 6: 11.7 → 11.2%
+     - **Takes never fitted, video before → after:**
+       - take 1: 14.2 → 13.4°
+       - take 7: 10.7 → 10.5°
+       - take 9: 9.4 → 9.2°
+       - take 8: 12.1 → 12.5° (within the tolerance)
+     - **Clasps:** they open by 0–3 cm.
+     - **Added speed:** at most 45–121°/s.
+     - **Patch:** `patches/shadow_raw_corrected_ab2_s11_take5.json` (`MODE=ab2`), frames 12959, 14765, 17606, 11478, 17693, 4780.
+   - **Frame to video time, take 5:** video time = frame / 100 − 0.401 s (the sync lag). Video: `Anonomized_shadow/Subject11_Shaolin_Tai_Chi_60/Subject11_take5.mov`.
 3. **A left-arm error tied to crossing the body.** Fit it across takes, with penetration and contact as soft evidence (residuals weighted by how likely the contact is), and test it held-out. Candidate mechanism: the strap sits near the elbow, held tight against the body.
 4. **Hands on the back in the take 8 holds.** These are a test for item 3, not something to enforce.
 5. **The right collar on take 8,** about 5° low from 140 s on. Not modelled.
@@ -1113,6 +1259,251 @@ Outputs, in `~/Projects/GVHMR/outputs/s11_work/`:
 - `final5_out/` (take 8 as reviewed, still with the triggered steps)
 
 Patches: `~/dpg_system/patches/shadow_raw_pd_corrected_s11_takeN.json`, one per take, 1 to 9.
+
+## 2026-11-10: collar correction from a sensor-following model (Subject 11, all nine takes)
+
+**Waiting for David's review of the patches below.** Built to address arm penetration; it follows up the 2026-11-09
+lead ("the left shoulder looks artificially set back, as though the shoulder blade is wrong").
+
+**The finding.** Shadow's left shoulder-blade sensor does not carry the shoulder forward when the arm comes across the
+body; the right one mostly does. Collar bone forward angle in the chest frame, by the upper arm's horizontal angle
+(out to the side / straight forward / across), raw files:
+- AMASS (ACCAD, DanceDB, BMLmovi, CMU): −10 to +2 / +16 to +36 / +19 to +41
+- S11 video estimate: about +1 to +5 / +23 to +26 / too few frames
+- S11 Shadow right: +11 / +28 / +33
+- S11 Shadow left: −10 / −1 / −3, flat or backward in every take; set back 15–25° throughout take 5
+- Collar lift is under-reported on both sides: 6–17° from arm down to raised, against 45–55° in the references.
+- Subject 7 is milder: forward 8–27° where the references show 20–35°.
+- Take 6's raw left collar is broken in places (rotations past 180°).
+
+**The model** (`video_fix/build_collar_follow.py`, expected collar from `collar_rhythm.py` → `collar_rhythm.npz`):
+- Expected collar = a quadratic function of the upper arm's direction in the chest frame, learned from 12 AMASS sets
+  (775,000 samples, right mirrored onto left), re-zeroed so a T-pose arm gives a zero collar. Left out one dataset at a
+  time, it leaves 7° (forward) and 5–7° (lift) of real collar spread unexplained, from 9–13° and 6–14° raw.
+- Per take, side and component: Shadow reading = offset + share × true collar. Offset and share come from Shadow alone
+  (a robust line of the reading against the expected collar); a short take leans on the session share.
+- Corrected collar = expected + gain × (reading − offset − share × expected). A sensor that follows keeps its own reading
+  less its offset; one that doesn't hands over to the expected collar. The gain is capped at 1 (a reading is never
+  amplified) and the expected collar is smoothed over 0.1 s.
+- Components corrected: forward and lift. Rotation about the collar bone moves no joint and is left to the sensor.
+- The upper arm keeps its world orientation (it has its own sensor), so the shoulder joint moves and the arm goes with
+  it in parallel.
+- No video, penetration or contact goes into the fit. Nothing engages because of the pose.
+
+**Shares measured** (1 = follows fully): left forward 0.00–0.40 (session 0.13), right forward 0.39–0.73 (0.58);
+lift left 0.15–0.41 (0.30), right 0.29–0.88 (0.40). Take 5's left forward offset is 29° (set back).
+
+**Tests** (log `s11_work/logs/collar_follow.txt`; base > with the collar correction):
+- **Forearm deep inside his torso, left, on the pipeline's corrected files** (mean 3.73 > 1.53%):
+  - take 1: 5.6 > 2.3
+  - take 2: 7.1 > 6.2
+  - take 3: 0.9 > 0.0
+  - take 5: 6.0 > 1.2
+  - take 6: 11.9 > 3.3
+  - take 7: 0.4 > 0.2
+  - take 8: 0.7 > 0.5
+  - take 9: 0.9 > 0.1
+- **On raw files:** left mean 7.30 > 2.70%.
+- **Right:** slightly worse, 0.90 > 1.04% (raw 1.08 > 1.29).
+- **Left shoulder against the video, forward, side-on frames** (cm, Shadow minus video; arm out / forward-out / forward):
+  −4.8 / −6.1 / −6.5 > −1.1 / +0.1 / +1.8. Left elbow: −3.8 / −5.9 / −7.9 > −1.5 / +0.7 / +0.5. Face and back views agree.
+- **Spread of the position difference against the video** (cm, about its median, since the two bodies differ by a constant):
+  left shoulder 4.19 > 2.80, left elbow 8.07 > 7.53, left wrist 12.42 > 12.45; right shoulder 2.87 > 2.56, right elbow
+  7.54 > 7.63, right wrist 11.97 > 12.43.
+- **Shoulder height, left:** before, against the video, the shoulder sat about 4.5 cm too high with the arm down and
+  3.5 cm too low with it raised, both relative to arm level; after, the difference from the video is flat (about −4 cm
+  at every arm height, the constant between the two bodies).
+- **Video segment directions:** unchanged, by construction.
+- **Raw clasps** (wrists within 20 cm for 0.4 s): wrist distance unchanged or about 1 cm closer; take 6 opens 14.3 > 18.0
+  (video 17.5). The take 5 clasp is not pulled apart.
+- **Movement added at the wrist** (99.9th percentile): 12–151 cm/s against the wrist's own 140–1180; largest single
+  value 224, except take 6 (617, where the raw collar is broken).
+- **Corrected collars stay inside the AMASS range** in every take.
+
+**Rejected:** turning the arm with the collar ("carried"). Left deep inside 3.7 > 24.7%, upper-arm direction against the
+video 11.3 > 25.8°. The across-body version 2 collar turn was of this kind, limited to across-body poses.
+
+**Variants tried:** forward only (left deep inside, raw files, 7.30 > 2.38; right 1.08 > 0.90; shoulder height against
+the video not improved); gain uncapped (7.30 > 2.46, no other gain). `COMPS=1` selects forward only.
+
+**Caveats:**
+- The video's shoulder comes partly from a prior trained on AMASS, as the expected collar does, so that agreement is not
+  fully independent. Penetration and the right collar's own behaviour are.
+- The expected collar is other people's. A dancer whose shoulders really sit differently is pulled toward the average
+  wherever the sensor doesn't follow.
+- Take 2's left penetration barely moves (7.1 > 6.2): something else is at work there.
+- The right side gets slightly worse on penetration and wrist spread; lift with the arms down lowers the shoulder and
+  the hand with it.
+- Why the left sensor doesn't follow is unknown. Its offset changes per take.
+
+**Files:**
+- `s11_work/collar_out/*_collar.npz`: the pipeline's corrected files with the collar correction (`_collar_follow_*` keys).
+- Patches (raw | corrected | corrected + collar; `MODE=collar make_three_body_patch_final.py`):
+  - `patches/shadow_raw_corrected_collar_s11_take5.json`, David's frames 12959, 14765, 17606, 11478, 17693, 4780
+  - `patches/shadow_raw_corrected_collar_s11_take6.json`
+  - `patches/shadow_raw_corrected_collar_s11_take3.json`
+- Measurement scripts: `video_fix/collar_follow.py` (the table above), `collar_sessions.py` (per take and session).
+
+**Not done:** the correction is not in `correct_take.sh`; other subjects. (The viewer does draw the dancer's body: the
+patches link `smpl_take`'s config outlet to each `mgl_smpl_mesh`.)
+
+**David, take 5 collar patch (2026-11-10):**
+- **4780:** the clasp does not quite meet; the right forearm's angle puts the right hand too high. (The collar step does
+  not touch the forearm; this is a right forearm error.)
+- **First 5000 frames, body vertical:** hands and feet pairs show a baseline tilt, the left side generally lower.
+- **Mid 6000s:** arms crossed, excellent.
+- **Arms hanging loose:** the right arm angles out further than the left, though they are probably symmetrical.
+- **Penetration:** most of it may be excess belly in the SMPL body.
+
+**Checked after the review** (`video_fix/review_checks.py`, `floor_level.py`, `slim_belly.py`, `slim_pen.py`):
+- **Hanging arms, take 5** (both upper arms more than 55° below level, still, upright; 317 frames): angle out from straight
+  down, left 9°, right 31°, the same in raw, corrected and collar files (raw left 4°). No step corrects it. The 2026-11-03
+  table has the video putting the right 7.8° too far out and the left 2° in this take.
+- **Tilt, take 5:** thin evidence in the first 5000 frames, where few frames are upright within 12° and almost none have
+  both feet still. Frames 0–1000: feet level (+0.1 cm), chest rolled 2.4° left side low. Frames 5000–7000: the left foot's
+  floor 0.7–1.7 cm lower. **From frame 8000 the opposite, and larger: the left foot rests 5–8 cm higher than the right**
+  (ankles and toes, when each is still), with the hip line 2.5–5° left side high. Not yet explained.
+- **Belly:** the shape is linear in the betas, so the change that pulls the belly front back with the least movement of
+  joints and other skin can be solved directly. Take 5's body: belly front 13.0 cm ahead of the spine joint (average body
+  15.1), waist girth 87.8 cm (97.9). Per cm of belly taken off, the first ten betas change by
+  [+0.017 +0.21 −0.056 +0.262 −0.222 −0.498 −0.868 −0.387 −0.137 +0.319].
+  - −2 cm: waist girth −6.9 cm, waist width −3.1, chest depth −2.4, hip width −1.2; height +0.1, arm −0.1, leg +0.4 cm;
+    joints move at most 6 mm. −3 cm: girth −9.1, joints at most 9 mm.
+  - No single beta does it: each moves joints 7–60 mm per cm of belly.
+- **Forearm deep inside, mean over the nine takes, left / right:**
+  - pipeline, his torso as is: 3.73 / 0.90%
+  - pipeline, belly −2 cm: 2.47 / 0.35
+  - collar, as is: 1.62 / 1.03
+  - collar, belly −2 cm: 0.70 / 0.38
+  - collar, belly −3 cm: 0.50 / 0.30
+  - What stays with the collar and −2 cm: take 2 left 3.4%, take 1 right 1.3%; every other arm 0.8% or less.
+- **Provisional slimmed-body files (2026-11-10):** no waist measurement exists and the videos are not on this machine,
+  so 2 cm was chosen by judgement (waist about 81 cm; most of the penetration gain is in the first 2 cm).
+  - `s11_work/collar_slim_out/*_collar_slim2.npz`: the collar files with the first ten betas changed; poses and trans
+    unchanged; `_betas_original`, `_belly_slim_cm`, `_belly_slim_method` keys.
+  - Patch (raw | collar | collar on the slimmed body; `MODE=slim make_three_body_patch_final.py`):
+    `patches/shadow_raw_collar_slim_s11_take5.json`, the same six frames.
+  - To settle the amount: the dancer's waist, or the video silhouette once the videos are back. **Waiting for David's
+    look at the body shape.**
+
+**David, take 5 slim patch (2026-11-10): 11340–11520 is a movement and then its mirror on the other side; the right
+clearly still penetrates, the left clearly does not. There are several such sections in the take.**
+
+Measured on the collar file (`video_fix/segment_trace.py 5 11300 11580 10`, pairs by hand):
+- The left arm sweeps down in front at 11360–11430 and stays clear (forearm at least 4 cm off the torso). The right does
+  the mirror at 11440–11520 and goes 12 cm inside (forearm) and 13 cm (hand), around 11480–11490.
+- Matched by wrist height in the descent (left 11370 / right 11460, 11380 / 11470, 11400 / 11480, 11420 / 11490):
+  - elbow bend equal: 94 / 97, 92 / 92, 92 / 86, 85 / 83
+  - upper arms both hanging, within 2° at 11380 / 11470
+  - **forearm heading differs by 64–104°:** the left forearm points forward (horizontal angle 74–111°, where 90 is straight
+    forward), the right straight across the body (170–186°). The right wrist is 20–28 cm further across and up to 22 cm
+    less far forward. Raw shows the same (55–84°).
+- **The torso is not the cause.** Chest heading against pelvis heading in the four pairs: −23 / +17, −7 / −1, +16 / −12,
+  +33 / −17. The twist mirrors as it should, the pair averages are −4 to +8°, so no chest heading error rotates the mirror
+  plane here. Taking directions in the pelvis frame leaves the forearm difference (55–131°).
+- **Reading:** with the upper arm hanging and the elbow at a right angle, the forearm's heading comes from the forearm sensor
+  alone (the elbow-turn step rolls the upper arm and holds the forearm). So the two forearm sensors disagree by 64–104° about
+  the vertical in mirrored poses. Symmetry cannot say how the error divides between the arms; penetration says at least
+  part is the right's.
+- The automatic delay search in `mirror_segment.py` picked the wrong pairing here (path mismatch 17 cm): pairs need David's
+  ranges or a better matcher (legs and torso twist).
+- Seen in passing: head heading against chest heading drifts from about −6° to −42° between frames 9000 and 18000, then
+  returns to −3°. Not looked into.
+
+**Next (proposed):** a forearm heading term per arm, fitted over all the mirrored sections of a take (David's ranges), with
+penetration and the video as the evidence that divides it between the arms; test whether it is constant or changes with
+facing. The earlier whole-take mirror forearm fit was set aside (automatic pairs, asymmetry floor); hand-marked sequential
+mirrors are a cleaner version of that evidence.
+
+**Mirror matcher (2026-11-10), `video_fix/mirror_matcher.py TAKE [CHECK_FRAME ...]`.** Finds passages that are the mirror
+of another passage without using where the arms point.
+- **What describes a moment:** legs, spine, neck, head and collar roots relative to the pelvis; chest twist against the
+  pelvis; how those are moving; the pelvis's travel and turning; and how fast each upper arm and forearm is turning against
+  the chest (speed only, which a constant sensor offset cannot change; `ARM_CM=0` leaves it out).
+- **Matching:** a local sequence alignment between the take and its own mirror, letting the mirrored passage run at up to
+  twice or half the pace, then a re-timing step that settles every matched moment into the bottom of its own valley of
+  mismatch. Poses that are as good a mirror of themselves as of their partner (symmetric holds) score slightly negative.
+- **Grades:** 'strong' = clearly lopsided, something moving, partner at a sane pace; 'VERIFIED' = also the two wrists move
+  at the same moments (correlation 0.5 or more). Few sections reach VERIFIED: that check is crude, and a low value does not
+  mean the section is wrong.
+- **Checked against two known cases:**
+  - Take 5, David's 11340–11520: found as one section (A 11250–11500, B 11380–11580, delay 0.9 s). Partners 11380 → 11460,
+    11400 → 11470, 11420 → 11500, within 10 frames of the pairs matched by hand.
+  - Take 8, David's anchor 5848 ↔ about 4320: the matcher gives 4354 (0.3 s off). The best single-frame partner is 4326.
+    Before the re-timing step it gave 4488; the old legs-only search gave 4560.
+- **Timing is soft in slow material:** around 5848 the mismatch stays within 0.3 cm of its minimum for about 1.5 s.
+- **Sections found, all / strong or verified:** take 1 9 / 7, take 2 64 / 34, take 3 2 / 0, take 4 0, take 5 18 / 10,
+  take 6 2 / 2, take 7 20 / 5, take 8 7 / 4, take 9 12 / 3.
+- **Not checked:** whether the other sections are true mirrors. Many show upper arms 40–90° apart at matched moments, which
+  could be sensor error, choreography that is mirrored in the legs but not the arms, or a false match. They are candidates
+  for David to confirm, not yet evidence.
+- **Files:** matched frame pairs with grades in `s11_work/mirror_pairs/takeN.npz`; log `s11_work/logs/mirror_matcher.txt`.
+
+## 2026-11-18: Subject 10 (popping / house, new fusion, Vive position without tracker orientation)
+
+Session folder `Subject10_Popping`: `raw/` and `shadow/` are the same 20-joint takes (`shadow/` adds betas, gender, frame rate);
+`trans` is the lower-back Vive tracker's position in the Vive world, no `tracker_ori`. Videos `Subject10_take1..6.mov`, 59.94 fps.
+The files really are 100 Hz (video and take lengths agree; lag steady over each take). Work folder `~/Projects/GVHMR/outputs/s10_work/`.
+
+Take usability (David): take 2 unusable (right leg problem); take 4 not for torque / muscle activation (tracker frozen at one
+sample, root rebuilt from the feet), fine for temporal rings; takes 1, 3, 5, 6 usable.
+
+**Root position** (`video_fix/build_s10.py SESSION_DIR OUT_DIR`, the Subject 11 `vive_root.py` recipe): per-take world turn and
+tracker offset from planted feet (spine1 carrier), one room floor at Vive height -3.446 (Subject 11: -3.47), each take's tracker
+height on the back set to land on it (foot slip cannot tell it; take 6's tracker sat 9 cm higher). The old plain conversions are in
+`Subject10_Popping/uncorrected/`; the session folder's `*_smpl_poses_aligned.npz` now carry the corrected root (poses unchanged).
+
+| take | turn, planted feet | turn, video travel | slowest-foot speed m/s | lowest sole within 10 cm of floor | sync lag s |
+|---|---|---|---|---|---|
+| 1 | -67.2 | -64.6 | 0.261 > 0.181 | 99% | -1.22 |
+| 3 | -71.9 | -79.0 | 0.679 > 0.467 | 97% | -0.51 |
+| 5 | -67.8 | -64.2 | 0.184 > 0.109 | 100% | -0.95 |
+| 6 | -61.4 | -47.8 (211 moves only) | 0.168 > 0.125 | 100% | -0.75 |
+| 4 | no Vive data | | | (root from the feet) | -0.83 |
+
+Take 5's 60 s sync window read -1.23 in the first minute; 20 s windows of joint speed and root height both hold -0.93 to -0.97
+throughout, so that reading was false.
+
+**Corrections** (`SUBJ=10 correct_take.sh N`; the stage scripts now take `SUBJ`, default 11; `build_posedep.py 10 ...`;
+`s10_work/run_s10.sh N ...` for the comparison files). Output `s10_work/corr_out/*_corrected.npz`, patches
+`patches/shadow_raw_pd_corrected_s10_takeN.json`. Not yet reviewed by eye.
+
+| take | trunk roll med / max deg | feet windows better / worse | constant offset L / R deg | held-out video L | held-out video R | elbow turn L / R | arms from L / R |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.2 / 3.0 | 1 / 0 | 11.1 / 5.2 | -5.9 / +0.7 | +1.5 / +7.3 (worse both) | +24.9 / +36.0 | pd / pd (right forced) |
+| 3 | 1.5 / 5.7 | 0 / 1 (warning) | 9.2 / 6.6 | -2.3 / +4.1 | +0.9 / +1.3 (worse both) | +39.8 / +41.4 | eh / pd (right forced) |
+| 5 | 0.4 / 1.2 | 0 / 0 | 6.0 / 6.5 | -0.3 / +1.3 | -2.2 / +1.0 | +19.0 / +40.1 | eh / pd |
+| 6 | 0.7 / 1.2 | 0 / 0 | 7.4 / 11.2 | -0.9 / -1.4 | -4.5 / -3.2 | +16.3 / +44.6 | eh / eh |
+
+Reading:
+- Trunk: no lower-back drift to speak of (about 1 deg); take 3's feet disagree with its 5.7 deg peak. The trunk step is not earning
+  its place in this session.
+- Mirror pairs: none to speak of (0, 0, 9, 0) - popping and house are not symmetrical - so the constant arm offsets rest on the video alone.
+- Right-arm constant offset is not supported by held-out video on takes 1 and 3, yet `combine_arms.py` still took the right arm from
+  the elbow-hinge file there (its face-on score was marginally better: take 1 29.0 vs 30.4). Both right arms switched to pd
+  (`ARM_R=pd SUBJ=10 FROM=5 correct_take.sh N`, David's call, same day).
+- Elbow turn per take: right +36 to +45 (Shadow-only session reading was +48), left +16 to +40.
+- Forearm deep inside the torso: take 3 right arm 8.6% raw, 7.5% corrected - unexplained, the session's main leftover.
+- Take 6 ("loose leg sensor"): with both feet planted the right sole sits 3.4 cm above the left.
+- pd contact drift is large on take 1 (hands 8.5 cm, nose L 5.8 cm): check its hand contacts by eye.
+
+**Take 4 root from the camera** (`video_fix/s10_cam_root.py test | write OUT.npz`, 2026-11-18). The camera did not move, and GVHMR's
+in-camera translation is a per-frame estimate (no drift), so one similarity map from camera space to the Vive room was fitted on
+takes 1, 3, 5, 6 and tested with each take predicted from the other three:
+
+| take | camera root, horizontal error cm (median / 90th) | feet only, best offset | height error while airborne cm: feet / camera / feet + camera rise | turn from headings vs planted feet |
+|---|---|---|---|---|
+| 1 | 12.8 / 27.4 | 35.4 / 57.8 | 18.5 / 4.7 / 6.2 | -69.0 vs -67.2 |
+| 3 | 12.9 / 25.5 | 70.7 / 137.9 | 8.1 / 2.1 / 3.2 | -84.8 vs -71.9 |
+| 5 | 16.2 / 35.0 | 45.6 / 108.0 | (no airborne frames) | -68.5 vs -67.8 |
+| 6 | 27.0 / 40.6 | 44.1 / 72.9 | 7.2 / 1.4 / 3.4 | -62.7 vs -61.4 |
+
+- Feet-only travel drifts badly, worst in house (steps slide: the Vive's own slowest-foot speed on take 3 is 0.46 m/s, feet-only pretends 0.13).
+- An affine map is 3-7 cm better in position but its heading turn is about 10 deg off on three takes; similarity kept.
+- Take 4 as written: camera below 0.4 Hz + feet travel above; height = lowest sole on the floor + the camera's rise above it
+  (0.3 Hz high-pass, never below the floor); world turn -77.6 from Shadow vs video headings. Travel span 1.24 x 0.99 m (feet only
+  1.43 x 2.91); 4 airborne episodes, lowest sole up to 13 cm. Expect about 15-25 cm horizontal error, slowly varying. The feet-only
+  version is kept in `s10_work/take4/feet_only/`. David's usability call stands until he says otherwise (rings only).
 
 ## Where we left off (2026-11-01): picking up the old-fusion sessions
 

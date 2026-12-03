@@ -58,6 +58,39 @@ every sensor's accelerometer, magnetometer and gyroscope alongside the pose:
 
 Without the suit number, sessions can't be compared.
 
+## Reference routine after every calibration (proposed 2026-11-10, untried)
+
+About 40 seconds, recorded right after each normal calibration, in every working session. The
+tests below are one-off experiments; this is the part that belongs in every session. Each move
+gives one kind of error something known to be measured against, so corrections can be fitted to
+it afterwards instead of being inferred from choreography and one camera. It measures the
+errors; it doesn't correct them at capture.
+
+Record with `shadow_sensors` as above, filmed face-on if there is a camera. Name the take after
+the calibration it follows (e.g. `ref_after_cal3`).
+
+| Move | How long | What it measures |
+|---|---|---|
+| T-pose, still | 5 s | the calibration pose itself; zero for everything else |
+| Arms down, relaxed and still | 10 s | the hang bank, each arm's constant offset |
+| Elbow bends: upper arms hanging, both elbows forward to a right angle and back, slowly | 5 times | the elbow turn (the upper arm's roll at calibration) |
+| Gate swings: elbows held at a right angle, upper arms hanging, forearms swung in across the body and out to the side, slowly | 5 times | how much of the bone's roll the upper-arm sensor follows (see below) |
+| Palms together in front of the chest, then hands on hips, each held still | 3 s each | known contacts: where the hands really are |
+| Slow full turn on the spot, arms down | about 20 s | heading errors that change with facing (magnetization) |
+
+**Log with it:** the suit number, the time since power-on, the battery level, the spot on the
+floor, and every recalibration or sensor re-seating (the files don't mark these).
+
+**Why the gate swings:** on 2026-11-10 the archive showed the elbow-turn reading falling as the
+shoulder twists, as if the upper-arm sensor, sitting on skin, follows only about 0.8 of the
+bone's roll (`MAGNETIZATION_FINDINGS.md`, "Upper-arm sensor under-follows the bone's roll").
+In a gate swing the whole arm rolls about the upper-arm bone and nothing else moves, so the
+forearm sensor and the upper-arm sensor should report the same roll. The ratio of the two is
+the share followed. This move rests on a correlation, not a confirmed mechanism.
+
+**Treat the first session or two as a test of the routine itself:** check that each move gives
+a clean, repeatable reading before relying on it.
+
 ## Tests, in order of value
 
 ### 1. Start, middle, end (cheap; do it every session)
@@ -122,6 +155,10 @@ For each condition, calibrate in that T-pose, then record:
 1. T-pose as calibrated, still, 5 s.
 2. Upper arms hanging by the sides, bend both elbows forward slowly to about a right angle and
    back, 10 times (about 20 s). The turn is read from these bends.
+3. Gate swings (added 2026-11-10): elbows held at a right angle, upper arms hanging, forearms
+   swung slowly in across the body and out to the side, 10 times. These show how much of the
+   bone's roll the upper-arm sensor follows, and whether the turn reading changes with shoulder
+   twist as the archive suggests.
 
 Conditions, turning the whole arm from the shoulder (not just the forearm or the hand):
 - **A, standard:** palms down, inside of the elbow facing forward.
