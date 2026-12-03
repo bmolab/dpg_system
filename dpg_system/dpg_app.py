@@ -91,6 +91,7 @@ optional_import = [
     'erae_nodes',
     'atem_nodes',
     'bonsai_2_node',
+    'inkling_2_node',
     'qwen_moe_node',
     'neuronpedia_node',
     'neural_synth_nodes',

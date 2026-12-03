@@ -46,6 +46,7 @@
  "shelly_nodes": true,
  "mindrove_nodes": true,
  "bonsai_2_node": true,
+ "inkling_2_node": true,
  "qwen_moe_node": true,
  "monitor_nodes": true,
  "neuronpedia_node": true,
