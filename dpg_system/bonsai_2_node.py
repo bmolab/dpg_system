@@ -103,6 +103,7 @@ class BonsaiServer:
 
     servers = {}
     servers_lock = threading.Lock()
+    name = 'bonsai_2'
 
     @classmethod
     def acquire(cls, model_path, n_ctx, n_gpu_layers, verbose=False):
@@ -110,7 +111,8 @@ class BonsaiServer:
         with cls.servers_lock:
             server = cls.servers.get(key)
             if server is None:
-                server = BonsaiServer(model_path, int(n_ctx), int(n_gpu_layers), verbose)
+                # cls, so a subclass for another model family gets its own binary
+                server = cls(model_path, int(n_ctx), int(n_gpu_layers), verbose)
                 cls.servers[key] = server
             server.users += 1
         return server
@@ -148,13 +150,18 @@ class BonsaiServer:
 
     # ------------------------------------------------------------- process
 
-    def start(self):
-        binary = find_prism_server()
-        if binary is None:
-            raise RuntimeError(
-                'bonsai_2: PrismML llama-server not found. Bonsai 2 needs the fork'
+    def find_binary(self):
+        return find_prism_server()
+
+    def missing_binary_message(self):
+        return ('bonsai_2: PrismML llama-server not found. Bonsai 2 needs the fork'
                 ' at https://github.com/PrismML-Eng/llama.cpp - unpack a release into'
                 ' ~/.cache/bonsai/llama.cpp-prism-<build>/ or set BONSAI_LLAMA_SERVER')
+
+    def start(self):
+        binary = self.find_binary()
+        if binary is None:
+            raise RuntimeError(self.missing_binary_message())
         command = [
             binary,
             '-m', self.model_path,
@@ -166,7 +173,7 @@ class BonsaiServer:
             '-np', '1',
             '--no-webui',
         ]
-        print('bonsai_2: starting', os.path.basename(binary), 'on port', self.port)
+        print(self.name + ': starting', binary, 'on port', self.port)
         self.process = subprocess.Popen(command, stdout=subprocess.DEVNULL,
                                         stderr=subprocess.PIPE, text=True)
         threading.Thread(target=self.drain_log, daemon=True).start()
@@ -180,7 +187,7 @@ class BonsaiServer:
         # logs a line per request, which would swamp the console
         for line in self.process.stderr:
             if self.verbose or not self.ready:
-                sys.stdout.write('bonsai_2 server: ' + line)
+                sys.stdout.write(self.name + ' server: ' + line)
 
     def wait_until_ready(self, timeout=600):
         deadline = time.time() + timeout
@@ -192,7 +199,7 @@ class BonsaiServer:
                 health = self.request('GET', '/health', None)
                 if health.get('status') == 'ok':
                     self.ready = True
-                    print('bonsai_2: server ready')
+                    print(self.name + ': server ready')
                     return
             except Exception:
                 pass
@@ -293,7 +300,16 @@ class BonsaiServer:
 
 
 class Bonsai2ChatNode(Node):
+    # shown in the layout in place of the tag that ends a thought
+    thought_gap = ' '      # the model writes its own blank line after </think>
+
     bonsai_nodes = []
+    # hooks a subclass for another model family overrides
+    models = bonsai_2_models
+    default_model_key = '27B'
+    server_class = BonsaiServer
+    reasoning_levels = ['xhigh', 'medium', 'low']
+    default_reasoning = 'xhigh'
 
     @staticmethod
     def factory(name, data, args=None):
@@ -304,14 +320,14 @@ class Bonsai2ChatNode(Node):
         super().__init__(label, data, args)
 
         self.server = None
-        self.model_key = '27B'
+        self.model_key = self.default_model_key
         # an optional arg can pick a pack or point straight at a .gguf
         self.model_path = None
         if args is not None and len(args) > 0:
             candidate = any_to_string(args[0])
             if candidate.endswith('.gguf'):
                 self.model_path = candidate
-            elif candidate in bonsai_2_models:
+            elif candidate in self.models:
                 self.model_key = candidate
 
         self.system_prompt = default_system_prompt
@@ -339,6 +355,7 @@ class Bonsai2ChatNode(Node):
         self.prompt_tokens = []
         self.response_start = 0
         self.answer_start = 0
+        self.response_opens_thinking = False
 
         # a user turn opened before the words have all arrived
         self.spoken_turn_open = False
@@ -390,18 +407,18 @@ class Bonsai2ChatNode(Node):
 
         self.show_probs = self.add_input('show_probs', widget_type='checkbox', default_value=False, callback=self.show_probs_changed)
         self.save_button = self.add_input('save', widget_type='button', callback=self.save_text)
+        self.thinking = self.add_input('thinking', widget_type='checkbox', default_value=False,
+                                       callback=self.thinking_changed)
+        self.thinking_in_layout = self.add_input('thinking in layout', widget_type='checkbox', default_value=True)
 
-        default_ctx = bonsai_2_models[self.model_key][2] if self.model_path is None else 8192
+        default_ctx = self.models[self.model_key][2] if self.model_path is None else 8192
         self.n_ctx = self.add_option('n_ctx', widget_type='drag_int', default_value=default_ctx)
         self.n_gpu_layers = self.add_option('n_gpu_layers', widget_type='drag_int', default_value=-1)
-        self.thinking = self.add_option('thinking', widget_type='checkbox', default_value=False,
-                                        callback=self.thinking_changed)
         self.reasoning_effort = self.add_option('reasoning_effort', widget_type='combo',
-                                                default_value='xhigh', callback=self.thinking_changed)
-        self.reasoning_effort.widget.combo_items = ['xhigh', 'medium', 'low']
+                                                default_value=self.default_reasoning, callback=self.thinking_changed)
+        self.reasoning_effort.widget.combo_items = list(self.reasoning_levels)
         # off: layout token list stays aligned with context tokens only for the
         # visible text, so back-stepping will pass through invisible thought tokens
-        self.thinking_in_layout = self.add_option('thinking in layout', widget_type='checkbox', default_value=True)
         # how hard the end-of-turn ramp pushes, in log-probability units. the
         # in-process gemma node scales this against the top logit; over http we
         # only see log-probabilities, so the push is an absolute amount
@@ -445,6 +462,8 @@ class Bonsai2ChatNode(Node):
 
         self.choices = []
         self.poss_dict = []
+        # where in the context the candidate list belongs
+        self.poss_position = -1
         self.chosen_index = 0
         self.entropy = 0.1
         self.probability = 0.0
@@ -464,27 +483,32 @@ class Bonsai2ChatNode(Node):
         path = self.model_path
         if path is None or not os.path.exists(path):
             from huggingface_hub import hf_hub_download
-            repo_id, filename = bonsai_2_models[self.model_key][:2]
+            repo_id, filename = self.models[self.model_key][:2]
             print('bonsai_2: fetching', filename, '(cached after first download)')
             path = hf_hub_download(repo_id=repo_id, filename=filename)
-        server = BonsaiServer.acquire(path, any_to_int(self.n_ctx()),
+        server = self.server_class.acquire(path, any_to_int(self.n_ctx()),
                                       any_to_int(self.n_gpu_layers()),
                                       verbose=self.server_verbose())
         self.server = server
         if self.eos_token == -1:
-            # Bonsai 2 keeps Qwen3.8's turn structure:
-            #   <|im_start|>role\n ... <|im_end|>\n
-            # with thinking in a <think> ... </think> block at the head of the
-            # model's turn - so the block is opened by the generation prompt,
-            # not by the model
-            self.end_of_turn_token = server.tokenize('<|im_end|>', add_special=False)[-1]
-            self.eos_token = server.tokenize('<|endoftext|>', add_special=False)[-1]
-            self.think_open_token = server.tokenize('<think>', add_special=False)[-1]
-            self.think_close_token = server.tokenize('</think>', add_special=False)[-1]
-            self.stop_tokens = [self.eos_token, self.end_of_turn_token]
-            self.return_token = server.tokenize('\n', add_special=False)[-1]
-            self.double_return_token = server.tokenize('\n\n', add_special=False)[-1]
+            self.resolve_tokens(server)
         return server
+
+    def resolve_tokens(self, server):
+        # Bonsai 2 keeps Qwen3.8's turn structure:
+        #   <|im_start|>role\n ... <|im_end|>\n
+        # with thinking in a <think> ... </think> block at the head of the
+        # model's turn - so the block is opened by the generation prompt,
+        # not by the model
+        self.end_of_turn_token = server.tokenize('<|im_end|>', add_special=False)[-1]
+        self.eos_token = server.tokenize('<|endoftext|>', add_special=False)[-1]
+        opening = server.tokenize('<think>', add_special=False)
+        # only if it is a single token: a piece of it could be ordinary text
+        self.think_open_token = opening[0] if len(opening) == 1 else -1
+        self.think_close_token = server.tokenize('</think>', add_special=False)[-1]
+        self.stop_tokens = [self.eos_token, self.end_of_turn_token]
+        self.return_token = server.tokenize('\n', add_special=False)[-1]
+        self.double_return_token = server.tokenize('\n\n', add_special=False)[-1]
 
     # ------------------------------------------------------------------ ui
 
@@ -545,35 +569,44 @@ class Bonsai2ChatNode(Node):
                             self.back_step(1)
 
     def choose_possibility(self, poss_index):
-        self.chosen_index = poss_index
-        if self.chosen_index < 0:
-            self.chosen_index = 0
         max_choice = len(self.poss_dict)
         if max_choice == 0:
             return
-        if self.chosen_index >= max_choice:
-            self.chosen_index = max_choice - 1
+        if self.active and self.poss_position != len(self.context_tokens):
+            return      # the list belongs to an earlier token
+        self.chosen_index = min(max(poss_index, 0), max_choice - 1)
         self.layout_out.send(['choose', self.chosen_index])
-        self.output.send('<backspace>')
-        self.output.send(self.poss_dict[self.chosen_index][0])
-        self.swap_last_token(self.poss_dict[self.chosen_index][2])
+        self.commit_choice(self.poss_dict[self.chosen_index])
 
     def choose_from_possibilities(self):
         chooser = self.choice_input()
-        if chooser == 0 or len(self.poss_dict) == 0:
-            return
         if chooser > 0:
-            self.chosen_index += 1
-            if self.chosen_index >= len(self.poss_dict):
-                self.chosen_index = len(self.poss_dict) - 1
+            self.choose_possibility(self.chosen_index + 1)
         elif chooser < 0:
-            self.chosen_index -= 1
-            if self.chosen_index < 0:
-                self.chosen_index = 0
-        self.layout_out.send(['choose', self.chosen_index])
-        self.output.send('<backspace>')
-        self.output.send(self.poss_dict[self.chosen_index][0])
-        self.swap_last_token(self.poss_dict[self.chosen_index][2])
+            self.choose_possibility(self.chosen_index - 1)
+
+    def commit_choice(self, entry):
+        word, token = entry[0], entry[2]
+        is_tag = len(entry) > 3     # the end of the thought: never text
+        start = self.response_start
+        if not self.active or len(self.context_tokens) <= start:
+            self.output.send('<backspace>')
+            if not is_tag:
+                self.output.send(word)
+            self.swap_last_token(token)
+            return
+        # thoughts and tags never went to the text output
+        was_text = self.replay_response(self.context_tokens[start:])[2][-1][1]
+        self.swap_last_token(token)
+        thinking, offset, shown = self.replay_response(self.context_tokens[start:])
+        self.in_thinking = thinking
+        self.answer_start = start + offset
+        if is_tag:
+            self.possible_stop = False
+        if was_text:
+            self.output.send('<backspace>')
+        if shown[-1][1]:
+            self.output.send(word)
 
     def swap_last_token(self, token):
         # picking a different candidate rewrites the tail of our token list;
@@ -654,7 +687,10 @@ class Bonsai2ChatNode(Node):
             self.ensure_server()
             with self.prefill_lock:
                 self.prepare_prompt()
+                # llm_layout sets the response off from the prompt by a blank line
+                self.layout_out.send(['prompt_end'])
             self.response_start = len(self.context_tokens)
+            self.response_opens_thinking = self.in_thinking
             self.answer_start = self.response_start
             while True:
                 if self.active == False or self.do_reset:
@@ -735,11 +771,17 @@ class Bonsai2ChatNode(Node):
         except Exception:
             pass                # a cold cache costs time, never correctness
 
+    def is_stop_token(self, token):
+        return token in self.stop_tokens
+
     def emit_token(self, token_id, token_string):
         """Route one token: thinking to its own outlet, an unspoken aside to the
         action outlet, everything else to the text."""
         self.token_out.send(token_id)
 
+        if token_id == self.think_open_token:
+            # the prompt opens the thought itself, so this one is spurious
+            return
         if token_id == self.think_close_token:
             self.in_thinking = False
             # the answer starts here, and the full stops inside the thought are
@@ -747,7 +789,9 @@ class Bonsai2ChatNode(Node):
             self.answer_start = len(self.context_tokens)
             self.possible_stop = False
             if self.thinking_in_layout():
-                self.send_to_layout(token_id, token_string)
+                # one element in place of the tag, so that stepping back still
+                # counts one layout element per token
+                self.send_to_layout(token_id, self.thought_gap)
             return
         if self.in_thinking:
             self.thinking_out.send(token_string)
@@ -846,7 +890,7 @@ class Bonsai2ChatNode(Node):
                 entry = probs[0]
                 token = int(entry.get('id'))
                 self.choices = entry.get('top_logprobs') or []
-                if token in self.stop_tokens:
+                if self.is_stop_token(token):
                     self.end_of_generation()
                     finished = True
                     break
@@ -872,6 +916,7 @@ class Bonsai2ChatNode(Node):
     def send_to_layout(self, token_id, token_string):
         if self.show_probs():
             self.chosen_index = self.build_poss_dict(token_id)
+            self.poss_position = len(self.context_tokens)
             self.layout_out.send(['choice_list', self.poss_dict, self.chosen_index])
         mode = self.display_mode()
         toner = 255
@@ -883,7 +928,10 @@ class Bonsai2ChatNode(Node):
             toner = self.probability
         elif mode == 'unnormed_probability':
             toner = self.unnormed_probability
-        self.layout_out.send(['add', int(token_id), token_string, toner])
+        message = ['add', int(token_id), token_string, toner]
+        if self.in_thinking:
+            message.append('thinking')      # llm_layout gives thoughts their own colour
+        self.layout_out.send(message)
 
     # ----------------------------------------------------------- token ops
 
@@ -1161,7 +1209,7 @@ class Bonsai2ChatNode(Node):
             out_token = int(preferred_choice)
 
         self.last_generated_token = out_token
-        if out_token in self.stop_tokens:
+        if self.is_stop_token(out_token):
             self.end_of_generation()
             return None, None
 
@@ -1278,23 +1326,82 @@ class Bonsai2ChatNode(Node):
         self.input_unnormed_sum = 0.0
         self.input_token_count = 0
 
+    def thought_tokens(self):
+        """(closes a thought, reopens one, never shown) as token ids"""
+        return self.think_close_token, None, (self.think_open_token,)
+
+    def replay_response(self, tokens):
+        """Follow the thinking state through the response so far. Returns whether
+        it ends inside a thought, how many tokens come before the answer, and for
+        each token whether it is in the layout and in the text output."""
+        close, reopen, hidden = self.thought_tokens()
+        thinking = self.response_opens_thinking
+        answer_offset = 0
+        shown = []
+        for i, token in enumerate(tokens):
+            if token in hidden:
+                shown.append((False, False))
+                thinking = thinking or token == reopen
+            elif token == close and (thinking or reopen is None):
+                # the layout shows a gap for it
+                shown.append((bool(self.thinking_in_layout()), False))
+                thinking = False
+                answer_offset = i + 1
+            elif thinking:
+                shown.append((bool(self.thinking_in_layout()), False))
+            else:
+                shown.append((True, True))
+        return thinking, answer_offset, shown
+
     def back_step(self, count):
         """Drop the last tokens from our mirror of the context. There is no kv
         surgery to do: the next request sends the shortened list and the server
         keeps the matching prefix of its cache."""
         n_tokens = len(self.context_tokens)
-        if n_tokens >= count:
-            self.last_generated_token = self.context_tokens[n_tokens - count]
-            if count == 1:
-                preferred_choice = self.context_tokens[n_tokens - count]
-            else:
-                preferred_choice = self.context_tokens[n_tokens - count + 1]
-            del self.context_tokens[n_tokens - count:]
-            self.layout_out.send(['step_back', count])
-            for i in range(count):
-                self.output.send('<backspace>')
-            return preferred_choice
-        return -1
+        if n_tokens < count:
+            return -1
+        start = self.response_start
+        if self.active and n_tokens > start:
+            # stay inside this response, and don't land on a hidden marker
+            count = min(count, n_tokens - start)
+            response = self.context_tokens[start:]
+            shown = self.replay_response(response)[2]
+            hidden = self.thought_tokens()[2]
+            while count < len(response) and response[-count] in hidden:
+                count += 1
+            layout_count = sum(1 for s in shown[-count:] if s[0])
+            output_count = sum(1 for s in shown[-count:] if s[1])
+        else:
+            layout_count = output_count = count
+        # the token to land on: generate() shows it again
+        preferred_choice = self.context_tokens[n_tokens - count]
+        self.last_generated_token = preferred_choice
+        del self.context_tokens[n_tokens - count:]
+        if self.active and len(self.context_tokens) >= start:
+            # stepping back over the end of a thought puts us inside it again
+            thinking, offset, _ = self.replay_response(self.context_tokens[start:])
+            self.in_thinking = thinking
+            self.answer_start = start + offset
+        if layout_count > 0:
+            self.layout_out.send(['step_back', layout_count])
+        for i in range(output_count):
+            self.output.send('<backspace>')
+        return preferred_choice
+
+    def without_hidden_tags(self, entries, chosen_token):
+        """Tags are not words. Ending the thought is a real choice while inside
+        one, so it is offered by name, with the gap to show in the layout (4th
+        item) if picked; the rest are dropped from the list."""
+        close, _, hidden = self.thought_tokens()
+        kept = []
+        for entry in entries:
+            if entry[2] == close and (self.in_thinking or close == chosen_token):
+                kept.append(['<end thinking>', entry[1], close, self.thought_gap])
+            elif entry[2] == close and entry[0] != '<end>':
+                continue
+            elif entry[2] not in hidden:
+                kept.append(entry)
+        return kept
 
     def build_poss_dict(self, chosen_token):
         chosen_index = -1
@@ -1304,7 +1411,7 @@ class Bonsai2ChatNode(Node):
             if logprob > -1000:
                 token = int(choice.get('id'))
                 token_word = choice.get('token', '')
-                if token in self.stop_tokens:
+                if self.is_stop_token(token):
                     token_word = '<end>'
                 elif token_word in ['\n', '\r']:
                     token_word = '<return>'
@@ -1317,6 +1424,7 @@ class Bonsai2ChatNode(Node):
         # itself, driven by the ['temperature', value] message from temp_changed.
         # a log-probability is a logit shifted by a constant, and softmax ignores
         # a constant shift, so the layout's spread is unaffected
+        entries = self.without_hidden_tags(entries, chosen_token)
         self.poss_dict = sorted(entries, key=lambda x: x[1])
         for i, entry in enumerate(self.poss_dict):
             if entry[2] == chosen_token:

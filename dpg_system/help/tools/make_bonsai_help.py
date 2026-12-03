@@ -1,8 +1,4 @@
 """Bonsai 2 27B, running locally in a server process."""
-import sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_help import build
-from help_common import SIG, PLOT, INT, FLT, starter
 
 body = """A 27 billion parameter model on this machine, in 7.2 GB of weights.
 
@@ -37,12 +33,12 @@ happens until you switch the node on.
 Several nodes using the same model SHARE one server process. Deleting a node
 does not stop it; quitting dpg_system does.
 
-THINKING IS ON BY DEFAULT IN THIS MODEL, AND WORTH UNDERSTANDING:
-Bonsai 2 reasons before answering. The reasoning comes out of 'thinking' rather
+THINKING IS OFF UNTIL YOU SWITCH IT ON, AND WORTH UNDERSTANDING:
+With 'thinking' on, Bonsai 2 reasons before answering. The reasoning comes out of 'thinking' rather
 than 'output' - keep them apart, since the thinking is often more interesting
 than the answer and almost never what an audience should read.
 
-The 'thinking' option does not ask the model nicely. With it off, the node hands
+The 'thinking' checkbox does not ask the model nicely. With it off, the node hands
 the model a thought block that is already closed, so there is nothing for it to
 reason into and it answers directly. That is faster and blunter.
 
@@ -250,8 +246,14 @@ n_ctx / n_gpu_layers:
 How much context, and how much runs on the GPU. The model will take 262144 of
 context; 8192 is a working default.
 
-thinking / reasoning_effort:
-Whether it reasons first, and how hard.
+thinking:
+Whether it reasons before answering.
+
+thinking in layout:
+Whether that reasoning is also shown in llm_layout, in its 'thinking colour'.
+
+reasoning_effort (option):
+How hard it reasons when thinking is on.
 
 server_log:
 Show what the server process is saying, once it is past loading.
@@ -278,50 +280,5 @@ gemma_4 for a smaller model loaded in this process rather than beside it.
 text_display to read the output in the patch.
 context_tracker and prompt_composer to turn what it says into something else."""
 
-demo = [
-    {'key': 'tog', 'init': 'toggle', 'pos': (30, 62), 'w': 45, 'h': 42},
-    {'key': 'c0', 'comment': True, 'text': 'switch on and WAIT - the server starts\nhere, and the 7.2 GB of weights are\ndownloaded the first time',
-     'pos': (90, 62)},
-
-    {'key': 'sys', 'init': 'string', 'pos': (30, 140), 'w': 560, 'h': 42,
-     'props': {'text in': 'You are a terse, concrete writer.', 'font size': '24',
-               'width': 520}},
-    {'key': 'pr', 'init': 'string', 'pos': (30, 195), 'w': 560, 'h': 42,
-     'props': {'text in': 'Describe a room nobody has entered for a year.',
-               'font size': '24', 'width': 520}},
-
-    {'key': 'bn', 'init': 'bonsai_2', 'pos': (30, 260), 'w': 380, 'h': 620,
-     'props': {'n_ctx': 8192}},
-    {'key': 'c2', 'comment': True, 'text': 'target_length nudges it towards a size by\nmaking the ending more likely at a sentence\nend - it does not cut. max_tokens does cut',
-     'pos': (30, 895)},
-
-    {'key': 'td', 'init': 'text_display', 'pos': (460, 260), 'w': 360, 'h': 260,
-     'props': {'width': 340, 'height': 220, 'wrap': True, 'max_lines': 200,
-               'autoscroll': True, 'font size': '24'}},
-    {'key': 'c6', 'comment': True, 'text': 'the answer, arriving token by token',
-     'pos': (460, 535)},
-
-    {'key': 'th', 'init': 'text_display', 'pos': (460, 580), 'w': 360, 'h': 220,
-     'props': {'width': 340, 'height': 180, 'wrap': True, 'max_lines': 200,
-               'autoscroll': True, 'font size': '24'}},
-    {'key': 'c7', 'comment': True, 'text': 'thinking is a SEPARATE channel, and this\nmodel thinks by default - turn the thinking\noption off to get the answer straight',
-     'pos': (460, 815)},
-
-    {'key': 'act', 'init': 'toggle', 'pos': (460, 920), 'w': 45, 'h': 42},
-    {'key': 'c10', 'comment': True, 'text': 'lit while it is generating',
-     'pos': (520, 920)},
-
-    {'key': 'pl', 'init': 'plot', 'pos': (460, 980), 'w': 300, 'h': 180,
-     'props': PLOT(-8.0, 0.0, 200)},
-    {'key': 'c11', 'comment': True, 'text': 'with score_incoming_text on, this is how\nPREDICTABLE your text was to it - low\nmeans unusual, and no generating needed',
-     'pos': (460, 1170)},
-]
-links = [('tog', '', 'bn', 'on / off'),
-         ('sys', 'string out', 'bn', 'system_prompt'),
-         ('pr', 'string out', 'bn', 'prompt'),
-         ('bn', 'output', 'td', '###text in'),
-         ('bn', 'thinking', 'th', '###text in'),
-         ('bn', 'active', 'act', ''),
-         ('bn', 'input_token_score', 'pl', 'y')]
-print(build('bonsai_2', 'bonsai_2 - a 27B model in seven gigabytes', body,
-            demo, links, demo_width=880, text_width=810, text_height=800))
+# The page is laid out by hand, after gemma_4_help.json: this file only holds its prose.
+# derive_llm_help.py puts it on the page, so nothing is built here.

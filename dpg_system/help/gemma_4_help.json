@@ -1,23 +1,23 @@
 {
-    "height": 1282,
-    "width": 2008,
+    "height": 1262,
+    "width": 1709,
     "position": [
         100,
-        100
+        67
     ],
-    "id": 903,
+    "id": 1329,
     "name": "gemma_4_help",
-    "path": "/Users/drokeby/dpg_system/dpg_system/help/gemma_4_help.json",
     "nodes": {
         "0": {
             "name": "",
-            "id": 237,
+            "id": 1357,
+            "sid": 1,
             "position_x": 0,
             "position_y": 0,
             "width": 9,
             "height": 30,
-            "visibility": "show_all",
-            "draggable": true,
+            "visibility": "hidden",
+            "draggable": false,
             "protected": true,
             "presentation_state": "hidden",
             "properties": {
@@ -31,11 +31,12 @@
         "1": {
             "init": "comment gemma_4 - a language model you can reach into",
             "name": "comment",
-            "id": 274,
+            "id": 1375,
+            "sid": 2,
             "position_x": 24,
             "position_y": -4,
             "width": 561,
-            "height": 42,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
@@ -43,31 +44,32 @@
                 "0": {
                     "name": "text",
                     "value": "gemma_4 - a language model you can reach into",
-                    "value_type": "str"
+                    "value_type": "string"
                 },
                 "1": {
                     "name": "font size",
                     "value": "48",
-                    "value_type": "str"
+                    "value_type": "string"
                 }
             },
             "comment": "gemma_4 - a language model you can reach into"
         },
         "2": {
             "name": "text_block",
-            "id": 311,
-            "position_x": 1150,
-            "position_y": 45,
+            "id": 1386,
+            "sid": 3,
+            "position_x": 876,
+            "position_y": 12,
             "width": 818,
-            "height": 816,
+            "height": 1035,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "A language model running on this machine, with the generation opened up.\n\nTHE NODES:\n\ngemma_4       Gemma 4 12B, quantised. 8192 tokens of context\ngemma_4_31b   the 31B model. 2048 of context, because it barely fits\n\nSame node, different weights. The 31B is better and much slower, and its context is short for a reason - at 31 billion parameters and 4096 of context it does not fit in 32GB of unified memory alongside anything else.\n\nThe model is downloaded on first use and cached; the first run of either will sit there for a long time before it says anything. Nothing is loaded until you switch the node on, so having one in a patch costs nothing until you do.\n\nSeveral nodes using the same model SHARE one copy of it - the weights are held once, not per node. So a patch can have three gemma_4 nodes with different system prompts for the price of one model in memory. Mixing gemma_4 and gemma_4_31b in one patch does load both, and that is what will not fit.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nMost of what is unusual here is about interrupting, steering and measuring the generation while it happens, rather than about asking a question and waiting.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading. The other two exist for when it has gone somewhere you do not want and waiting is worse than a broken sentence.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt does not truncate. It makes the end-of-turn token progressively more likely as the text approaches the length you asked for, so the model finds its own way to finish at about the right size. Set it to 50 and you get something that reads as a finished short answer, not a long answer with the end cut off.\n\n'max_tokens' is the hard ceiling, and that one does cut.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks through the alternatives the model was considering at that point, in order of how likely it thought they were, and substitutes the one you pick - it sends a backspace and the replacement.\n\nSo you can take a sentence one token at a time and choose a different branch wherever you like, from what the model itself was weighing. It is a different relationship to the text: not asking for output, but choosing a path through what it was already prepared to say.\n\n'show_probs' has to be on for the alternatives to exist.\n\n'slowdown' PACES IT FOR READING:\nTokens otherwise arrive as fast as the machine manages, which is too fast to read and looks nothing like writing. This holds them back. It is a performance control, not a technical one.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\n                  The one to reach for after temperature.\ntop_k / top_p     older ways of narrowing the field - a fixed number of\n                  candidates, or enough to cover a share of the probability.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average.\n\nThis is a measure of how PREDICTABLE something is to the model. Ordinary prose scores high, and something strange or specific scores low, so it can be used to find the unusual parts of a text without generating anything at all.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. 'sigmoid scaler' and 'sigmoid offset' shape that reading into a usable range.\n\nTHINKING IS A SEPARATE CHANNEL:\nGemma 4 can reason before answering, and that reasoning comes out of 'thinking' rather than 'output'. Keep them apart - the thinking is often more interesting than the answer, and it is almost never what you want an audience to read.\n\nSYNTAX:\ngemma_4\ngemma_4_31b\n\nEXAMPLE:\ngemma_4\n\nINPUTS and PARAMETERS:\n\non / off:\nLoad the model and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens:\nA length to aim at, and a length not to exceed.\n\nslowdown:\nPace the output for reading.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ntext_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else. vision_describe if the thing you want described is a picture.",
-                    "value_type": "str"
+                    "value": "A language model running on this machine, with the generation opened up.\n\nTHE NODES:\n\ngemma_4       Gemma 4 12B, quantised. 8192 tokens of context\ngemma_4_31b   the 31B model. 2048 of context, because it barely fits\n\nSame node, different weights. The 31B is better and much slower, and its context is short for a reason - at 31 billion parameters and 4096 of context it does not fit in 32GB of unified memory alongside anything else.\n\nThe model is downloaded on first use and cached; the first run of either will sit there for a long time before it says anything. Nothing is loaded until you switch the node on, so having one in a patch costs nothing until you do.\n\nSeveral nodes using the same model SHARE one copy of it - the weights are held once, not per node. So a patch can have three gemma_4 nodes with different system prompts for the price of one model in memory. Mixing gemma_4 and gemma_4_31b in one patch does load both, and that is what will not fit.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nMost of what is unusual here is about interrupting, steering and measuring the generation while it happens, rather than about asking a question and waiting.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading. The other two exist for when it has gone somewhere you do not want and waiting is worse than a broken sentence.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt does not truncate. It makes the end-of-turn token progressively more likely as the text approaches the length you asked for, so the model finds its own way to finish at about the right size. Set it to 50 and you get something that reads as a finished short answer, not a long answer with the end cut off.\n\n'max_tokens' is the hard ceiling, and that one does cut.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks through the alternatives the model was considering at that point, in order of how likely it thought they were, and substitutes the one you pick - it sends a backspace and the replacement.\n\nSo you can take a sentence one token at a time and choose a different branch wherever you like, from what the model itself was weighing. It is a different relationship to the text: not asking for output, but choosing a path through what it was already prepared to say.\n\n'show_probs' has to be on for the alternatives to exist.\n\n'slowdown' PACES IT FOR READING:\nTokens otherwise arrive as fast as the machine manages, which is too fast to read and looks nothing like writing. This holds them back. It is a performance control, not a technical one.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\n                  The one to reach for after temperature.\ntop_k / top_p     older ways of narrowing the field - a fixed number of\n                  candidates, or enough to cover a share of the probability.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average.\n\nThis is a measure of how PREDICTABLE something is to the model. Ordinary prose scores high, and something strange or specific scores low, so it can be used to find the unusual parts of a text without generating anything at all.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. 'sigmoid scaler' and 'sigmoid offset' shape that reading into a usable range.\n\nTHINKING IS A SEPARATE CHANNEL:\nGemma 4 can reason before answering, and that reasoning comes out of 'thinking' rather than 'output'. Keep them apart - the thinking is often more interesting than the answer, and it is almost never what you want an audience to read.\n\nSYNTAX:\ngemma_4\ngemma_4_31b\n\nEXAMPLE:\ngemma_4\n\nINPUTS and PARAMETERS:\n\non / off:\nLoad the model and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens:\nA length to aim at, and a length not to exceed.\n\nslowdown:\nPace the output for reading.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nthinking:\nWhether it reasons before answering.\n\nthinking in layout:\nWhether that reasoning is also shown in llm_layout, in its 'thinking colour'.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ntext_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else. vision_describe if the thing you want described is a picture.",
+                    "value_type": "string"
                 },
                 "1": {
                     "name": "lock",
@@ -81,37 +83,69 @@
                 },
                 "3": {
                     "name": "height",
-                    "value": 800,
+                    "value": 1020,
                     "value_type": "int"
                 },
                 "4": {
                     "name": "text_size",
                     "value": "30",
-                    "value_type": "str"
+                    "value_type": "string"
                 }
             },
-            "text": "A language model running on this machine, with the generation opened up.\n\nTHE NODES:\n\ngemma_4       Gemma 4 12B, quantised. 8192 tokens of context\ngemma_4_31b   the 31B model. 2048 of context, because it barely fits\n\nSame node, different weights. The 31B is better and much slower, and its context is short for a reason - at 31 billion parameters and 4096 of context it does not fit in 32GB of unified memory alongside anything else.\n\nThe model is downloaded on first use and cached; the first run of either will sit there for a long time before it says anything. Nothing is loaded until you switch the node on, so having one in a patch costs nothing until you do.\n\nSeveral nodes using the same model SHARE one copy of it - the weights are held once, not per node. So a patch can have three gemma_4 nodes with different system prompts for the price of one model in memory. Mixing gemma_4 and gemma_4_31b in one patch does load both, and that is what will not fit.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nMost of what is unusual here is about interrupting, steering and measuring the generation while it happens, rather than about asking a question and waiting.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading. The other two exist for when it has gone somewhere you do not want and waiting is worse than a broken sentence.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt does not truncate. It makes the end-of-turn token progressively more likely as the text approaches the length you asked for, so the model finds its own way to finish at about the right size. Set it to 50 and you get something that reads as a finished short answer, not a long answer with the end cut off.\n\n'max_tokens' is the hard ceiling, and that one does cut.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks through the alternatives the model was considering at that point, in order of how likely it thought they were, and substitutes the one you pick - it sends a backspace and the replacement.\n\nSo you can take a sentence one token at a time and choose a different branch wherever you like, from what the model itself was weighing. It is a different relationship to the text: not asking for output, but choosing a path through what it was already prepared to say.\n\n'show_probs' has to be on for the alternatives to exist.\n\n'slowdown' PACES IT FOR READING:\nTokens otherwise arrive as fast as the machine manages, which is too fast to read and looks nothing like writing. This holds them back. It is a performance control, not a technical one.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\n                  The one to reach for after temperature.\ntop_k / top_p     older ways of narrowing the field - a fixed number of\n                  candidates, or enough to cover a share of the probability.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average.\n\nThis is a measure of how PREDICTABLE something is to the model. Ordinary prose scores high, and something strange or specific scores low, so it can be used to find the unusual parts of a text without generating anything at all.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. 'sigmoid scaler' and 'sigmoid offset' shape that reading into a usable range.\n\nTHINKING IS A SEPARATE CHANNEL:\nGemma 4 can reason before answering, and that reasoning comes out of 'thinking' rather than 'output'. Keep them apart - the thinking is often more interesting than the answer, and it is almost never what you want an audience to read.\n\nSYNTAX:\ngemma_4\ngemma_4_31b\n\nEXAMPLE:\ngemma_4\n\nINPUTS and PARAMETERS:\n\non / off:\nLoad the model and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens:\nA length to aim at, and a length not to exceed.\n\nslowdown:\nPace the output for reading.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ntext_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else. vision_describe if the thing you want described is a picture."
+            "text": "A language model running on this machine, with the generation opened up.\n\nTHE NODES:\n\ngemma_4       Gemma 4 12B, quantised. 8192 tokens of context\ngemma_4_31b   the 31B model. 2048 of context, because it barely fits\n\nSame node, different weights. The 31B is better and much slower, and its context is short for a reason - at 31 billion parameters and 4096 of context it does not fit in 32GB of unified memory alongside anything else.\n\nThe model is downloaded on first use and cached; the first run of either will sit there for a long time before it says anything. Nothing is loaded until you switch the node on, so having one in a patch costs nothing until you do.\n\nSeveral nodes using the same model SHARE one copy of it - the weights are held once, not per node. So a patch can have three gemma_4 nodes with different system prompts for the price of one model in memory. Mixing gemma_4 and gemma_4_31b in one patch does load both, and that is what will not fit.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nMost of what is unusual here is about interrupting, steering and measuring the generation while it happens, rather than about asking a question and waiting.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading. The other two exist for when it has gone somewhere you do not want and waiting is worse than a broken sentence.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt does not truncate. It makes the end-of-turn token progressively more likely as the text approaches the length you asked for, so the model finds its own way to finish at about the right size. Set it to 50 and you get something that reads as a finished short answer, not a long answer with the end cut off.\n\n'max_tokens' is the hard ceiling, and that one does cut.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks through the alternatives the model was considering at that point, in order of how likely it thought they were, and substitutes the one you pick - it sends a backspace and the replacement.\n\nSo you can take a sentence one token at a time and choose a different branch wherever you like, from what the model itself was weighing. It is a different relationship to the text: not asking for output, but choosing a path through what it was already prepared to say.\n\n'show_probs' has to be on for the alternatives to exist.\n\n'slowdown' PACES IT FOR READING:\nTokens otherwise arrive as fast as the machine manages, which is too fast to read and looks nothing like writing. This holds them back. It is a performance control, not a technical one.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\n                  The one to reach for after temperature.\ntop_k / top_p     older ways of narrowing the field - a fixed number of\n                  candidates, or enough to cover a share of the probability.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average.\n\nThis is a measure of how PREDICTABLE something is to the model. Ordinary prose scores high, and something strange or specific scores low, so it can be used to find the unusual parts of a text without generating anything at all.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. 'sigmoid scaler' and 'sigmoid offset' shape that reading into a usable range.\n\nTHINKING IS A SEPARATE CHANNEL:\nGemma 4 can reason before answering, and that reasoning comes out of 'thinking' rather than 'output'. Keep them apart - the thinking is often more interesting than the answer, and it is almost never what you want an audience to read.\n\nSYNTAX:\ngemma_4\ngemma_4_31b\n\nEXAMPLE:\ngemma_4\n\nINPUTS and PARAMETERS:\n\non / off:\nLoad the model and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens:\nA length to aim at, and a length not to exceed.\n\nslowdown:\nPace the output for reading.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nthinking:\nWhether it reasons before answering.\n\nthinking in layout:\nWhether that reasoning is also shown in llm_layout, in its 'thinking colour'.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ntext_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else. vision_describe if the thing you want described is a picture."
         },
         "3": {
             "name": "toggle",
-            "id": 348,
+            "id": 1403,
+            "sid": 4,
             "position_x": 30,
             "position_y": 62,
             "width": 45,
-            "height": 42,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
-            "properties": {}
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "prefix",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "prefix_as_label",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
         },
         "4": {
             "name": "text_block",
-            "id": 385,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 62,
+            "id": 1433,
+            "sid": 5,
+            "position_x": 100,
+            "position_y": 65,
             "width": 280,
-            "height": 40,
+            "height": 39,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
@@ -119,7 +153,7 @@
                 "0": {
                     "name": "block",
                     "value": "switch on and WAIT - the model is loaded\nhere, and downloaded the first time",
-                    "value_type": "str"
+                    "value_type": "string"
                 },
                 "1": {
                     "name": "lock",
@@ -139,18 +173,19 @@
                 "4": {
                     "name": "text_size",
                     "value": "24",
-                    "value_type": "str"
+                    "value_type": "string"
                 }
             },
             "text": "switch on and WAIT - the model is loaded\nhere, and downloaded the first time"
         },
         "5": {
             "name": "string",
-            "id": 422,
-            "position_x": 30,
-            "position_y": 130,
-            "width": 550,
-            "height": 42,
+            "id": 1450,
+            "sid": 6,
+            "position_x": 450,
+            "position_y": 164,
+            "width": 239,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
@@ -158,403 +193,391 @@
                 "0": {
                     "name": "text in",
                     "value": "You are a terse, concrete writer.",
-                    "value_type": "str"
+                    "value_type": "string"
                 },
                 "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
                 },
                 "2": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
                     "name": "width",
-                    "value": 520,
+                    "value": 209,
                     "value_type": "int"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
                 }
             }
         },
         "6": {
             "name": "string",
-            "id": 459,
-            "position_x": 30,
-            "position_y": 185,
-            "width": 550,
-            "height": 42,
+            "id": 1479,
+            "sid": 7,
+            "position_x": 26,
+            "position_y": 164,
+            "width": 312,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
                     "name": "text in",
-                    "value": "Describe a room nobody has entered for a year.",
-                    "value_type": "str"
+                    "value": "When was the last pleasure felt in this room?",
+                    "value_type": "string"
                 },
                 "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
                 },
                 "2": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
                     "name": "width",
-                    "value": 520,
+                    "value": 282,
                     "value_type": "int"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
                 }
             }
         },
         "7": {
             "name": "gemma_4",
-            "id": 496,
-            "position_x": 30,
-            "position_y": 250,
-            "width": 230,
-            "height": 546,
+            "id": 1503,
+            "sid": 8,
+            "position_x": 29,
+            "position_y": 222,
+            "width": 229,
+            "height": 574,
             "visibility": "show_all",
             "draggable": true,
+            "highlight": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
-                    "name": "n_ctx",
-                    "value": 8192,
-                    "value_type": "int"
-                }
-            },
-            "highlight": true
-        },
-        "8": {
-            "name": "text_block",
-            "id": 533,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 885,
-            "width": 268,
-            "height": 64,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "block",
-                    "value": "target_length nudges it towards a size\nby making the ending more likely - it\ndoes not cut. max_tokens does cut\nslowdown paces it for reading",
-                    "value_type": "str"
+                    "name": "on / off",
+                    "value": false,
+                    "value_type": "bool"
                 },
                 "1": {
-                    "name": "lock",
-                    "value": true,
-                    "value_type": "bool"
+                    "name": "reset",
+                    "value": null,
+                    "value_type": "NoneType"
                 },
                 "2": {
-                    "name": "width",
-                    "value": 260,
-                    "value_type": "int"
+                    "name": "hard interrupt",
+                    "value": null,
+                    "value_type": "NoneType"
                 },
                 "3": {
-                    "name": "height",
-                    "value": 48,
-                    "value_type": "int"
+                    "name": "interrupt",
+                    "value": null,
+                    "value_type": "NoneType"
                 },
                 "4": {
-                    "name": "text_size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            },
-            "text": "target_length nudges it towards a size\nby making the ending more likely - it\ndoes not cut. max_tokens does cut\nslowdown paces it for reading"
-        },
-        "9": {
-            "name": "text_display",
-            "id": 570,
-            "position_x": 460,
-            "position_y": 250,
-            "width": 354,
-            "height": 250,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "width",
-                    "value": 340,
-                    "value_type": "int"
-                },
-                "1": {
-                    "name": "height",
-                    "value": 220,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "wrap",
-                    "value": true,
-                    "value_type": "bool"
-                },
-                "3": {
-                    "name": "max_lines",
-                    "value": 200,
-                    "value_type": "int"
-                },
-                "4": {
-                    "name": "autoscroll",
-                    "value": true,
-                    "value_type": "bool"
+                    "name": "polite_stop",
+                    "value": null,
+                    "value_type": "NoneType"
                 },
                 "5": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
-        "10": {
-            "init": "comment the answer, arriving token by token",
-            "name": "comment",
-            "id": 607,
-            "position_x": 840,
-            "position_y": 525,
-            "width": 224,
-            "height": 30,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "text",
-                    "value": "the answer, arriving token by token",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            },
-            "comment": "the answer, arriving token by token"
-        },
-        "11": {
-            "name": "text_display",
-            "id": 644,
-            "position_x": 460,
-            "position_y": 570,
-            "width": 354,
-            "height": 210,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "width",
-                    "value": 340,
-                    "value_type": "int"
-                },
-                "1": {
-                    "name": "height",
-                    "value": 180,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "wrap",
-                    "value": true,
-                    "value_type": "bool"
-                },
-                "3": {
-                    "name": "max_lines",
-                    "value": 200,
-                    "value_type": "int"
-                },
-                "4": {
-                    "name": "autoscroll",
-                    "value": true,
-                    "value_type": "bool"
-                },
-                "5": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
-        "12": {
-            "name": "text_block",
-            "id": 681,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 805,
-            "width": 268,
-            "height": 52,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "block",
-                    "value": "thinking is a SEPARATE channel - often\nthe interesting part, and almost never\nwhat an audience should read",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "lock",
-                    "value": true,
-                    "value_type": "bool"
-                },
-                "2": {
-                    "name": "width",
-                    "value": 260,
-                    "value_type": "int"
-                },
-                "3": {
-                    "name": "height",
-                    "value": 36,
-                    "value_type": "int"
-                },
-                "4": {
-                    "name": "text_size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            },
-            "text": "thinking is a SEPARATE channel - often\nthe interesting part, and almost never\nwhat an audience should read"
-        },
-        "13": {
-            "name": "toggle",
-            "id": 718,
-            "position_x": 460,
-            "position_y": 910,
-            "width": 45,
-            "height": 42,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {}
-        },
-        "14": {
-            "init": "comment lit while it is generating",
-            "name": "comment",
-            "id": 755,
-            "position_x": 840,
-            "position_y": 959,
-            "width": 168,
-            "height": 30,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "text",
-                    "value": "lit while it is generating",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            },
-            "comment": "lit while it is generating"
-        },
-        "15": {
-            "name": "plot",
-            "id": 792,
-            "position_x": 460,
-            "position_y": 970,
-            "width": 208,
-            "height": 178,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "color",
-                    "value": "none",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "width",
-                    "value": 200,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "height",
-                    "value": 128,
-                    "value_type": "int"
-                },
-                "3": {
-                    "name": "style",
-                    "value": "line",
-                    "value_type": "str"
-                },
-                "4": {
-                    "name": "update style",
-                    "value": "input is stream of samples",
-                    "value_type": "str"
-                },
-                "5": {
-                    "name": "sample count",
-                    "value": 200,
+                    "name": "seed",
+                    "value": 3717,
                     "value_type": "int"
                 },
                 "6": {
-                    "name": "min x",
-                    "value": 0.0,
+                    "name": "temperature",
+                    "value": 1.0,
                     "value_type": "float"
                 },
                 "7": {
-                    "name": "max x",
-                    "value": 200.0,
-                    "value_type": "float"
+                    "name": "top_k",
+                    "value": 40,
+                    "value_type": "int"
                 },
                 "8": {
-                    "name": "min y",
-                    "value": -8.0,
+                    "name": "top_p",
+                    "value": 0.9900000095367432,
                     "value_type": "float"
                 },
                 "9": {
-                    "name": "max y",
+                    "name": "min_p",
                     "value": 0.0,
                     "value_type": "float"
+                },
+                "10": {
+                    "name": "repeat_penalty",
+                    "value": 1.100000023841858,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "max_tokens",
+                    "value": -1,
+                    "value_type": "int"
+                },
+                "12": {
+                    "name": "target_length",
+                    "value": 50,
+                    "value_type": "int"
+                },
+                "13": {
+                    "name": "slowdown",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "14": {
+                    "name": "separate_actions",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "15": {
+                    "name": "display_mode",
+                    "value": "temperature",
+                    "value_type": "string"
+                },
+                "16": {
+                    "name": "sigmoid scaler",
+                    "value": 0.20000000298023224,
+                    "value_type": "float"
+                },
+                "17": {
+                    "name": "sigmoid offset",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "18": {
+                    "name": "score_incoming_text",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "19": {
+                    "name": "reset_input_score",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "20": {
+                    "name": "show_probs",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "21": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "22": {
+                    "name": "n_ctx",
+                    "value": 8192,
+                    "value_type": "int"
+                },
+                "23": {
+                    "name": "n_gpu_layers",
+                    "value": -1,
+                    "value_type": "int"
+                },
+                "24": {
+                    "name": "thinking",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "25": {
+                    "name": "thinking in layout",
+                    "value": false,
+                    "value_type": "bool"
                 }
             }
         },
-        "16": {
-            "name": "text_block",
-            "id": 829,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 1160,
-            "width": 280,
-            "height": 52,
+        "8": {
+            "name": "llm_layout",
+            "id": 1622,
+            "sid": 19,
+            "position_x": 38,
+            "position_y": 908,
+            "width": 159,
+            "height": 97,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
-                    "name": "block",
-                    "value": "with score_incoming_text on, this is how\nPREDICTABLE your text was to it - low\nmeans unusual, and no generating needed",
-                    "value_type": "str"
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
                 },
                 "1": {
-                    "name": "lock",
+                    "name": "active_line",
+                    "value": 17,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "colour_mode",
+                    "value": "temperature",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "include prompt",
                     "value": true,
                     "value_type": "bool"
                 },
+                "4": {
+                    "name": "prompt colour",
+                    "value": [
+                        0.5490196347236633,
+                        0.7490196228027344,
+                        1.0,
+                        1.0
+                    ],
+                    "value_type": "list"
+                },
+                "5": {
+                    "name": "thinking colour",
+                    "value": [
+                        0.6000000238418579,
+                        0.6000000238418579,
+                        0.6000000238418579,
+                        1.0
+                    ],
+                    "value_type": "list"
+                }
+            }
+        },
+        "9": {
+            "name": "mgl_context",
+            "id": 1647,
+            "sid": 20,
+            "position_x": 36,
+            "position_y": 810,
+            "width": 92,
+            "height": 83,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "auto_render",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "reset view",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
                 "2": {
                     "name": "width",
-                    "value": 272,
+                    "value": 1920,
                     "value_type": "int"
                 },
                 "3": {
                     "name": "height",
-                    "value": 36,
+                    "value": 1080,
                     "value_type": "int"
                 },
                 "4": {
-                    "name": "text_size",
-                    "value": "24",
-                    "value_type": "str"
+                    "name": "display_width",
+                    "value": 640,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "display_height",
+                    "value": 360,
+                    "value_type": "int"
+                },
+                "6": {
+                    "name": "match_texture_to_window",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "7": {
+                    "name": "display_mode",
+                    "value": "window",
+                    "value_type": "string"
+                },
+                "8": {
+                    "name": "node_mouse_events",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "9": {
+                    "name": "samples",
+                    "value": "4",
+                    "value_type": "string"
+                },
+                "10": {
+                    "name": "clear_color",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "value_type": "list"
+                },
+                "11": {
+                    "name": "win_pos",
+                    "value": [
+                        1329.0,
+                        707.0
+                    ],
+                    "value_type": "list"
                 }
             },
-            "text": "with score_incoming_text on, this is how\nPREDICTABLE your text was to it - low\nmeans unusual, and no generating needed"
+            "orbit_view": {
+                "target": [
+                    -0.1539600717839002,
+                    0.10398525928353097,
+                    -0.037847539181658583
+                ],
+                "distance": 3.0,
+                "yaw": 0.0,
+                "elevation": 20.0,
+                "fov": 60.0,
+                "near": 0.1,
+                "far": 100.0
+            }
         },
-        "17": {
+        "10": {
+            "name": "mgl_image",
+            "id": 1698,
+            "sid": 21,
+            "position_x": 158,
+            "position_y": 836,
+            "width": 87,
+            "height": 55,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "12": {
             "name": "close",
-            "id": 866,
+            "id": 1725,
+            "sid": 24,
             "position_x": 24,
-            "position_y": 1178,
+            "position_y": 1025,
             "width": 88,
             "height": 44,
             "visibility": "show_all",
@@ -567,78 +590,391 @@
                     "value_type": "NoneType"
                 }
             }
+        },
+        "13": {
+            "name": "toggle",
+            "id": 1878,
+            "sid": 31,
+            "position_x": 284,
+            "position_y": 805,
+            "width": 45,
+            "height": 41,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "prefix",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "prefix_as_label",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "14": {
+            "name": "text_editor",
+            "id": 1961,
+            "sid": 37,
+            "position_x": 288,
+            "position_y": 242,
+            "width": 556,
+            "height": 228,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "send",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "name",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "editor width",
+                    "value": 543,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "editor height",
+                    "value": 115,
+                    "value_type": "int"
+                }
+            }
+        },
+        "15": {
+            "name": "text_editor",
+            "id": 2005,
+            "sid": 38,
+            "position_x": 282,
+            "position_y": 522,
+            "width": 562,
+            "height": 232,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "send",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "name",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "editor width",
+                    "value": 549,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "editor height",
+                    "value": 119,
+                    "value_type": "int"
+                }
+            }
+        },
+        "16": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2048,
+            "sid": 40,
+            "position_x": 286,
+            "position_y": 204,
+            "width": 82,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "THINKING",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "THINKING"
+        },
+        "17": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2059,
+            "sid": 41,
+            "position_x": 284,
+            "position_y": 485,
+            "width": 64,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "OUTPUT",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "OUTPUT"
+        },
+        "18": {
+            "init": "comment active",
+            "name": "comment",
+            "id": 2078,
+            "sid": 43,
+            "position_x": 283,
+            "position_y": 771,
+            "width": 45,
+            "height": 29,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "active",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                }
+            },
+            "comment": "active"
+        },
+        "19": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2089,
+            "sid": 44,
+            "position_x": 446,
+            "position_y": 125,
+            "width": 303,
+            "height": 67,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "SYSTEM PROMPT (DEFINE CHARACTER)",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "SYSTEM PROMPT (DEFINE CHARACTER)"
+        },
+        "20": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2100,
+            "sid": 45,
+            "position_x": 27,
+            "position_y": 124,
+            "width": 64,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "PROMPT",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "PROMPT"
         }
     },
     "links": {
         "0": {
-            "source_node": 348,
-            "source_node_name": "",
+            "source_node": 1403,
+            "source_node_name": "toggle",
             "source_output_index": 0,
             "source_output_name": "",
-            "dest_node": 496,
-            "dest_node_name": "",
+            "dest_node": 1503,
+            "dest_node_name": "gemma_4",
             "dest_input_index": 0,
             "dest_input_name": "on / off"
         },
         "1": {
-            "source_node": 422,
-            "source_node_name": "",
+            "source_node": 1450,
+            "source_node_name": "string",
             "source_output_index": 0,
             "source_output_name": "string out",
-            "dest_node": 496,
-            "dest_node_name": "",
-            "dest_input_index": 0,
+            "dest_node": 1503,
+            "dest_node_name": "gemma_4",
+            "dest_input_index": 4,
             "dest_input_name": "system_prompt"
         },
         "2": {
-            "source_node": 459,
-            "source_node_name": "",
+            "source_node": 1479,
+            "source_node_name": "string",
             "source_output_index": 0,
             "source_output_name": "string out",
-            "dest_node": 496,
-            "dest_node_name": "",
-            "dest_input_index": 0,
+            "dest_node": 1503,
+            "dest_node_name": "gemma_4",
+            "dest_input_index": 5,
             "dest_input_name": "prompt"
         },
         "3": {
-            "source_node": 496,
-            "source_node_name": "",
+            "source_node": 1503,
+            "source_node_name": "gemma_4",
             "source_output_index": 0,
             "source_output_name": "output",
-            "dest_node": 570,
-            "dest_node_name": "",
-            "dest_input_index": 0,
-            "dest_input_name": "###text in"
+            "dest_node": 2005,
+            "dest_node_name": "text_editor",
+            "dest_input_index": 2,
+            "dest_input_name": "append text in"
         },
         "4": {
-            "source_node": 496,
-            "source_node_name": "",
-            "source_output_index": 0,
+            "source_node": 1503,
+            "source_node_name": "gemma_4",
+            "source_output_index": 1,
             "source_output_name": "thinking",
-            "dest_node": 644,
-            "dest_node_name": "",
-            "dest_input_index": 0,
-            "dest_input_name": "###text in"
+            "dest_node": 1961,
+            "dest_node_name": "text_editor",
+            "dest_input_index": 2,
+            "dest_input_name": "append text in"
         },
         "5": {
-            "source_node": 496,
-            "source_node_name": "",
-            "source_output_index": 0,
+            "source_node": 1503,
+            "source_node_name": "gemma_4",
+            "source_output_index": 4,
+            "source_output_name": "layout_out",
+            "dest_node": 1622,
+            "dest_node_name": "llm_layout",
+            "dest_input_index": 0,
+            "dest_input_name": "input"
+        },
+        "6": {
+            "source_node": 1503,
+            "source_node_name": "gemma_4",
+            "source_output_index": 6,
             "source_output_name": "active",
-            "dest_node": 718,
-            "dest_node_name": "",
+            "dest_node": 1878,
+            "dest_node_name": "toggle",
             "dest_input_index": 0,
             "dest_input_name": ""
         },
-        "6": {
-            "source_node": 496,
-            "source_node_name": "",
+        "7": {
+            "source_node": 1622,
+            "source_node_name": "llm_layout",
             "source_output_index": 0,
-            "source_output_name": "input_token_score",
-            "dest_node": 792,
-            "dest_node_name": "",
+            "source_output_name": "layout",
+            "dest_node": 1698,
+            "dest_node_name": "mgl_image",
+            "dest_input_index": 1,
+            "dest_input_name": "texture"
+        },
+        "8": {
+            "source_node": 1647,
+            "source_node_name": "mgl_context",
+            "source_output_index": 0,
+            "source_output_name": "mgl_chain",
+            "dest_node": 1698,
+            "dest_node_name": "mgl_image",
             "dest_input_index": 0,
-            "dest_input_name": "y"
+            "dest_input_name": "mgl chain in"
+        },
+        "9": {
+            "source_node": 1647,
+            "source_node_name": "mgl_context",
+            "source_output_index": 1,
+            "source_output_name": "ui",
+            "dest_node": 1503,
+            "dest_node_name": "gemma_4",
+            "dest_input_index": 8,
+            "dest_input_name": "ui from window"
         }
-    }
+    },
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/gemma_4_help.json"
 }

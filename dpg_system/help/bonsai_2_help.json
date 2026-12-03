@@ -1,23 +1,23 @@
 {
-    "height": 1292,
-    "width": 2026,
+    "height": 1262,
+    "width": 1709,
     "position": [
         100,
-        100
+        67
     ],
-    "id": 903,
+    "id": 1329,
     "name": "bonsai_2_help",
-    "path": "/Users/drokeby/dpg_system/dpg_system/help/bonsai_2_help.json",
     "nodes": {
         "0": {
             "name": "",
-            "id": 237,
+            "id": 1357,
+            "sid": 1,
             "position_x": 0,
             "position_y": 0,
             "width": 9,
             "height": 30,
-            "visibility": "show_all",
-            "draggable": true,
+            "visibility": "hidden",
+            "draggable": false,
             "protected": true,
             "presentation_state": "hidden",
             "properties": {
@@ -31,11 +31,12 @@
         "1": {
             "init": "comment bonsai_2 - a 27B model in seven gigabytes",
             "name": "comment",
-            "id": 274,
+            "id": 1375,
+            "sid": 2,
             "position_x": 24,
             "position_y": -4,
-            "width": 512,
-            "height": 42,
+            "width": 511,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
@@ -43,31 +44,32 @@
                 "0": {
                     "name": "text",
                     "value": "bonsai_2 - a 27B model in seven gigabytes",
-                    "value_type": "str"
+                    "value_type": "string"
                 },
                 "1": {
                     "name": "font size",
                     "value": "48",
-                    "value_type": "str"
+                    "value_type": "string"
                 }
             },
             "comment": "bonsai_2 - a 27B model in seven gigabytes"
         },
         "2": {
             "name": "text_block",
-            "id": 311,
-            "position_x": 1168,
-            "position_y": 45,
+            "id": 1386,
+            "sid": 3,
+            "position_x": 876,
+            "position_y": 12,
             "width": 818,
-            "height": 816,
+            "height": 1035,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "A 27 billion parameter model on this machine, in 7.2 GB of weights.\n\nWHAT IT IS:\nBonsai 2 is PrismML's compression of Qwen3.8 27B down to ternary weights - a little over two bits each. A model this size normally needs 54 GB and a big graphics card; this one fits in memory alongside everything else you are running and generates at about 20 tokens a second on an M1 Max.\n\nIT RUNS IN A SEPARATE PROCESS, AND NEEDS A PARTICULAR BINARY:\nUnlike gemma_4, which loads the model inside dpg_system, this node starts llama-server as a child process and talks to it over the local network. That is not a design preference - Bonsai 2's weight format and its activation transform are not in stock llama.cpp, so the version dpg_system links against cannot read these files at all.\n\nYou need a binary from PrismML's fork, unpacked into\n\n    ~/.cache/bonsai/llama.cpp-prism-<build>/\n\nor pointed at by the BONSAI_LLAMA_SERVER environment variable. Releases are at github.com/PrismML-Eng/llama.cpp. The node says so plainly if it cannot find one.\n\nA stock llama.cpp build is worse than useless here: it reads an older ternary format without complaining and produces fluent nonsense.\n\nThe model itself is downloaded on first use and cached - 7.2 GB, so the first run takes a while. After that the server starts in a second or two. Nothing happens until you switch the node on.\n\nSeveral nodes using the same model SHARE one server process. Deleting a node does not stop it; quitting dpg_system does.\n\nTHINKING IS ON BY DEFAULT IN THIS MODEL, AND WORTH UNDERSTANDING:\nBonsai 2 reasons before answering. The reasoning comes out of 'thinking' rather than 'output' - keep them apart, since the thinking is often more interesting than the answer and almost never what an audience should read.\n\nThe 'thinking' option does not ask the model nicely. With it off, the node hands the model a thought block that is already closed, so there is nothing for it to reason into and it answers directly. That is faster and blunter.\n\n'reasoning_effort' sets how hard it thinks when thinking is on: xhigh is the model's own default, medium is shorter and quicker. low is offered because the template accepts it, but this model largely ignores it.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nEverything gemma_4 does for steering a generation while it happens is here and works the same way.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt makes the end of the turn progressively more likely as the text approaches the length you asked for, and only at a sentence end, so the model finds its own way to finish at about the right size. 'stop_bias' is how hard that push is. 'max_tokens' is the hard ceiling, and that one does cut.\n\nIt counts the ANSWER, not the reasoning, and it never pushes while the model is still thinking. That matters here: at xhigh effort the thought alone runs past any modest target, and a nudge applied inside it ends the turn before the answer starts - the model reasons and then says nothing.\n\n'separate_actions' - UNSPOKEN ASIDES, AND WHY IT IS OFF BY DEFAULT:\nAsked to, this model marks anything unspoken with a single asterisk at the start of the phrase - *Looks around the room.* - and 'separate_actions' sends those to 'actions_out' instead of 'output', so a speech synthesiser on 'output' never says them.\n\nThree things about how it reads the text, each of which was a bug first:\n\nThe closing asterisk usually arrives FUSED to punctuation, as '.*' or '*.' rather than on its own, so any token carrying a single asterisk closes an aside.\n\nAn aside also ends at the END OF ITS LINE. Without that, an aside the model never closed swallowed the speech that followed it and handed it back one phrase later - the asides stayed silent until the next spoken phrase, then everything came out at once, a whole phrase out of step.\n\nDOUBLED asterisks never mark an aside. This model uses **bold** for emphasis on words it IS speaking, and diverting those took words out of the speech. What it cannot tell apart is single-asterisk *italic*, which looks exactly like a one-word aside and so goes unspoken.\n\nIt is off by default because with it on a markdown bulleted list reads as asides, one line at a time - fine when you are working with a performer, wrong when you just want the text.\n\nSTALE REASONING IS DROPPED BETWEEN TURNS:\nEach new turn removes the previous turns' thinking from the context, which is what the model's own template does by default. Left in, several turns of visible deliberation give the model its own earlier reasoning to imitate and it begins restating the previous answer rather than writing a new one - and the context fills up several times faster: five turns came to 248 tokens with it dropped against 876 with it kept. 'keep thinking in context' turns that off if you want the whole trace kept.\n\nTaking something out of the middle of the context costs the server a re-read of everything after the gap, because this model's attention cannot shift a cache. That happens in the pause AFTER an answer rather than before the next one, so it does not show up as a wait before the model starts speaking. With thinking off there is nothing to drop and nothing to pay.\n\n'read prompt as it arrives' - FOR SPEECH DRIVING THE PROMPT:\nWith this on, words arriving at 'streaming_prompt' are read into the model as they come rather than all at once when you submit, so the model has already processed the sentence by the time you finish it. A spoken prompt of about forty tokens starts answering in 0.31s instead of 0.65s - a third of a second saved, and it grows with the length of what was said.\n\nNothing happens until the node is switched on; typing a character is not what pulls seven gigabytes of weights into memory. The reading happens off the main thread, so the editor keeps drawing.\n\nThe real reason to use it is 'score_incoming_text': with both on, every word is scored AS IT ARRIVES, so 'input_token_score' reports how expected each word was while the person is still speaking, and 'input_cumulative_score' tracks the running average. That signal does not exist if you hand over the whole sentence at once.\n\nThree things it handles that are easy to get wrong. The whole utterance is re-tokenised on each read rather than the new words alone, because a byte-pair merge can reach across a word boundary - the result is byte-identical to the sentence arriving whole. A recogniser that revises what it already said is fine: the tokens back to the first difference are dropped and re-read. And an utterance abandoned before submitting is taken back out of the context entirely, system block included.\n\nBear in mind that a spoken prompt commits the turn early, so the model is holding your half-finished sentence. That is the point, but it means the one server slot is busy reading while you speak - reading and generating do not overlap.\n\nIT IS THE SMALLER SAVING, THOUGH:\nIf the wait before the model speaks matters, thinking costs far more than prefill. With thinking on the model spends 100 to 130 tokens reasoning before the first spoken word, which is five to seven seconds. Turning thinking off brings that to about half a second. Do that first; this is worth a third of a second on top.\n\n'stream_chunk' - HOW MANY TOKENS IT ASKS FOR AT A TIME:\nWhile it is free-running the node takes a short run of tokens per request rather than one at a time, which is about 11% faster - asking per token spends around 5 ms of round trip on every one. The default of 8 recovers effectively all of that while still re-reading the sampling controls often enough that moving the temperature mid-generation is felt within about half a second. Set it to 1 to have every token re-read everything, at that 11%.\n\nIt applies only while free-running. Stepping takes one token at a time by definition, 'slowdown' is already spending far more than the round trip, and the last stretch before target_length goes back to one at a time so the ending nudge keeps working exactly as described above.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks the alternatives the model was weighing at that point and substitutes the one you pick. Stepping back here costs nothing: the server keeps everything before the point you stepped back to, so only the new tail is recomputed.\n\n'show_probs' has to be on for the alternatives to exist.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\ntop_k / top_p     older ways of narrowing the field.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nThe model's own recommended settings are the defaults here: temperature 1.0, top_p 0.95, top_k 20 for thinking, and temperature 0.7 with top_p 0.8 without.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average. Ordinary prose scores high and something strange scores low, so it finds the unusual parts of a text without generating anything.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. Because the model is across a process boundary, those last three are worked out from the forty candidates the server reports rather than the whole vocabulary - close to exact when the model is confident, a slight underestimate of entropy when it is not.\n\nSYNTAX:\nbonsai_2\nbonsai_2 27B_1bit      the smaller 5.95 GB pack\nbonsai_2 2.5_27B       Bonsai 2.5: better at code and tools\nbonsai_2 <path.gguf>   a particular file\n\nEXAMPLE:\nbonsai_2\n\nINPUTS and PARAMETERS:\n\non / off:\nStart the server and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens / stop_bias:\nA length to aim at, a length not to exceed, and how hard the aim pushes.\n\nslowdown:\nPace the output for reading.\n\nread prompt as it arrives:\nRead words into the model as they arrive rather than on submit. On by default.\n\nstream_chunk:\nTokens taken per request while free-running. 8 by default, 1 for per-token.\n\nseparate_actions:\nSend unspoken asides - a single asterisk at the start of a phrase - to 'actions_out' rather than 'output'. Off by default.\n\nkeep thinking in context:\nKeep earlier turns' reasoning in the context instead of dropping it.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU. The model will take 262144 of context; 8192 is a working default.\n\nthinking / reasoning_effort:\nWhether it reasons first, and how hard.\n\nserver_log:\nShow what the server process is saying, once it is past loading.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ngemma_4 for a smaller model loaded in this process rather than beside it. text_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else.",
-                    "value_type": "str"
+                    "value": "A 27 billion parameter model on this machine, in 7.2 GB of weights.\n\nWHAT IT IS:\nBonsai 2 is PrismML's compression of Qwen3.8 27B down to ternary weights - a little over two bits each. A model this size normally needs 54 GB and a big graphics card; this one fits in memory alongside everything else you are running and generates at about 20 tokens a second on an M1 Max.\n\nIT RUNS IN A SEPARATE PROCESS, AND NEEDS A PARTICULAR BINARY:\nUnlike gemma_4, which loads the model inside dpg_system, this node starts llama-server as a child process and talks to it over the local network. That is not a design preference - Bonsai 2's weight format and its activation transform are not in stock llama.cpp, so the version dpg_system links against cannot read these files at all.\n\nYou need a binary from PrismML's fork, unpacked into\n\n    ~/.cache/bonsai/llama.cpp-prism-<build>/\n\nor pointed at by the BONSAI_LLAMA_SERVER environment variable. Releases are at github.com/PrismML-Eng/llama.cpp. The node says so plainly if it cannot find one.\n\nA stock llama.cpp build is worse than useless here: it reads an older ternary format without complaining and produces fluent nonsense.\n\nThe model itself is downloaded on first use and cached - 7.2 GB, so the first run takes a while. After that the server starts in a second or two. Nothing happens until you switch the node on.\n\nSeveral nodes using the same model SHARE one server process. Deleting a node does not stop it; quitting dpg_system does.\n\nTHINKING IS OFF UNTIL YOU SWITCH IT ON, AND WORTH UNDERSTANDING:\nWith 'thinking' on, Bonsai 2 reasons before answering. The reasoning comes out of 'thinking' rather than 'output' - keep them apart, since the thinking is often more interesting than the answer and almost never what an audience should read.\n\nThe 'thinking' checkbox does not ask the model nicely. With it off, the node hands the model a thought block that is already closed, so there is nothing for it to reason into and it answers directly. That is faster and blunter.\n\n'reasoning_effort' sets how hard it thinks when thinking is on: xhigh is the model's own default, medium is shorter and quicker. low is offered because the template accepts it, but this model largely ignores it.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nEverything gemma_4 does for steering a generation while it happens is here and works the same way.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt makes the end of the turn progressively more likely as the text approaches the length you asked for, and only at a sentence end, so the model finds its own way to finish at about the right size. 'stop_bias' is how hard that push is. 'max_tokens' is the hard ceiling, and that one does cut.\n\nIt counts the ANSWER, not the reasoning, and it never pushes while the model is still thinking. That matters here: at xhigh effort the thought alone runs past any modest target, and a nudge applied inside it ends the turn before the answer starts - the model reasons and then says nothing.\n\n'separate_actions' - UNSPOKEN ASIDES, AND WHY IT IS OFF BY DEFAULT:\nAsked to, this model marks anything unspoken with a single asterisk at the start of the phrase - *Looks around the room.* - and 'separate_actions' sends those to 'actions_out' instead of 'output', so a speech synthesiser on 'output' never says them.\n\nThree things about how it reads the text, each of which was a bug first:\n\nThe closing asterisk usually arrives FUSED to punctuation, as '.*' or '*.' rather than on its own, so any token carrying a single asterisk closes an aside.\n\nAn aside also ends at the END OF ITS LINE. Without that, an aside the model never closed swallowed the speech that followed it and handed it back one phrase later - the asides stayed silent until the next spoken phrase, then everything came out at once, a whole phrase out of step.\n\nDOUBLED asterisks never mark an aside. This model uses **bold** for emphasis on words it IS speaking, and diverting those took words out of the speech. What it cannot tell apart is single-asterisk *italic*, which looks exactly like a one-word aside and so goes unspoken.\n\nIt is off by default because with it on a markdown bulleted list reads as asides, one line at a time - fine when you are working with a performer, wrong when you just want the text.\n\nSTALE REASONING IS DROPPED BETWEEN TURNS:\nEach new turn removes the previous turns' thinking from the context, which is what the model's own template does by default. Left in, several turns of visible deliberation give the model its own earlier reasoning to imitate and it begins restating the previous answer rather than writing a new one - and the context fills up several times faster: five turns came to 248 tokens with it dropped against 876 with it kept. 'keep thinking in context' turns that off if you want the whole trace kept.\n\nTaking something out of the middle of the context costs the server a re-read of everything after the gap, because this model's attention cannot shift a cache. That happens in the pause AFTER an answer rather than before the next one, so it does not show up as a wait before the model starts speaking. With thinking off there is nothing to drop and nothing to pay.\n\n'read prompt as it arrives' - FOR SPEECH DRIVING THE PROMPT:\nWith this on, words arriving at 'streaming_prompt' are read into the model as they come rather than all at once when you submit, so the model has already processed the sentence by the time you finish it. A spoken prompt of about forty tokens starts answering in 0.31s instead of 0.65s - a third of a second saved, and it grows with the length of what was said.\n\nNothing happens until the node is switched on; typing a character is not what pulls seven gigabytes of weights into memory. The reading happens off the main thread, so the editor keeps drawing.\n\nThe real reason to use it is 'score_incoming_text': with both on, every word is scored AS IT ARRIVES, so 'input_token_score' reports how expected each word was while the person is still speaking, and 'input_cumulative_score' tracks the running average. That signal does not exist if you hand over the whole sentence at once.\n\nThree things it handles that are easy to get wrong. The whole utterance is re-tokenised on each read rather than the new words alone, because a byte-pair merge can reach across a word boundary - the result is byte-identical to the sentence arriving whole. A recogniser that revises what it already said is fine: the tokens back to the first difference are dropped and re-read. And an utterance abandoned before submitting is taken back out of the context entirely, system block included.\n\nBear in mind that a spoken prompt commits the turn early, so the model is holding your half-finished sentence. That is the point, but it means the one server slot is busy reading while you speak - reading and generating do not overlap.\n\nIT IS THE SMALLER SAVING, THOUGH:\nIf the wait before the model speaks matters, thinking costs far more than prefill. With thinking on the model spends 100 to 130 tokens reasoning before the first spoken word, which is five to seven seconds. Turning thinking off brings that to about half a second. Do that first; this is worth a third of a second on top.\n\n'stream_chunk' - HOW MANY TOKENS IT ASKS FOR AT A TIME:\nWhile it is free-running the node takes a short run of tokens per request rather than one at a time, which is about 11% faster - asking per token spends around 5 ms of round trip on every one. The default of 8 recovers effectively all of that while still re-reading the sampling controls often enough that moving the temperature mid-generation is felt within about half a second. Set it to 1 to have every token re-read everything, at that 11%.\n\nIt applies only while free-running. Stepping takes one token at a time by definition, 'slowdown' is already spending far more than the round trip, and the last stretch before target_length goes back to one at a time so the ending nudge keeps working exactly as described above.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks the alternatives the model was weighing at that point and substitutes the one you pick. Stepping back here costs nothing: the server keeps everything before the point you stepped back to, so only the new tail is recomputed.\n\n'show_probs' has to be on for the alternatives to exist.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\ntop_k / top_p     older ways of narrowing the field.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nThe model's own recommended settings are the defaults here: temperature 1.0, top_p 0.95, top_k 20 for thinking, and temperature 0.7 with top_p 0.8 without.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average. Ordinary prose scores high and something strange scores low, so it finds the unusual parts of a text without generating anything.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. Because the model is across a process boundary, those last three are worked out from the forty candidates the server reports rather than the whole vocabulary - close to exact when the model is confident, a slight underestimate of entropy when it is not.\n\nSYNTAX:\nbonsai_2\nbonsai_2 27B_1bit      the smaller 5.95 GB pack\nbonsai_2 2.5_27B       Bonsai 2.5: better at code and tools\nbonsai_2 <path.gguf>   a particular file\n\nEXAMPLE:\nbonsai_2\n\nINPUTS and PARAMETERS:\n\non / off:\nStart the server and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens / stop_bias:\nA length to aim at, a length not to exceed, and how hard the aim pushes.\n\nslowdown:\nPace the output for reading.\n\nread prompt as it arrives:\nRead words into the model as they arrive rather than on submit. On by default.\n\nstream_chunk:\nTokens taken per request while free-running. 8 by default, 1 for per-token.\n\nseparate_actions:\nSend unspoken asides - a single asterisk at the start of a phrase - to 'actions_out' rather than 'output'. Off by default.\n\nkeep thinking in context:\nKeep earlier turns' reasoning in the context instead of dropping it.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU. The model will take 262144 of context; 8192 is a working default.\n\nthinking:\nWhether it reasons before answering.\n\nthinking in layout:\nWhether that reasoning is also shown in llm_layout, in its 'thinking colour'.\n\nreasoning_effort (option):\nHow hard it reasons when thinking is on.\n\nserver_log:\nShow what the server process is saying, once it is past loading.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ngemma_4 for a smaller model loaded in this process rather than beside it. text_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else.",
+                    "value_type": "string"
                 },
                 "1": {
                     "name": "lock",
@@ -81,35 +83,67 @@
                 },
                 "3": {
                     "name": "height",
-                    "value": 800,
+                    "value": 1020,
                     "value_type": "int"
                 },
                 "4": {
                     "name": "text_size",
                     "value": "30",
-                    "value_type": "str"
+                    "value_type": "string"
                 }
             },
-            "text": "A 27 billion parameter model on this machine, in 7.2 GB of weights.\n\nWHAT IT IS:\nBonsai 2 is PrismML's compression of Qwen3.8 27B down to ternary weights - a little over two bits each. A model this size normally needs 54 GB and a big graphics card; this one fits in memory alongside everything else you are running and generates at about 20 tokens a second on an M1 Max.\n\nIT RUNS IN A SEPARATE PROCESS, AND NEEDS A PARTICULAR BINARY:\nUnlike gemma_4, which loads the model inside dpg_system, this node starts llama-server as a child process and talks to it over the local network. That is not a design preference - Bonsai 2's weight format and its activation transform are not in stock llama.cpp, so the version dpg_system links against cannot read these files at all.\n\nYou need a binary from PrismML's fork, unpacked into\n\n    ~/.cache/bonsai/llama.cpp-prism-<build>/\n\nor pointed at by the BONSAI_LLAMA_SERVER environment variable. Releases are at github.com/PrismML-Eng/llama.cpp. The node says so plainly if it cannot find one.\n\nA stock llama.cpp build is worse than useless here: it reads an older ternary format without complaining and produces fluent nonsense.\n\nThe model itself is downloaded on first use and cached - 7.2 GB, so the first run takes a while. After that the server starts in a second or two. Nothing happens until you switch the node on.\n\nSeveral nodes using the same model SHARE one server process. Deleting a node does not stop it; quitting dpg_system does.\n\nTHINKING IS ON BY DEFAULT IN THIS MODEL, AND WORTH UNDERSTANDING:\nBonsai 2 reasons before answering. The reasoning comes out of 'thinking' rather than 'output' - keep them apart, since the thinking is often more interesting than the answer and almost never what an audience should read.\n\nThe 'thinking' option does not ask the model nicely. With it off, the node hands the model a thought block that is already closed, so there is nothing for it to reason into and it answers directly. That is faster and blunter.\n\n'reasoning_effort' sets how hard it thinks when thinking is on: xhigh is the model's own default, medium is shorter and quicker. low is offered because the template accepts it, but this model largely ignores it.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nEverything gemma_4 does for steering a generation while it happens is here and works the same way.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt makes the end of the turn progressively more likely as the text approaches the length you asked for, and only at a sentence end, so the model finds its own way to finish at about the right size. 'stop_bias' is how hard that push is. 'max_tokens' is the hard ceiling, and that one does cut.\n\nIt counts the ANSWER, not the reasoning, and it never pushes while the model is still thinking. That matters here: at xhigh effort the thought alone runs past any modest target, and a nudge applied inside it ends the turn before the answer starts - the model reasons and then says nothing.\n\n'separate_actions' - UNSPOKEN ASIDES, AND WHY IT IS OFF BY DEFAULT:\nAsked to, this model marks anything unspoken with a single asterisk at the start of the phrase - *Looks around the room.* - and 'separate_actions' sends those to 'actions_out' instead of 'output', so a speech synthesiser on 'output' never says them.\n\nThree things about how it reads the text, each of which was a bug first:\n\nThe closing asterisk usually arrives FUSED to punctuation, as '.*' or '*.' rather than on its own, so any token carrying a single asterisk closes an aside.\n\nAn aside also ends at the END OF ITS LINE. Without that, an aside the model never closed swallowed the speech that followed it and handed it back one phrase later - the asides stayed silent until the next spoken phrase, then everything came out at once, a whole phrase out of step.\n\nDOUBLED asterisks never mark an aside. This model uses **bold** for emphasis on words it IS speaking, and diverting those took words out of the speech. What it cannot tell apart is single-asterisk *italic*, which looks exactly like a one-word aside and so goes unspoken.\n\nIt is off by default because with it on a markdown bulleted list reads as asides, one line at a time - fine when you are working with a performer, wrong when you just want the text.\n\nSTALE REASONING IS DROPPED BETWEEN TURNS:\nEach new turn removes the previous turns' thinking from the context, which is what the model's own template does by default. Left in, several turns of visible deliberation give the model its own earlier reasoning to imitate and it begins restating the previous answer rather than writing a new one - and the context fills up several times faster: five turns came to 248 tokens with it dropped against 876 with it kept. 'keep thinking in context' turns that off if you want the whole trace kept.\n\nTaking something out of the middle of the context costs the server a re-read of everything after the gap, because this model's attention cannot shift a cache. That happens in the pause AFTER an answer rather than before the next one, so it does not show up as a wait before the model starts speaking. With thinking off there is nothing to drop and nothing to pay.\n\n'read prompt as it arrives' - FOR SPEECH DRIVING THE PROMPT:\nWith this on, words arriving at 'streaming_prompt' are read into the model as they come rather than all at once when you submit, so the model has already processed the sentence by the time you finish it. A spoken prompt of about forty tokens starts answering in 0.31s instead of 0.65s - a third of a second saved, and it grows with the length of what was said.\n\nNothing happens until the node is switched on; typing a character is not what pulls seven gigabytes of weights into memory. The reading happens off the main thread, so the editor keeps drawing.\n\nThe real reason to use it is 'score_incoming_text': with both on, every word is scored AS IT ARRIVES, so 'input_token_score' reports how expected each word was while the person is still speaking, and 'input_cumulative_score' tracks the running average. That signal does not exist if you hand over the whole sentence at once.\n\nThree things it handles that are easy to get wrong. The whole utterance is re-tokenised on each read rather than the new words alone, because a byte-pair merge can reach across a word boundary - the result is byte-identical to the sentence arriving whole. A recogniser that revises what it already said is fine: the tokens back to the first difference are dropped and re-read. And an utterance abandoned before submitting is taken back out of the context entirely, system block included.\n\nBear in mind that a spoken prompt commits the turn early, so the model is holding your half-finished sentence. That is the point, but it means the one server slot is busy reading while you speak - reading and generating do not overlap.\n\nIT IS THE SMALLER SAVING, THOUGH:\nIf the wait before the model speaks matters, thinking costs far more than prefill. With thinking on the model spends 100 to 130 tokens reasoning before the first spoken word, which is five to seven seconds. Turning thinking off brings that to about half a second. Do that first; this is worth a third of a second on top.\n\n'stream_chunk' - HOW MANY TOKENS IT ASKS FOR AT A TIME:\nWhile it is free-running the node takes a short run of tokens per request rather than one at a time, which is about 11% faster - asking per token spends around 5 ms of round trip on every one. The default of 8 recovers effectively all of that while still re-reading the sampling controls often enough that moving the temperature mid-generation is felt within about half a second. Set it to 1 to have every token re-read everything, at that 11%.\n\nIt applies only while free-running. Stepping takes one token at a time by definition, 'slowdown' is already spending far more than the round trip, and the last stretch before target_length goes back to one at a time so the ending nudge keeps working exactly as described above.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks the alternatives the model was weighing at that point and substitutes the one you pick. Stepping back here costs nothing: the server keeps everything before the point you stepped back to, so only the new tail is recomputed.\n\n'show_probs' has to be on for the alternatives to exist.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\ntop_k / top_p     older ways of narrowing the field.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nThe model's own recommended settings are the defaults here: temperature 1.0, top_p 0.95, top_k 20 for thinking, and temperature 0.7 with top_p 0.8 without.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average. Ordinary prose scores high and something strange scores low, so it finds the unusual parts of a text without generating anything.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. Because the model is across a process boundary, those last three are worked out from the forty candidates the server reports rather than the whole vocabulary - close to exact when the model is confident, a slight underestimate of entropy when it is not.\n\nSYNTAX:\nbonsai_2\nbonsai_2 27B_1bit      the smaller 5.95 GB pack\nbonsai_2 2.5_27B       Bonsai 2.5: better at code and tools\nbonsai_2 <path.gguf>   a particular file\n\nEXAMPLE:\nbonsai_2\n\nINPUTS and PARAMETERS:\n\non / off:\nStart the server and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens / stop_bias:\nA length to aim at, a length not to exceed, and how hard the aim pushes.\n\nslowdown:\nPace the output for reading.\n\nread prompt as it arrives:\nRead words into the model as they arrive rather than on submit. On by default.\n\nstream_chunk:\nTokens taken per request while free-running. 8 by default, 1 for per-token.\n\nseparate_actions:\nSend unspoken asides - a single asterisk at the start of a phrase - to 'actions_out' rather than 'output'. Off by default.\n\nkeep thinking in context:\nKeep earlier turns' reasoning in the context instead of dropping it.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU. The model will take 262144 of context; 8192 is a working default.\n\nthinking / reasoning_effort:\nWhether it reasons first, and how hard.\n\nserver_log:\nShow what the server process is saying, once it is past loading.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ngemma_4 for a smaller model loaded in this process rather than beside it. text_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else."
+            "text": "A 27 billion parameter model on this machine, in 7.2 GB of weights.\n\nWHAT IT IS:\nBonsai 2 is PrismML's compression of Qwen3.8 27B down to ternary weights - a little over two bits each. A model this size normally needs 54 GB and a big graphics card; this one fits in memory alongside everything else you are running and generates at about 20 tokens a second on an M1 Max.\n\nIT RUNS IN A SEPARATE PROCESS, AND NEEDS A PARTICULAR BINARY:\nUnlike gemma_4, which loads the model inside dpg_system, this node starts llama-server as a child process and talks to it over the local network. That is not a design preference - Bonsai 2's weight format and its activation transform are not in stock llama.cpp, so the version dpg_system links against cannot read these files at all.\n\nYou need a binary from PrismML's fork, unpacked into\n\n    ~/.cache/bonsai/llama.cpp-prism-<build>/\n\nor pointed at by the BONSAI_LLAMA_SERVER environment variable. Releases are at github.com/PrismML-Eng/llama.cpp. The node says so plainly if it cannot find one.\n\nA stock llama.cpp build is worse than useless here: it reads an older ternary format without complaining and produces fluent nonsense.\n\nThe model itself is downloaded on first use and cached - 7.2 GB, so the first run takes a while. After that the server starts in a second or two. Nothing happens until you switch the node on.\n\nSeveral nodes using the same model SHARE one server process. Deleting a node does not stop it; quitting dpg_system does.\n\nTHINKING IS OFF UNTIL YOU SWITCH IT ON, AND WORTH UNDERSTANDING:\nWith 'thinking' on, Bonsai 2 reasons before answering. The reasoning comes out of 'thinking' rather than 'output' - keep them apart, since the thinking is often more interesting than the answer and almost never what an audience should read.\n\nThe 'thinking' checkbox does not ask the model nicely. With it off, the node hands the model a thought block that is already closed, so there is nothing for it to reason into and it answers directly. That is faster and blunter.\n\n'reasoning_effort' sets how hard it thinks when thinking is on: xhigh is the model's own default, medium is shorter and quicker. low is offered because the template accepts it, but this model largely ignores it.\n\nIT IS NOT A CHATBOT NODE, IT IS A GENERATION YOU CAN REACH INTO:\nEverything gemma_4 does for steering a generation while it happens is here and works the same way.\n\nTHREE WAYS TO STOP, AND THEY ARE DIFFERENT:\n\npolite_stop     finish the current sentence and stop. The text ends properly.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\nUse polite_stop for anything an audience is reading.\n\n'target_length' NUDGES, IT DOES NOT CUT:\nIt makes the end of the turn progressively more likely as the text approaches the length you asked for, and only at a sentence end, so the model finds its own way to finish at about the right size. 'stop_bias' is how hard that push is. 'max_tokens' is the hard ceiling, and that one does cut.\n\nIt counts the ANSWER, not the reasoning, and it never pushes while the model is still thinking. That matters here: at xhigh effort the thought alone runs past any modest target, and a nudge applied inside it ends the turn before the answer starts - the model reasons and then says nothing.\n\n'separate_actions' - UNSPOKEN ASIDES, AND WHY IT IS OFF BY DEFAULT:\nAsked to, this model marks anything unspoken with a single asterisk at the start of the phrase - *Looks around the room.* - and 'separate_actions' sends those to 'actions_out' instead of 'output', so a speech synthesiser on 'output' never says them.\n\nThree things about how it reads the text, each of which was a bug first:\n\nThe closing asterisk usually arrives FUSED to punctuation, as '.*' or '*.' rather than on its own, so any token carrying a single asterisk closes an aside.\n\nAn aside also ends at the END OF ITS LINE. Without that, an aside the model never closed swallowed the speech that followed it and handed it back one phrase later - the asides stayed silent until the next spoken phrase, then everything came out at once, a whole phrase out of step.\n\nDOUBLED asterisks never mark an aside. This model uses **bold** for emphasis on words it IS speaking, and diverting those took words out of the speech. What it cannot tell apart is single-asterisk *italic*, which looks exactly like a one-word aside and so goes unspoken.\n\nIt is off by default because with it on a markdown bulleted list reads as asides, one line at a time - fine when you are working with a performer, wrong when you just want the text.\n\nSTALE REASONING IS DROPPED BETWEEN TURNS:\nEach new turn removes the previous turns' thinking from the context, which is what the model's own template does by default. Left in, several turns of visible deliberation give the model its own earlier reasoning to imitate and it begins restating the previous answer rather than writing a new one - and the context fills up several times faster: five turns came to 248 tokens with it dropped against 876 with it kept. 'keep thinking in context' turns that off if you want the whole trace kept.\n\nTaking something out of the middle of the context costs the server a re-read of everything after the gap, because this model's attention cannot shift a cache. That happens in the pause AFTER an answer rather than before the next one, so it does not show up as a wait before the model starts speaking. With thinking off there is nothing to drop and nothing to pay.\n\n'read prompt as it arrives' - FOR SPEECH DRIVING THE PROMPT:\nWith this on, words arriving at 'streaming_prompt' are read into the model as they come rather than all at once when you submit, so the model has already processed the sentence by the time you finish it. A spoken prompt of about forty tokens starts answering in 0.31s instead of 0.65s - a third of a second saved, and it grows with the length of what was said.\n\nNothing happens until the node is switched on; typing a character is not what pulls seven gigabytes of weights into memory. The reading happens off the main thread, so the editor keeps drawing.\n\nThe real reason to use it is 'score_incoming_text': with both on, every word is scored AS IT ARRIVES, so 'input_token_score' reports how expected each word was while the person is still speaking, and 'input_cumulative_score' tracks the running average. That signal does not exist if you hand over the whole sentence at once.\n\nThree things it handles that are easy to get wrong. The whole utterance is re-tokenised on each read rather than the new words alone, because a byte-pair merge can reach across a word boundary - the result is byte-identical to the sentence arriving whole. A recogniser that revises what it already said is fine: the tokens back to the first difference are dropped and re-read. And an utterance abandoned before submitting is taken back out of the context entirely, system block included.\n\nBear in mind that a spoken prompt commits the turn early, so the model is holding your half-finished sentence. That is the point, but it means the one server slot is busy reading while you speak - reading and generating do not overlap.\n\nIT IS THE SMALLER SAVING, THOUGH:\nIf the wait before the model speaks matters, thinking costs far more than prefill. With thinking on the model spends 100 to 130 tokens reasoning before the first spoken word, which is five to seven seconds. Turning thinking off brings that to about half a second. Do that first; this is worth a third of a second on top.\n\n'stream_chunk' - HOW MANY TOKENS IT ASKS FOR AT A TIME:\nWhile it is free-running the node takes a short run of tokens per request rather than one at a time, which is about 11% faster - asking per token spends around 5 ms of round trip on every one. The default of 8 recovers effectively all of that while still re-reading the sampling controls often enough that moving the temperature mid-generation is felt within about half a second. Set it to 1 to have every token re-read everything, at that 11%.\n\nIt applies only while free-running. Stepping takes one token at a time by definition, 'slowdown' is already spending far more than the round trip, and the last stretch before target_length goes back to one at a time so the ending nudge keeps working exactly as described above.\n\n'step' AND 'choice' - WRITING WITH IT RATHER THAN RECEIVING FROM IT:\n'step' generates ONE token, forward or back. 'choice' then walks the alternatives the model was weighing at that point and substitutes the one you pick. Stepping back here costs nothing: the server keeps everything before the point you stepped back to, so only the new tail is recomputed.\n\n'show_probs' has to be on for the alternatives to exist.\n\nTHE SAMPLING CONTROLS, IN THE ORDER WORTH TOUCHING:\n\ntemperature       flatness of the choice. Low is predictable and repetitive,\n                  high is surprising and eventually incoherent.\nmin_p             discards anything much less likely than the best candidate.\ntop_k / top_p     older ways of narrowing the field.\nrepeat_penalty    pushes against saying the same thing again.\nseed              the same seed and the same settings give the same text.\n\nThe model's own recommended settings are the defaults here: temperature 1.0, top_p 0.95, top_k 20 for thinking, and temperature 0.7 with top_p 0.8 without.\n\nSCORING TEXT YOU PUT IN, RATHER THAN TEXT IT MAKES:\nWith 'score_incoming_text' on, text you send is run through the model and each token reported with how likely the model thought it was - 'input_token_score' per token, 'input_cumulative_score' as a running average. Ordinary prose scores high and something strange scores low, so it finds the unusual parts of a text without generating anything.\n\n'display_mode' picks what the layout display shows per token: temperature, entropy, probability, or unnormalised probability. Because the model is across a process boundary, those last three are worked out from the forty candidates the server reports rather than the whole vocabulary - close to exact when the model is confident, a slight underestimate of entropy when it is not.\n\nSYNTAX:\nbonsai_2\nbonsai_2 27B_1bit      the smaller 5.95 GB pack\nbonsai_2 2.5_27B       Bonsai 2.5: better at code and tools\nbonsai_2 <path.gguf>   a particular file\n\nEXAMPLE:\nbonsai_2\n\nINPUTS and PARAMETERS:\n\non / off:\nStart the server and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling.\n\ntarget_length / max_tokens / stop_bias:\nA length to aim at, a length not to exceed, and how hard the aim pushes.\n\nslowdown:\nPace the output for reading.\n\nread prompt as it arrives:\nRead words into the model as they arrive rather than on submit. On by default.\n\nstream_chunk:\nTokens taken per request while free-running. 8 by default, 1 for per-token.\n\nseparate_actions:\nSend unspoken asides - a single asterisk at the start of a phrase - to 'actions_out' rather than 'output'. Off by default.\n\nkeep thinking in context:\nKeep earlier turns' reasoning in the context instead of dropping it.\n\nscore_incoming_text / reset_input_score:\nMeasure how predictable incoming text is.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU. The model will take 262144 of context; 8192 is a working default.\n\nthinking:\nWhether it reasons before answering.\n\nthinking in layout:\nWhether that reasoning is also shown in llm_layout, in its 'thinking colour'.\n\nreasoning_effort (option):\nHow hard it reasons when thinking is on.\n\nserver_log:\nShow what the server process is saying, once it is past loading.\n\nOUTPUTS: \n\noutput:\nThe text, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information, and anything marked as an action.\n\nRELATED:\ngemma_4 for a smaller model loaded in this process rather than beside it. text_display to read the output in the patch.\ncontext_tracker and prompt_composer to turn what it says into something else."
         },
         "3": {
             "name": "toggle",
-            "id": 348,
+            "id": 1403,
+            "sid": 4,
             "position_x": 30,
             "position_y": 62,
             "width": 45,
-            "height": 42,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
-            "properties": {}
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "prefix",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "prefix_as_label",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
         },
         "4": {
             "name": "text_block",
-            "id": 385,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 62,
+            "id": 1433,
+            "sid": 5,
+            "position_x": 100,
+            "position_y": 65,
             "width": 268,
             "height": 52,
             "visibility": "show_all",
@@ -119,7 +153,7 @@
                 "0": {
                     "name": "block",
                     "value": "switch on and WAIT - the server starts\nhere, and the 7.2 GB of weights are\ndownloaded the first time",
-                    "value_type": "str"
+                    "value_type": "string"
                 },
                 "1": {
                     "name": "lock",
@@ -139,18 +173,19 @@
                 "4": {
                     "name": "text_size",
                     "value": "24",
-                    "value_type": "str"
+                    "value_type": "string"
                 }
             },
             "text": "switch on and WAIT - the server starts\nhere, and the 7.2 GB of weights are\ndownloaded the first time"
         },
         "5": {
             "name": "string",
-            "id": 422,
-            "position_x": 30,
-            "position_y": 140,
-            "width": 550,
-            "height": 42,
+            "id": 1450,
+            "sid": 6,
+            "position_x": 450,
+            "position_y": 164,
+            "width": 239,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
@@ -158,57 +193,90 @@
                 "0": {
                     "name": "text in",
                     "value": "You are a terse, concrete writer.",
-                    "value_type": "str"
+                    "value_type": "string"
                 },
                 "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
                 },
                 "2": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
                     "name": "width",
-                    "value": 520,
+                    "value": 209,
                     "value_type": "int"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
                 }
             }
         },
         "6": {
             "name": "string",
-            "id": 459,
-            "position_x": 30,
-            "position_y": 195,
-            "width": 550,
-            "height": 42,
+            "id": 1479,
+            "sid": 7,
+            "position_x": 26,
+            "position_y": 164,
+            "width": 312,
+            "height": 41,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
                     "name": "text in",
-                    "value": "Describe a room nobody has entered for a year.",
-                    "value_type": "str"
+                    "value": "When was the last pleasure felt in this room?",
+                    "value_type": "string"
                 },
                 "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
                 },
                 "2": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
                     "name": "width",
-                    "value": 520,
+                    "value": 282,
                     "value_type": "int"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
                 }
             }
         },
         "7": {
             "name": "bonsai_2",
-            "id": 496,
-            "position_x": 30,
-            "position_y": 260,
-            "width": 230,
-            "height": 546,
+            "id": 1503,
+            "sid": 8,
+            "position_x": 29,
+            "position_y": 222,
+            "width": 229,
+            "height": 574,
             "visibility": "show_all",
             "draggable": true,
+            "highlight": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
@@ -216,345 +284,175 @@
                     "value": 8192,
                     "value_type": "int"
                 }
-            },
-            "highlight": true
+            }
         },
         "8": {
-            "name": "text_block",
-            "id": 533,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 895,
-            "width": 298,
-            "height": 52,
+            "name": "llm_layout",
+            "id": 1622,
+            "sid": 19,
+            "position_x": 38,
+            "position_y": 908,
+            "width": 159,
+            "height": 97,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
-                    "name": "block",
-                    "value": "target_length nudges it towards a size by\nmaking the ending more likely at a sentence\nend - it does not cut. max_tokens does cut",
-                    "value_type": "str"
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
                 },
                 "1": {
-                    "name": "lock",
+                    "name": "active_line",
+                    "value": 17,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "colour_mode",
+                    "value": "temperature",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "include prompt",
                     "value": true,
                     "value_type": "bool"
                 },
-                "2": {
-                    "name": "width",
-                    "value": 290,
-                    "value_type": "int"
-                },
-                "3": {
-                    "name": "height",
-                    "value": 36,
-                    "value_type": "int"
-                },
                 "4": {
-                    "name": "text_size",
-                    "value": "24",
-                    "value_type": "str"
+                    "name": "prompt colour",
+                    "value": [
+                        0.5490196347236633,
+                        0.7490196228027344,
+                        1.0,
+                        1.0
+                    ],
+                    "value_type": "list"
+                },
+                "5": {
+                    "name": "thinking colour",
+                    "value": [
+                        0.6000000238418579,
+                        0.6000000238418579,
+                        0.6000000238418579,
+                        1.0
+                    ],
+                    "value_type": "list"
                 }
-            },
-            "text": "target_length nudges it towards a size by\nmaking the ending more likely at a sentence\nend - it does not cut. max_tokens does cut"
+            }
         },
         "9": {
-            "name": "text_display",
-            "id": 570,
-            "position_x": 460,
-            "position_y": 260,
-            "width": 354,
-            "height": 250,
+            "name": "mgl_context",
+            "id": 1647,
+            "sid": 20,
+            "position_x": 36,
+            "position_y": 810,
+            "width": 92,
+            "height": 83,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
-                    "name": "width",
-                    "value": 340,
-                    "value_type": "int"
-                },
-                "1": {
-                    "name": "height",
-                    "value": 220,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "wrap",
+                    "name": "auto_render",
                     "value": true,
                     "value_type": "bool"
                 },
+                "1": {
+                    "name": "reset view",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 1920,
+                    "value_type": "int"
+                },
                 "3": {
-                    "name": "max_lines",
-                    "value": 200,
+                    "name": "height",
+                    "value": 1080,
                     "value_type": "int"
                 },
                 "4": {
-                    "name": "autoscroll",
-                    "value": true,
-                    "value_type": "bool"
+                    "name": "display_width",
+                    "value": 640,
+                    "value_type": "int"
                 },
                 "5": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
-        "10": {
-            "init": "comment the answer, arriving token by token",
-            "name": "comment",
-            "id": 607,
-            "position_x": 840,
-            "position_y": 535,
-            "width": 224,
-            "height": 30,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "text",
-                    "value": "the answer, arriving token by token",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            },
-            "comment": "the answer, arriving token by token"
-        },
-        "11": {
-            "name": "text_display",
-            "id": 644,
-            "position_x": 460,
-            "position_y": 580,
-            "width": 354,
-            "height": 210,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "width",
-                    "value": 340,
-                    "value_type": "int"
-                },
-                "1": {
-                    "name": "height",
-                    "value": 180,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "wrap",
-                    "value": true,
-                    "value_type": "bool"
-                },
-                "3": {
-                    "name": "max_lines",
-                    "value": 200,
-                    "value_type": "int"
-                },
-                "4": {
-                    "name": "autoscroll",
-                    "value": true,
-                    "value_type": "bool"
-                },
-                "5": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
-        "12": {
-            "name": "text_block",
-            "id": 681,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 815,
-            "width": 298,
-            "height": 52,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "block",
-                    "value": "thinking is a SEPARATE channel, and this\nmodel thinks by default - turn the thinking\noption off to get the answer straight",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "lock",
-                    "value": true,
-                    "value_type": "bool"
-                },
-                "2": {
-                    "name": "width",
-                    "value": 290,
-                    "value_type": "int"
-                },
-                "3": {
-                    "name": "height",
-                    "value": 36,
-                    "value_type": "int"
-                },
-                "4": {
-                    "name": "text_size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            },
-            "text": "thinking is a SEPARATE channel, and this\nmodel thinks by default - turn the thinking\noption off to get the answer straight"
-        },
-        "13": {
-            "name": "toggle",
-            "id": 718,
-            "position_x": 460,
-            "position_y": 920,
-            "width": 45,
-            "height": 42,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {}
-        },
-        "14": {
-            "init": "comment lit while it is generating",
-            "name": "comment",
-            "id": 755,
-            "position_x": 840,
-            "position_y": 957,
-            "width": 168,
-            "height": 30,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "text",
-                    "value": "lit while it is generating",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            },
-            "comment": "lit while it is generating"
-        },
-        "15": {
-            "name": "plot",
-            "id": 792,
-            "position_x": 460,
-            "position_y": 980,
-            "width": 208,
-            "height": 178,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "color",
-                    "value": "none",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "width",
-                    "value": 200,
-                    "value_type": "int"
-                },
-                "2": {
-                    "name": "height",
-                    "value": 128,
-                    "value_type": "int"
-                },
-                "3": {
-                    "name": "style",
-                    "value": "line",
-                    "value_type": "str"
-                },
-                "4": {
-                    "name": "update style",
-                    "value": "input is stream of samples",
-                    "value_type": "str"
-                },
-                "5": {
-                    "name": "sample count",
-                    "value": 200,
+                    "name": "display_height",
+                    "value": 360,
                     "value_type": "int"
                 },
                 "6": {
-                    "name": "min x",
-                    "value": 0.0,
-                    "value_type": "float"
-                },
-                "7": {
-                    "name": "max x",
-                    "value": 200.0,
-                    "value_type": "float"
-                },
-                "8": {
-                    "name": "min y",
-                    "value": -8.0,
-                    "value_type": "float"
-                },
-                "9": {
-                    "name": "max y",
-                    "value": 0.0,
-                    "value_type": "float"
-                }
-            }
-        },
-        "16": {
-            "name": "text_block",
-            "id": 829,
-            "annotation": true,
-            "position_x": 840,
-            "position_y": 1170,
-            "width": 280,
-            "height": 52,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "block",
-                    "value": "with score_incoming_text on, this is how\nPREDICTABLE your text was to it - low\nmeans unusual, and no generating needed",
-                    "value_type": "str"
-                },
-                "1": {
-                    "name": "lock",
-                    "value": true,
+                    "name": "match_texture_to_window",
+                    "value": false,
                     "value_type": "bool"
                 },
-                "2": {
-                    "name": "width",
-                    "value": 272,
-                    "value_type": "int"
+                "7": {
+                    "name": "display_mode",
+                    "value": "window",
+                    "value_type": "string"
                 },
-                "3": {
-                    "name": "height",
-                    "value": 36,
-                    "value_type": "int"
+                "8": {
+                    "name": "node_mouse_events",
+                    "value": false,
+                    "value_type": "bool"
                 },
-                "4": {
-                    "name": "text_size",
-                    "value": "24",
-                    "value_type": "str"
+                "9": {
+                    "name": "samples",
+                    "value": "4",
+                    "value_type": "string"
+                },
+                "10": {
+                    "name": "clear_color",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "value_type": "list"
+                },
+                "11": {
+                    "name": "win_pos",
+                    "value": [
+                        1329.0,
+                        707.0
+                    ],
+                    "value_type": "list"
                 }
             },
-            "text": "with score_incoming_text on, this is how\nPREDICTABLE your text was to it - low\nmeans unusual, and no generating needed"
+            "orbit_view": {
+                "target": [
+                    -0.1539600717839002,
+                    0.10398525928353097,
+                    -0.037847539181658583
+                ],
+                "distance": 3.0,
+                "yaw": 0.0,
+                "elevation": 20.0,
+                "fov": 60.0,
+                "near": 0.1,
+                "far": 100.0
+            }
         },
-        "17": {
+        "10": {
+            "name": "mgl_image",
+            "id": 1698,
+            "sid": 21,
+            "position_x": 158,
+            "position_y": 836,
+            "width": 87,
+            "height": 55,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "12": {
             "name": "close",
-            "id": 866,
+            "id": 1725,
+            "sid": 24,
             "position_x": 24,
-            "position_y": 1188,
+            "position_y": 1025,
             "width": 88,
             "height": 44,
             "visibility": "show_all",
@@ -567,78 +465,391 @@
                     "value_type": "NoneType"
                 }
             }
+        },
+        "13": {
+            "name": "toggle",
+            "id": 1878,
+            "sid": 31,
+            "position_x": 284,
+            "position_y": 805,
+            "width": 45,
+            "height": 41,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "prefix",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "prefix_as_label",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "14": {
+            "name": "text_editor",
+            "id": 1961,
+            "sid": 37,
+            "position_x": 288,
+            "position_y": 242,
+            "width": 556,
+            "height": 228,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "send",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "name",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "editor width",
+                    "value": 543,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "editor height",
+                    "value": 115,
+                    "value_type": "int"
+                }
+            }
+        },
+        "15": {
+            "name": "text_editor",
+            "id": 2005,
+            "sid": 38,
+            "position_x": 282,
+            "position_y": 522,
+            "width": 562,
+            "height": 232,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "send",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "name",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "editor width",
+                    "value": 549,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "editor height",
+                    "value": 119,
+                    "value_type": "int"
+                }
+            }
+        },
+        "16": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2048,
+            "sid": 40,
+            "position_x": 286,
+            "position_y": 204,
+            "width": 82,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "THINKING",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "THINKING"
+        },
+        "17": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2059,
+            "sid": 41,
+            "position_x": 284,
+            "position_y": 485,
+            "width": 64,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "OUTPUT",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "OUTPUT"
+        },
+        "18": {
+            "init": "comment active",
+            "name": "comment",
+            "id": 2078,
+            "sid": 43,
+            "position_x": 283,
+            "position_y": 771,
+            "width": 45,
+            "height": 29,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "active",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                }
+            },
+            "comment": "active"
+        },
+        "19": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2089,
+            "sid": 44,
+            "position_x": 446,
+            "position_y": 125,
+            "width": 303,
+            "height": 67,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "SYSTEM PROMPT (DEFINE CHARACTER)",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "SYSTEM PROMPT (DEFINE CHARACTER)"
+        },
+        "20": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2100,
+            "sid": 45,
+            "position_x": 27,
+            "position_y": 124,
+            "width": 64,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "PROMPT",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "PROMPT"
         }
     },
     "links": {
         "0": {
-            "source_node": 348,
-            "source_node_name": "",
+            "source_node": 1403,
+            "source_node_name": "toggle",
             "source_output_index": 0,
             "source_output_name": "",
-            "dest_node": 496,
-            "dest_node_name": "",
+            "dest_node": 1503,
+            "dest_node_name": "bonsai_2",
             "dest_input_index": 0,
             "dest_input_name": "on / off"
         },
         "1": {
-            "source_node": 422,
-            "source_node_name": "",
+            "source_node": 1450,
+            "source_node_name": "string",
             "source_output_index": 0,
             "source_output_name": "string out",
-            "dest_node": 496,
-            "dest_node_name": "",
-            "dest_input_index": 0,
+            "dest_node": 1503,
+            "dest_node_name": "bonsai_2",
+            "dest_input_index": 4,
             "dest_input_name": "system_prompt"
         },
         "2": {
-            "source_node": 459,
-            "source_node_name": "",
+            "source_node": 1479,
+            "source_node_name": "string",
             "source_output_index": 0,
             "source_output_name": "string out",
-            "dest_node": 496,
-            "dest_node_name": "",
-            "dest_input_index": 0,
+            "dest_node": 1503,
+            "dest_node_name": "bonsai_2",
+            "dest_input_index": 5,
             "dest_input_name": "prompt"
         },
         "3": {
-            "source_node": 496,
-            "source_node_name": "",
+            "source_node": 1503,
+            "source_node_name": "bonsai_2",
             "source_output_index": 0,
             "source_output_name": "output",
-            "dest_node": 570,
-            "dest_node_name": "",
-            "dest_input_index": 0,
-            "dest_input_name": "###text in"
+            "dest_node": 2005,
+            "dest_node_name": "text_editor",
+            "dest_input_index": 2,
+            "dest_input_name": "append text in"
         },
         "4": {
-            "source_node": 496,
-            "source_node_name": "",
-            "source_output_index": 0,
+            "source_node": 1503,
+            "source_node_name": "bonsai_2",
+            "source_output_index": 1,
             "source_output_name": "thinking",
-            "dest_node": 644,
-            "dest_node_name": "",
-            "dest_input_index": 0,
-            "dest_input_name": "###text in"
+            "dest_node": 1961,
+            "dest_node_name": "text_editor",
+            "dest_input_index": 2,
+            "dest_input_name": "append text in"
         },
         "5": {
-            "source_node": 496,
-            "source_node_name": "",
-            "source_output_index": 0,
+            "source_node": 1503,
+            "source_node_name": "bonsai_2",
+            "source_output_index": 4,
+            "source_output_name": "layout_out",
+            "dest_node": 1622,
+            "dest_node_name": "llm_layout",
+            "dest_input_index": 0,
+            "dest_input_name": "input"
+        },
+        "6": {
+            "source_node": 1503,
+            "source_node_name": "bonsai_2",
+            "source_output_index": 6,
             "source_output_name": "active",
-            "dest_node": 718,
-            "dest_node_name": "",
+            "dest_node": 1878,
+            "dest_node_name": "toggle",
             "dest_input_index": 0,
             "dest_input_name": ""
         },
-        "6": {
-            "source_node": 496,
-            "source_node_name": "",
+        "7": {
+            "source_node": 1622,
+            "source_node_name": "llm_layout",
             "source_output_index": 0,
-            "source_output_name": "input_token_score",
-            "dest_node": 792,
-            "dest_node_name": "",
+            "source_output_name": "layout",
+            "dest_node": 1698,
+            "dest_node_name": "mgl_image",
+            "dest_input_index": 1,
+            "dest_input_name": "texture"
+        },
+        "8": {
+            "source_node": 1647,
+            "source_node_name": "mgl_context",
+            "source_output_index": 0,
+            "source_output_name": "mgl_chain",
+            "dest_node": 1698,
+            "dest_node_name": "mgl_image",
             "dest_input_index": 0,
-            "dest_input_name": "y"
+            "dest_input_name": "mgl chain in"
+        },
+        "9": {
+            "source_node": 1647,
+            "source_node_name": "mgl_context",
+            "source_output_index": 1,
+            "source_output_name": "ui",
+            "dest_node": 1503,
+            "dest_node_name": "bonsai_2",
+            "dest_input_index": 8,
+            "dest_input_name": "ui from window"
         }
-    }
+    },
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/bonsai_2_help.json"
 }

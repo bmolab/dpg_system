@@ -305,6 +305,12 @@ their highlight shows too.
 
 ## Hand-made pages taken out of their generators
 
+`gemma_4_help.json` was redesigned by hand (2026-12-02). `qwen_moe`, `bonsai_2`
+and `inkling_2` are copies of its layout made by `derive_llm_help.py`. The four
+`make_*_help.py` files for them now hold only the prose and build nothing; after
+editing prose, run `derive_llm_help.py`. Only ever use `relayout.py --minimal
+--dry-run` on these.
+
 `np.sequence_help.json` is laid out by hand: its picture-making chain lives in
 a `make_roving_circle` subpatcher so the page shows np.sequence itself.
 build_help.py does not write subpatchers, so `make_numpy_b_help.py` no longer

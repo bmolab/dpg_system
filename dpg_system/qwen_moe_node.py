@@ -146,6 +146,9 @@ class MLXModel:
 
 
 class QwenMoeChatNode(Node):
+    # shown in the layout in place of the tag that ends a thought
+    thought_gap = ' '      # the model writes its own blank line after </think>
+
     qwen_nodes = []
 
     @staticmethod
@@ -185,6 +188,7 @@ class QwenMoeChatNode(Node):
 
         self.response_start = 0
         self.answer_start = 0
+        self.response_opens_thinking = False
 
         # a user turn opened before all the words have arrived
         self.spoken_turn_open = False
@@ -230,10 +234,10 @@ class QwenMoeChatNode(Node):
 
         self.show_probs = self.add_input('show_probs', widget_type='checkbox', default_value=False, callback=self.show_probs_changed)
         self.save_button = self.add_input('save', widget_type='button', callback=self.save_text)
+        self.thinking = self.add_input('thinking', widget_type='checkbox', default_value=False,
+                                       callback=self.thinking_changed)
+        self.thinking_in_layout = self.add_input('thinking in layout', widget_type='checkbox', default_value=True)
 
-        self.thinking = self.add_option('thinking', widget_type='checkbox', default_value=False,
-                                        callback=self.thinking_changed)
-        self.thinking_in_layout = self.add_option('thinking in layout', widget_type='checkbox', default_value=True)
         self.stop_bias = self.add_option('stop_bias', widget_type='drag_float', default_value=1.0)
         self.keep_thinking = self.add_option('keep thinking in context', widget_type='checkbox',
                                              default_value=False)
@@ -269,6 +273,8 @@ class QwenMoeChatNode(Node):
 
         self.choices = []
         self.poss_dict = []
+        # where in the context the candidate list belongs
+        self.poss_position = -1
         self.chosen_index = 0
         self.entropy = 0.1
         self.probability = 0.0
@@ -599,35 +605,44 @@ class QwenMoeChatNode(Node):
                             self.back_step(1)
 
     def choose_possibility(self, poss_index):
-        self.chosen_index = poss_index
-        if self.chosen_index < 0:
-            self.chosen_index = 0
         max_choice = len(self.poss_dict)
         if max_choice == 0:
             return
-        if self.chosen_index >= max_choice:
-            self.chosen_index = max_choice - 1
+        if self.active and self.poss_position != len(self.context_tokens):
+            return      # the list belongs to an earlier token
+        self.chosen_index = min(max(poss_index, 0), max_choice - 1)
         self.layout_out.send(['choose', self.chosen_index])
-        self.output.send('<backspace>')
-        self.output.send(self.poss_dict[self.chosen_index][0])
-        self.swap_last_token(self.poss_dict[self.chosen_index][2])
+        self.commit_choice(self.poss_dict[self.chosen_index])
 
     def choose_from_possibilities(self):
         chooser = self.choice_input()
-        if chooser == 0 or len(self.poss_dict) == 0:
-            return
         if chooser > 0:
-            self.chosen_index += 1
-            if self.chosen_index >= len(self.poss_dict):
-                self.chosen_index = len(self.poss_dict) - 1
+            self.choose_possibility(self.chosen_index + 1)
         elif chooser < 0:
-            self.chosen_index -= 1
-            if self.chosen_index < 0:
-                self.chosen_index = 0
-        self.layout_out.send(['choose', self.chosen_index])
-        self.output.send('<backspace>')
-        self.output.send(self.poss_dict[self.chosen_index][0])
-        self.swap_last_token(self.poss_dict[self.chosen_index][2])
+            self.choose_possibility(self.chosen_index - 1)
+
+    def commit_choice(self, entry):
+        word, token = entry[0], entry[2]
+        is_tag = len(entry) > 3     # the end of the thought: never text
+        start = self.response_start
+        if not self.active or len(self.context_tokens) <= start:
+            self.output.send('<backspace>')
+            if not is_tag:
+                self.output.send(word)
+            self.swap_last_token(token)
+            return
+        # thoughts and tags never went to the text output
+        was_text = self.replay_response(self.context_tokens[start:])[2][-1][1]
+        self.swap_last_token(token)
+        thinking, offset, shown = self.replay_response(self.context_tokens[start:])
+        self.in_thinking = thinking
+        self.answer_start = start + offset
+        if is_tag:
+            self.possible_stop = False
+        if was_text:
+            self.output.send('<backspace>')
+        if shown[-1][1]:
+            self.output.send(word)
 
     def swap_last_token(self, token):
         self.discard_ahead()
@@ -690,9 +705,11 @@ class QwenMoeChatNode(Node):
             self.ensure_model()
             with self.prefill_lock:
                 self.prepare_prompt()
+                self.layout_out.send(['prompt_end'])
                 self.next_logits()
                 self.take_turn_snapshot()
             self.response_start = len(self.context_tokens)
+            self.response_opens_thinking = self.in_thinking
             self.answer_start = self.response_start
             while True:
                 if self.active == False or self.do_reset:
@@ -789,7 +806,9 @@ class QwenMoeChatNode(Node):
             self.answer_start = len(self.context_tokens)
             self.possible_stop = False
             if self.thinking_in_layout():
-                self.send_to_layout(token_id, token_string)
+                # one element in place of the tag, so that stepping back still
+                # counts one layout element per token
+                self.send_to_layout(token_id, self.thought_gap)
             return
         if self.in_thinking:
             self.thinking_out.send(token_string)
@@ -844,6 +863,7 @@ class QwenMoeChatNode(Node):
     def send_to_layout(self, token_id, token_string):
         if self.show_probs():
             self.chosen_index = self.build_poss_dict(token_id)
+            self.poss_position = len(self.context_tokens)
             self.layout_out.send(['choice_list', self.poss_dict, self.chosen_index])
         mode = self.display_mode()
         toner = 255
@@ -855,7 +875,10 @@ class QwenMoeChatNode(Node):
             toner = self.probability
         elif mode == 'unnormed_probability':
             toner = self.unnormed_probability
-        self.layout_out.send(['add', int(token_id), token_string, toner])
+        message = ['add', int(token_id), token_string, toner]
+        if self.in_thinking:
+            message.append('thinking')      # llm_layout gives thoughts their own colour
+        self.layout_out.send(message)
 
     # ---------------------------------------------------------- measurements
 
@@ -864,6 +887,21 @@ class QwenMoeChatNode(Node):
         and 'sigmoid offset' behave as they do there, rather than on the shifted
         log-probability bonsai_2 has to make do with."""
         return float(1 / (1 + np.exp(self.sigmoid_scaler() * (logit + self.sigmoid_offset()))))
+
+    def without_hidden_tags(self, entries, chosen_token):
+        """Tags are not words. Ending the thought is a real choice while inside
+        one, so it is offered by name, with the gap to show in the layout (4th
+        item) if picked; the rest are dropped from the list."""
+        close, _, hidden = self.thought_tokens()
+        kept = []
+        for entry in entries:
+            if entry[2] == close and (self.in_thinking or close == chosen_token):
+                kept.append(['<end thinking>', entry[1], close, self.thought_gap])
+            elif entry[2] == close and entry[0] != '<end>':
+                continue
+            elif entry[2] not in hidden:
+                kept.append(entry)
+        return kept
 
     def build_poss_dict(self, chosen_token):
         chosen_index = -1
@@ -888,6 +926,7 @@ class QwenMoeChatNode(Node):
                                          float(self.top_p()), float(self.min_p()))
         # values stay RAW LOGITS, as gemma_4 does it - llm_layout applies
         # temperature itself from the ['temperature', value] message
+        entries = self.without_hidden_tags(entries, chosen_token)
         self.poss_dict = sorted(entries, key=lambda x: x[1])
         for i, entry in enumerate(self.poss_dict):
             if entry[2] == chosen_token:
@@ -1097,22 +1136,66 @@ class QwenMoeChatNode(Node):
 
     # ------------------------------------------------------------ stepping
 
+    def thought_tokens(self):
+        """(closes a thought, reopens one, never shown) as token ids"""
+        return self.holder.think_close, None, (self.holder.think_open,)
+
+    def replay_response(self, tokens):
+        """Follow the thinking state through the response so far. Returns whether
+        it ends inside a thought, how many tokens come before the answer, and for
+        each token whether it is in the layout and in the text output."""
+        close, reopen, hidden = self.thought_tokens()
+        thinking = self.response_opens_thinking
+        answer_offset = 0
+        shown = []
+        for i, token in enumerate(tokens):
+            if token in hidden:
+                shown.append((False, False))
+                thinking = thinking or token == reopen
+            elif token == close and (thinking or reopen is None):
+                # the layout shows a gap for it
+                shown.append((bool(self.thinking_in_layout()), False))
+                thinking = False
+                answer_offset = i + 1
+            elif thinking:
+                shown.append((bool(self.thinking_in_layout()), False))
+            else:
+                shown.append((True, True))
+        return thinking, answer_offset, shown
+
     def back_step(self, count):
         self.discard_ahead()
         n_tokens = len(self.context_tokens)
-        if n_tokens >= count:
-            self.last_generated_token = self.context_tokens[n_tokens - count]
-            if count == 1:
-                preferred_choice = self.context_tokens[n_tokens - count]
-            else:
-                preferred_choice = self.context_tokens[n_tokens - count + 1]
-            del self.context_tokens[n_tokens - count:]
-            self.logits = None
-            self.layout_out.send(['step_back', count])
-            for i in range(count):
-                self.output.send('<backspace>')
-            return preferred_choice
-        return -1
+        if n_tokens < count:
+            return -1
+        start = self.response_start
+        if self.active and n_tokens > start:
+            # stay inside this response, and don't land on a hidden marker
+            count = min(count, n_tokens - start)
+            response = self.context_tokens[start:]
+            shown = self.replay_response(response)[2]
+            hidden = self.thought_tokens()[2]
+            while count < len(response) and response[-count] in hidden:
+                count += 1
+            layout_count = sum(1 for s in shown[-count:] if s[0])
+            output_count = sum(1 for s in shown[-count:] if s[1])
+        else:
+            layout_count = output_count = count
+        # the token to land on: generate() shows it again
+        preferred_choice = self.context_tokens[n_tokens - count]
+        self.last_generated_token = preferred_choice
+        del self.context_tokens[n_tokens - count:]
+        if self.active and len(self.context_tokens) >= start:
+            # stepping back over the end of a thought puts us inside it again
+            thinking, offset, _ = self.replay_response(self.context_tokens[start:])
+            self.in_thinking = thinking
+            self.answer_start = start + offset
+        self.logits = None
+        if layout_count > 0:
+            self.layout_out.send(['step_back', layout_count])
+        for i in range(output_count):
+            self.output.send('<backspace>')
+        return preferred_choice
 
     def answer_produced(self):
         """Tokens of ANSWER so far. Reasoning does not count towards

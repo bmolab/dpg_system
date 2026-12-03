@@ -140,7 +140,10 @@ same outlet). That outlet does not send text - it sends COMMANDS, and this
 node is what understands them:
 
 add <id> <token> <value>    another token, coloured by the value
-prompt <id> <token>         a token of the prompt, in white
+add <id> <token> <value> thinking
+                            a token of the model's thinking, in its own colour
+prompt <id> <token>         a token of the prompt, in its own colour
+prompt_end                  a blank line between the prompt and the answer
 streaming_prompt / accept_streamed_prompt / backspace_streaming_prompt
                             a prompt being typed in live
 choice_list / choose        the alternatives the model weighed, and which
@@ -202,6 +205,9 @@ temperature, entropy or probability - the scale for each token's value.
 
 include prompt:
 Show the prompt as well as the answer.
+
+prompt colour / thinking colour (options):
+The colours of the prompt and of the model's thinking.
 
 OUTPUTS:
 

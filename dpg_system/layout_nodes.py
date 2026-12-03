@@ -44,6 +44,8 @@ class TextLayoutNode(Node):
         self.color_mode_input.widget.combo_items = ['temperature', 'entropy', 'probability']
         self.include_prompt = self.add_input('include prompt', widget_type='checkbox', default_value=True)
         self.image_output = self.add_output('layout')
+        self.prompt_colour = self.add_option('prompt colour', widget_type='color_picker', default_value=[0.55, 0.75, 1.0, 1.0])
+        self.thinking_colour = self.add_option('thinking colour', widget_type='color_picker', default_value=[0.6, 0.6, 0.6, 1.0])
         self.previous_layout_length = 0
         self.cmap = _viridis_data
         self.cmap2 = make_heatmap()
@@ -81,7 +83,10 @@ class TextLayoutNode(Node):
                 elif command == 'add':
                     if len(data) > 1:
                         self.previous_layout_length = len(self.layout.layout)
-                        self.add_text([data[1:]])
+                        colour = None
+                        if len(data) > 4 and data[4] == 'thinking':
+                            colour = self.get_thinking_colour()
+                        self.add_text([data[1:4]], colour=colour)
                 elif command == 'step_back':
                     if len(data) > 1:
                         count = any_to_int(data[1])
@@ -89,10 +94,11 @@ class TextLayoutNode(Node):
                         self.streaming_prompt_active = False
                 elif command == 'prompt':
                     if len(data) > 1 and self.include_prompt():
-                        temp_temp = self.temp
-                        self.temp = 0.8
-                        self.add_text([data[1:]])
-                        self.temp = temp_temp
+                        self.add_text([data[1:]], colour=self.get_prompt_colour())
+                elif command == 'prompt_end':
+                    # the prompt is complete: set the response off by a blank line
+                    if self.include_prompt() and len(self.layout.layout) > 0:
+                        self.add_text([[0, '\n\n']], colour=self.get_prompt_colour())
                 elif command == 'streaming_prompt':
                     if not self.streaming_prompt_active:
                         self.streaming_prompt_active = True
@@ -105,7 +111,7 @@ class TextLayoutNode(Node):
                         self.layout.step_back(delete_element_count)
                     if len(data) > 1:
                         pairs = data[1]
-                        self.add_text(pairs)
+                        self.add_text(pairs, colour=self.get_prompt_colour())
                 elif command == 'accept_streamed_prompt':
                     if self.streaming_prompt_active:
                         self.streaming_prompt_active = False
@@ -178,7 +184,22 @@ class TextLayoutNode(Node):
         self.chosen_index = selected
         self.new_poss_dict = True
 
-    def add_text(self, new_data):
+    def get_prompt_colour(self):
+        return self.picker_to_bgr(self.prompt_colour(), [0.55, 0.75, 1.0])
+
+    def get_thinking_colour(self):
+        return self.picker_to_bgr(self.thinking_colour(), [0.6, 0.6, 0.6])
+
+    def picker_to_bgr(self, c, default):
+        # colour picker gives RGBA 0..1; layout elements store BGR
+        if c is None or len(c) < 3:
+            c = default
+        c = [float(v) for v in c[:3]]
+        if max(c) > 1.0:
+            c = [v / 255.0 for v in c]
+        return (c[2], c[1], c[0])
+
+    def add_text(self, new_data, colour=None):
         # if type(new_data) == list:
         #     if type(new_data[0]) == list:
         #         new_data = new_data[0]
@@ -193,7 +214,9 @@ class TextLayoutNode(Node):
 
             spread_color = [255, 255, 255]
 
-            if colour_index is not None:
+            if colour is not None:
+                spread_color = colour
+            elif colour_index is not None:
                 mode = self.color_mode_input()
                 if mode == 'temperature':
                     if colour_index > 1:

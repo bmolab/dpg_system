@@ -1,0 +1,855 @@
+{
+    "height": 1262,
+    "width": 1709,
+    "position": [
+        100,
+        67
+    ],
+    "id": 1329,
+    "name": "inkling_2_help",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 1357,
+            "sid": 1,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "hidden",
+            "draggable": false,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment inkling_2 - a looped model from Thinking Machines",
+            "name": "comment",
+            "id": 1375,
+            "sid": 2,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 610,
+            "height": 41,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "inkling_2 - a looped model from Thinking Machines",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "string"
+                }
+            },
+            "comment": "inkling_2 - a looped model from Thinking Machines"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 1386,
+            "sid": 3,
+            "position_x": 876,
+            "position_y": 12,
+            "width": 818,
+            "height": 1035,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "Thinking Machines' Inkling 2 Mini on this machine, in 14.6 GB of weights.\n\nWHAT IT IS:\nInkling 2 Mini is an open-weights model from Thinking Machines Lab, released in November 2026 under the Apache 2.0 licence. It is a LOOPED mixture of experts: 26 billion parameters are stored, but only about 3 billion are used for any one token, and the middle twelve of its 24 layers are run three times over. The loop is why it decodes more slowly than its active size suggests - about 25 tokens a second on an M1 Max, and 240 a second reading a prompt.\n\nIT RUNS IN A SEPARATE PROCESS, LIKE bonsai_2:\nThe llama.cpp that dpg_system links against predates this model, so the node starts llama-server as a child process and talks to it over the local network. It needs a stock llama.cpp release new enough to know the model - build b12627 or later - unpacked into\n\n    ~/.cache/inkling/llama-b<build>/\n\nor pointed at by the INKLING_LLAMA_SERVER environment variable. Releases are at github.com/ggml-org/llama.cpp (the macos-arm64 archive). The node says so plainly if it cannot find one.\n\nThe model is downloaded on first use and cached - 15.7 GB, so the first run takes a while. After that the server loads it in about twenty seconds. Nothing happens until you switch the node on.\n\nSeveral nodes using the same model SHARE one server process. Deleting a node does not stop it; quitting dpg_system does.\n\nTHINKING CANNOT BE SWITCHED OFF IN THE MODEL ITSELF:\nInkling's reasoning is set by a number, the 'Thinking effort level', which the node writes into the conversation the way the model's own template does. Even at zero the model still reasons a little. So with the 'thinking' checkbox off, the node goes further: it opens the model's answer for it, so there is no thought to write and it answers directly. With 'thinking' on it opens the thought instead, and the reasoning comes out of 'thinking' rather than 'output'.\n\n'reasoning_effort' sets how hard it thinks when thinking is on:\n\nmax       0.99, the deepest\nhigh      0.9, the model's own default\nmedium    0.7\nlow       0.2\nminimal   0.1\n\nThe model card warns that it sometimes gets stuck in long reasoning loops. Set 'max_tokens' if that matters - it is the hard ceiling.\n\nTHE TURN FORMAT IS ITS OWN:\nInkling marks every part of a conversation with its own tokens and no line breaks, and one token closes the thought AND the answer. The node tells the two apart by which one is open, so a thought ending never ends the turn. None of this is visible in the output, which carries only the words.\n\nEVERYTHING ELSE WORKS AS IN bonsai_2:\nStepping and choosing, the three stops, the end-of-turn nudge, unspoken asides, reading a spoken prompt as it arrives, and scoring incoming text are all the same code - the bonsai_2 page explains each in full. Briefly:\n\npolite_stop     finish the current sentence and stop.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\n'target_length' nudges the ending to come at about that many tokens of ANSWER, at a sentence end; it never pushes while the model is thinking. 'max_tokens' cuts.\n\n'step' generates one token, forward or back, and 'choice' walks the alternatives the model was weighing ('show_probs' must be on).\n\nEarlier turns' thinking is dropped from the context before each new turn, as the model's own template does; 'keep thinking in context' keeps it.\n\nTHE LAYOUT DISPLAY:\n'layout_out' carries every token with what the model knew about it, for llm_layout to set as text. Below, that layout is drawn by mgl_image into an mgl_context: 'colour_mode' on llm_layout picks what the colour shows - temperature, entropy or probability - and 'show_probs' on this node adds the list of alternatives at each step. Entropy and probability are worked out from the forty candidates the server reports rather than the whole vocabulary.\n\nSYNTAX:\ninkling_2\ninkling_2 IQ3_XXS       a smaller 11.7 GB file, for a GPU shared with rendering\ninkling_2 Q4_K_XL       a larger 17.6 GB file\ninkling_2 <path.gguf>   a particular file\n\nEXAMPLE:\ninkling_2\n\nINPUTS and PARAMETERS:\n\non / off:\nStart the server and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling. Thinking Machines recommend temperature 1.0.\n\ntarget_length / max_tokens / stop_bias:\nA length to aim at, a length not to exceed, and how hard the aim pushes.\n\nslowdown:\nPace the output for reading.\n\nthinking:\nWhether it reasons before answering.\n\nthinking in layout:\nWhether that reasoning is also shown in llm_layout, in its 'thinking colour'.\n\nreasoning_effort (option):\nHow hard it reasons when thinking is on.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU. The model will take a million tokens of context; 16384 is a working default, and its memory cost is small.\n\nread prompt as it arrives / stream_chunk / separate_actions / keep thinking in context / score_incoming_text / server_log: As in bonsai_2.\n\nOUTPUTS:\n\noutput:\nThe answer, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information for llm_layout, and anything marked as an action.\n\nRELATED:\nbonsai_2 for the same interface on a 27B model in 7.2 GB. qwen_moe for a faster mixture of experts, in this process. llm_layout, mgl_context and mgl_image for the layout display below.",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 810,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1020,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "string"
+                }
+            },
+            "text": "Thinking Machines' Inkling 2 Mini on this machine, in 14.6 GB of weights.\n\nWHAT IT IS:\nInkling 2 Mini is an open-weights model from Thinking Machines Lab, released in November 2026 under the Apache 2.0 licence. It is a LOOPED mixture of experts: 26 billion parameters are stored, but only about 3 billion are used for any one token, and the middle twelve of its 24 layers are run three times over. The loop is why it decodes more slowly than its active size suggests - about 25 tokens a second on an M1 Max, and 240 a second reading a prompt.\n\nIT RUNS IN A SEPARATE PROCESS, LIKE bonsai_2:\nThe llama.cpp that dpg_system links against predates this model, so the node starts llama-server as a child process and talks to it over the local network. It needs a stock llama.cpp release new enough to know the model - build b12627 or later - unpacked into\n\n    ~/.cache/inkling/llama-b<build>/\n\nor pointed at by the INKLING_LLAMA_SERVER environment variable. Releases are at github.com/ggml-org/llama.cpp (the macos-arm64 archive). The node says so plainly if it cannot find one.\n\nThe model is downloaded on first use and cached - 15.7 GB, so the first run takes a while. After that the server loads it in about twenty seconds. Nothing happens until you switch the node on.\n\nSeveral nodes using the same model SHARE one server process. Deleting a node does not stop it; quitting dpg_system does.\n\nTHINKING CANNOT BE SWITCHED OFF IN THE MODEL ITSELF:\nInkling's reasoning is set by a number, the 'Thinking effort level', which the node writes into the conversation the way the model's own template does. Even at zero the model still reasons a little. So with the 'thinking' checkbox off, the node goes further: it opens the model's answer for it, so there is no thought to write and it answers directly. With 'thinking' on it opens the thought instead, and the reasoning comes out of 'thinking' rather than 'output'.\n\n'reasoning_effort' sets how hard it thinks when thinking is on:\n\nmax       0.99, the deepest\nhigh      0.9, the model's own default\nmedium    0.7\nlow       0.2\nminimal   0.1\n\nThe model card warns that it sometimes gets stuck in long reasoning loops. Set 'max_tokens' if that matters - it is the hard ceiling.\n\nTHE TURN FORMAT IS ITS OWN:\nInkling marks every part of a conversation with its own tokens and no line breaks, and one token closes the thought AND the answer. The node tells the two apart by which one is open, so a thought ending never ends the turn. None of this is visible in the output, which carries only the words.\n\nEVERYTHING ELSE WORKS AS IN bonsai_2:\nStepping and choosing, the three stops, the end-of-turn nudge, unspoken asides, reading a spoken prompt as it arrives, and scoring incoming text are all the same code - the bonsai_2 page explains each in full. Briefly:\n\npolite_stop     finish the current sentence and stop.\ninterrupt       stop generating now, mid-word if need be.\nhard interrupt  abandon it entirely.\n\n'target_length' nudges the ending to come at about that many tokens of ANSWER, at a sentence end; it never pushes while the model is thinking. 'max_tokens' cuts.\n\n'step' generates one token, forward or back, and 'choice' walks the alternatives the model was weighing ('show_probs' must be on).\n\nEarlier turns' thinking is dropped from the context before each new turn, as the model's own template does; 'keep thinking in context' keeps it.\n\nTHE LAYOUT DISPLAY:\n'layout_out' carries every token with what the model knew about it, for llm_layout to set as text. Below, that layout is drawn by mgl_image into an mgl_context: 'colour_mode' on llm_layout picks what the colour shows - temperature, entropy or probability - and 'show_probs' on this node adds the list of alternatives at each step. Entropy and probability are worked out from the forty candidates the server reports rather than the whole vocabulary.\n\nSYNTAX:\ninkling_2\ninkling_2 IQ3_XXS       a smaller 11.7 GB file, for a GPU shared with rendering\ninkling_2 Q4_K_XL       a larger 17.6 GB file\ninkling_2 <path.gguf>   a particular file\n\nEXAMPLE:\ninkling_2\n\nINPUTS and PARAMETERS:\n\non / off:\nStart the server and be ready. This is what takes the time.\n\nprompt / pre-prompt / streaming_prompt:\nWhat to answer, what to put before it, and text arriving a piece at a time.\n\nsystem_prompt:\nWho it is being. Set before starting.\n\npolite_stop / interrupt / hard interrupt:\nThe three stops, in increasing rudeness.\n\nstep (+-1) / choice (+-1):\nOne token at a time, and which of the alternatives.\n\ntemperature / top_k / top_p / min_p / repeat_penalty / seed:\nThe sampling. Thinking Machines recommend temperature 1.0.\n\ntarget_length / max_tokens / stop_bias:\nA length to aim at, a length not to exceed, and how hard the aim pushes.\n\nslowdown:\nPace the output for reading.\n\nthinking:\nWhether it reasons before answering.\n\nthinking in layout:\nWhether that reasoning is also shown in llm_layout, in its 'thinking colour'.\n\nreasoning_effort (option):\nHow hard it reasons when thinking is on.\n\nn_ctx / n_gpu_layers:\nHow much context, and how much runs on the GPU. The model will take a million tokens of context; 16384 is a working default, and its memory cost is small.\n\nread prompt as it arrives / stream_chunk / separate_actions / keep thinking in context / score_incoming_text / server_log: As in bonsai_2.\n\nOUTPUTS:\n\noutput:\nThe answer, token by token as it comes.\n\nthinking:\nThe reasoning, if there was any.\n\ntoken_out / end / active:\nEach token, a signal at the end, and whether it is generating.\n\ninput_token_score / input_cumulative_score:\nHow predictable the text you sent was.\n\nlayout_out / actions_out:\nDisplay information for llm_layout, and anything marked as an action.\n\nRELATED:\nbonsai_2 for the same interface on a 27B model in 7.2 GB. qwen_moe for a faster mixture of experts, in this process. llm_layout, mgl_context and mgl_image for the layout display below."
+        },
+        "3": {
+            "name": "toggle",
+            "id": 1403,
+            "sid": 4,
+            "position_x": 30,
+            "position_y": 62,
+            "width": 45,
+            "height": 41,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "prefix",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "prefix_as_label",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "4": {
+            "name": "text_block",
+            "id": 1433,
+            "sid": 5,
+            "position_x": 100,
+            "position_y": 65,
+            "width": 268,
+            "height": 52,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "switch on and WAIT - the server starts\nhere, and the 15.7 GB of weights are\ndownloaded the first time",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 260,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 36,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "string"
+                }
+            },
+            "text": "switch on and WAIT - the server starts\nhere, and the 15.7 GB of weights are\ndownloaded the first time"
+        },
+        "5": {
+            "name": "string",
+            "id": 1450,
+            "sid": 6,
+            "position_x": 450,
+            "position_y": 164,
+            "width": 239,
+            "height": 41,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "You are a terse, concrete writer.",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 209,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "6": {
+            "name": "string",
+            "id": 1479,
+            "sid": 7,
+            "position_x": 26,
+            "position_y": 164,
+            "width": 312,
+            "height": 41,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "When was the last pleasure felt in this room?",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 282,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "7": {
+            "name": "inkling_2",
+            "id": 1503,
+            "sid": 8,
+            "position_x": 29,
+            "position_y": 222,
+            "width": 229,
+            "height": 574,
+            "visibility": "show_all",
+            "draggable": true,
+            "highlight": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "n_ctx",
+                    "value": 16384,
+                    "value_type": "int"
+                }
+            }
+        },
+        "8": {
+            "name": "llm_layout",
+            "id": 1622,
+            "sid": 19,
+            "position_x": 38,
+            "position_y": 908,
+            "width": 159,
+            "height": 97,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "active_line",
+                    "value": 17,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "colour_mode",
+                    "value": "temperature",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "include prompt",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "prompt colour",
+                    "value": [
+                        0.5490196347236633,
+                        0.7490196228027344,
+                        1.0,
+                        1.0
+                    ],
+                    "value_type": "list"
+                },
+                "5": {
+                    "name": "thinking colour",
+                    "value": [
+                        0.6000000238418579,
+                        0.6000000238418579,
+                        0.6000000238418579,
+                        1.0
+                    ],
+                    "value_type": "list"
+                }
+            }
+        },
+        "9": {
+            "name": "mgl_context",
+            "id": 1647,
+            "sid": 20,
+            "position_x": 36,
+            "position_y": 810,
+            "width": 92,
+            "height": 83,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "auto_render",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "reset view",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 1920,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1080,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "display_width",
+                    "value": 640,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "display_height",
+                    "value": 360,
+                    "value_type": "int"
+                },
+                "6": {
+                    "name": "match_texture_to_window",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "7": {
+                    "name": "display_mode",
+                    "value": "window",
+                    "value_type": "string"
+                },
+                "8": {
+                    "name": "node_mouse_events",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "9": {
+                    "name": "samples",
+                    "value": "4",
+                    "value_type": "string"
+                },
+                "10": {
+                    "name": "clear_color",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "value_type": "list"
+                },
+                "11": {
+                    "name": "win_pos",
+                    "value": [
+                        1329.0,
+                        707.0
+                    ],
+                    "value_type": "list"
+                }
+            },
+            "orbit_view": {
+                "target": [
+                    -0.1539600717839002,
+                    0.10398525928353097,
+                    -0.037847539181658583
+                ],
+                "distance": 3.0,
+                "yaw": 0.0,
+                "elevation": 20.0,
+                "fov": 60.0,
+                "near": 0.1,
+                "far": 100.0
+            }
+        },
+        "10": {
+            "name": "mgl_image",
+            "id": 1698,
+            "sid": 21,
+            "position_x": 158,
+            "position_y": 836,
+            "width": 87,
+            "height": 55,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "12": {
+            "name": "close",
+            "id": 1725,
+            "sid": 24,
+            "position_x": 24,
+            "position_y": 1025,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "13": {
+            "name": "toggle",
+            "id": 1878,
+            "sid": 31,
+            "position_x": 284,
+            "position_y": 805,
+            "width": 45,
+            "height": 41,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "prefix",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "prefix_as_label",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "hide_title_bar",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "14": {
+            "name": "text_editor",
+            "id": 1961,
+            "sid": 37,
+            "position_x": 288,
+            "position_y": 242,
+            "width": 556,
+            "height": 228,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "send",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "name",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "editor width",
+                    "value": 543,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "editor height",
+                    "value": 115,
+                    "value_type": "int"
+                }
+            }
+        },
+        "15": {
+            "name": "text_editor",
+            "id": 2005,
+            "sid": 38,
+            "position_x": 282,
+            "position_y": 522,
+            "width": 562,
+            "height": 232,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "send",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "name",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "editor width",
+                    "value": 549,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "editor height",
+                    "value": 119,
+                    "value_type": "int"
+                }
+            }
+        },
+        "16": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2048,
+            "sid": 40,
+            "position_x": 286,
+            "position_y": 204,
+            "width": 82,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "THINKING",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "THINKING"
+        },
+        "17": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2059,
+            "sid": 41,
+            "position_x": 284,
+            "position_y": 485,
+            "width": 64,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "OUTPUT",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "OUTPUT"
+        },
+        "18": {
+            "init": "comment active",
+            "name": "comment",
+            "id": 2078,
+            "sid": 43,
+            "position_x": 283,
+            "position_y": 771,
+            "width": 45,
+            "height": 29,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "active",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "string"
+                }
+            },
+            "comment": "active"
+        },
+        "19": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2089,
+            "sid": 44,
+            "position_x": 446,
+            "position_y": 125,
+            "width": 303,
+            "height": 67,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "SYSTEM PROMPT (DEFINE CHARACTER)",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "SYSTEM PROMPT (DEFINE CHARACTER)"
+        },
+        "20": {
+            "init": "comment thinking",
+            "name": "comment",
+            "id": 2100,
+            "sid": 45,
+            "position_x": 27,
+            "position_y": 124,
+            "width": 64,
+            "height": 35,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "PROMPT",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "36",
+                    "value_type": "string"
+                }
+            },
+            "comment": "PROMPT"
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 1403,
+            "source_node_name": "toggle",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 1503,
+            "dest_node_name": "inkling_2",
+            "dest_input_index": 0,
+            "dest_input_name": "on / off"
+        },
+        "1": {
+            "source_node": 1450,
+            "source_node_name": "string",
+            "source_output_index": 0,
+            "source_output_name": "string out",
+            "dest_node": 1503,
+            "dest_node_name": "inkling_2",
+            "dest_input_index": 4,
+            "dest_input_name": "system_prompt"
+        },
+        "2": {
+            "source_node": 1479,
+            "source_node_name": "string",
+            "source_output_index": 0,
+            "source_output_name": "string out",
+            "dest_node": 1503,
+            "dest_node_name": "inkling_2",
+            "dest_input_index": 5,
+            "dest_input_name": "prompt"
+        },
+        "3": {
+            "source_node": 1503,
+            "source_node_name": "inkling_2",
+            "source_output_index": 0,
+            "source_output_name": "output",
+            "dest_node": 2005,
+            "dest_node_name": "text_editor",
+            "dest_input_index": 2,
+            "dest_input_name": "append text in"
+        },
+        "4": {
+            "source_node": 1503,
+            "source_node_name": "inkling_2",
+            "source_output_index": 1,
+            "source_output_name": "thinking",
+            "dest_node": 1961,
+            "dest_node_name": "text_editor",
+            "dest_input_index": 2,
+            "dest_input_name": "append text in"
+        },
+        "5": {
+            "source_node": 1503,
+            "source_node_name": "inkling_2",
+            "source_output_index": 4,
+            "source_output_name": "layout_out",
+            "dest_node": 1622,
+            "dest_node_name": "llm_layout",
+            "dest_input_index": 0,
+            "dest_input_name": "input"
+        },
+        "6": {
+            "source_node": 1503,
+            "source_node_name": "inkling_2",
+            "source_output_index": 6,
+            "source_output_name": "active",
+            "dest_node": 1878,
+            "dest_node_name": "toggle",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "7": {
+            "source_node": 1622,
+            "source_node_name": "llm_layout",
+            "source_output_index": 0,
+            "source_output_name": "layout",
+            "dest_node": 1698,
+            "dest_node_name": "mgl_image",
+            "dest_input_index": 1,
+            "dest_input_name": "texture"
+        },
+        "8": {
+            "source_node": 1647,
+            "source_node_name": "mgl_context",
+            "source_output_index": 0,
+            "source_output_name": "mgl_chain",
+            "dest_node": 1698,
+            "dest_node_name": "mgl_image",
+            "dest_input_index": 0,
+            "dest_input_name": "mgl chain in"
+        },
+        "9": {
+            "source_node": 1647,
+            "source_node_name": "mgl_context",
+            "source_output_index": 1,
+            "source_output_name": "ui",
+            "dest_node": 1503,
+            "dest_node_name": "inkling_2",
+            "dest_input_index": 8,
+            "dest_input_name": "ui from window"
+        }
+    },
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/inkling_2_help.json"
+}
