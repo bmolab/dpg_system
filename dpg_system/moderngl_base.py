@@ -670,9 +670,9 @@ class MGLDisplayWindow:
                 return
             self._push_ui_event(['pan', dx / max(1.0, float(w)), dy / max(1.0, float(h))])
         elif not momentum:
-            # pyglet's own sign (it reports -deltaY), so the wheel zooms
-            # this window the way it always has
-            self._push_ui_event(['scroll', float(dx), -float(dy)])
+            # the sign the node picture, GLFW and DPG use (pyglet reports
+            # -deltaY on the Mac), so the wheel zooms the same way everywhere
+            self._push_ui_event(['scroll', float(dx), float(dy)])
 
     def _on_gesture_magnify(self, amount, flags):
         self._push_ui_event(['magnify', float(amount)])
@@ -781,6 +781,8 @@ class MGLDisplayWindow:
     def _on_mouse_scroll(self, x, y, scroll_x, scroll_y):
         if not self._focused:
             return
+        if sys.platform == 'darwin':
+            scroll_y = -scroll_y    # pyglet's Cocoa view reports -deltaY
         self._push_ui_event(['scroll', float(scroll_x), float(scroll_y)])
 
     @property

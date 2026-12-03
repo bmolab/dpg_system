@@ -1208,8 +1208,8 @@ class ToggleNode(Node):
         self.variable = None
         if self.label == 'set_reset':
             self.set_reset = True
-            self.input = self.add_input('set', triggers_execution=True)
-            self.reset_input = self.add_input('reset', triggers_execution=True)
+            self.input = self.add_input('set', widget_type='button', widget_width=0, triggers_execution=True)
+            self.reset_input = self.add_input('reset', widget_type='button', widget_width=0, triggers_execution=True)
         else:
             self.input = self.add_input('', triggers_execution=True, widget_type='checkbox', callback=self.call_execute)
             # A name column to the left of the box, hidden until a prefix is set.
@@ -1251,11 +1251,19 @@ class ToggleNode(Node):
 
     def get_preset_state(self):
         preset = {}
-        preset['value'] = self.input()
+        # set_reset's inlets are buttons: its state is self.value, not an input.
+        preset['value'] = self.value if self.set_reset else self.input()
         return preset
 
     def set_preset_state(self, preset):
         if 'value' in preset:
+            if self.set_reset:
+                self.value = 1 if any_to_int(preset['value']) else 0
+                self.output.set_label(str(self.value))
+                if self.variable is not None:
+                    self.variable.set(self.value, from_client=self)
+                self.send_value(self.value)
+                return
             self.input.widget.set(preset['value'])
             self.execute()
 

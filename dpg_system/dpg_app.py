@@ -172,6 +172,20 @@ def _captured_import(module_name, label):
                 _import_output.append((label, text))
 
 
+def _format_report_entry(module, text, indent='  '):
+    # 'module: text', dropping the module name from the text when the module
+    # already led its own message with it; extra lines indent under the first.
+    lines = text.splitlines() or ['']
+    if module is not None:
+        first = lines[0]
+        for prefix in (module + ':', 'dpg_system.' + module + ':'):
+            if first.startswith(prefix):
+                first = first[len(prefix):].lstrip()
+                break
+        lines[0] = f'{module}: {first}'
+    return '\n'.join([indent + lines[0]] + [indent + '    ' + l for l in lines[1:]])
+
+
 for import_name in to_be_imported:
     try:
         globals()[import_name] = _captured_import('dpg_system.' + import_name, import_name)
@@ -200,9 +214,9 @@ for import_name in to_be_imported:
         # Otherwise the failure is a transitive dependency — name it explicitly
         # so the user knows what to install/fix instead of chasing a phantom.
         if e.name in (import_name, 'dpg_system.' + import_name):
-            _skipped.append('No module named ' + import_name)
+            _skipped.append((import_name, 'no such module'))
         else:
-            _skipped.append(f'Skipped {import_name}: missing dependency {e.name!r}')
+            _skipped.append((import_name, f'missing dependency {e.name!r}'))
     except Exception as e:
         # An optional module whose dependency is installed but can't work on
         # this platform (a native library that won't load, say) is skipped
@@ -212,21 +226,30 @@ for import_name in to_be_imported:
             if _line_started:
                 sys.stdout.write('\n')
             for _mod, _text in _import_output:
-                print(f'--- output from {_mod} ---\n{_text}')
+                print(_format_report_entry(_mod, _text))
             raise
-        _skipped.append(f'Skipped {import_name}: {type(e).__name__}: {e}')
+        _skipped.append((import_name, f'{type(e).__name__}: {e}'))
 if _line_started:
     sys.stdout.write('\n')
     sys.stdout.flush()
-if _import_output:
-    print()
-    for _mod, _text in _import_output:
-        print(f'--- output from {_mod} ---')
-        print(_text)
+
+# Report: modules that loaded but printed something (a fallback notice, a
+# warning) are listed apart from modules that failed and were left out, so a
+# caveat isn't mistaken for a missing module. Output printed by a module that
+# then failed belongs with its skip entry.
+_skipped_names = {name for name, _ in _skipped}
+_loaded_notes = [(m, t) for m, t in _import_output if m not in _skipped_names]
+if _loaded_notes:
+    print('\nLoaded with errors or warnings:')
+    for _mod, _text in _loaded_notes:
+        print(_format_report_entry(_mod, _text))
 if _skipped:
-    print()
-    for msg in _skipped:
-        print(msg)
+    print('\nSkipped (not loaded):')
+    for _mod, _reason in _skipped:
+        print(_format_report_entry(_mod, _reason))
+        for _m, _t in _import_output:
+            if _m == _mod:
+                print(_format_report_entry(None, _t, indent='      '))
 
 def widget_activated(source, data, user_data):
     if dpg.does_item_exist(data):

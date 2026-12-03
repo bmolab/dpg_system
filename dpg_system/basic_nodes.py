@@ -999,8 +999,8 @@ class TimeBetweenNode(Node):
                 self.units = self.units_dict[self.ordered_args[0]]
                 default_units = self.ordered_args[0]
 
-        self.start_input = self.add_input('start', triggers_execution=True)
-        self.end_input = self.add_input('end', triggers_execution=True)
+        self.start_input = self.add_input('start', widget_type='button', widget_width=0, triggers_execution=True)
+        self.end_input = self.add_input('end', widget_type='button', widget_width=0, triggers_execution=True)
         self.time_display = self.add_property('##time_display', widget_type='drag_float')
         self.units_property = self.add_property('units', widget_type='combo', default_value=default_units, callback=self.set_units)
         self.units_property.widget.combo_items = ['seconds', 'milliseconds', 'minutes', 'hours']
@@ -1030,7 +1030,7 @@ class DateTimeNode(Node):
     def __init__(self, label: str, data, args):
         super().__init__(label, data, args)
 
-        self.input = self.add_input('get time', trigger_button=True, triggers_execution=True)
+        self.input = self.add_input('get time', widget_type='button', widget_width=0, triggers_execution=True)
         self.hours_output = self.add_output('hours')
         self.minutes_output = self.add_output('minutes')
         self.seconds_output = self.add_output('seconds')
@@ -1784,7 +1784,7 @@ class DelayNode(Node):
         self.input = self.add_input("in")
         self.input.bang_repeats_previous = False
         self.delay_input = self.add_int_input('delay', widget_type='drag_int', default_value=self.delay, min=0, max=4000, callback=self.delay_changed)
-        self.cancel_input = self.add_input('cancel', callback=self.delay_cancelled)
+        self.cancel_input = self.add_input('cancel', widget_type='button', widget_width=0, callback=self.delay_cancelled)
         self.output = self.add_output("out")
 
         self.add_frame_task()
@@ -4083,10 +4083,10 @@ class NPZDirectoryIteratorNode(Node):
         self.iterator = None
         self.current_file = None
         self._did_resume = False
-        self.next_file_input = self.add_input('next file', triggers_execution=True, trigger_button=True)
+        self.next_file_input = self.add_input('next file', widget_type='button', widget_width=0, triggers_execution=True)
         self.directory_input = self.add_input('directory in', widget_type='text_input', callback=self.new_directory)
         self.saving_path = self.add_input('saving path', widget_type='text_input',default_value="/home/bmolab/Projects/AMASS/iterator_state.json")
-        self.reset_input = self.add_input('reset', trigger_button=True, callback=self.reset_iterator, trigger_callback=self.reset_iterator)
+        self.reset_input = self.add_input('reset', widget_type='button', widget_width=0, callback=self.reset_iterator)
         self.resume = self.add_input('resume from last run', widget_type="checkbox", default_value=False)
         self.output = self.add_output('next path out')
         self.done_output = self.add_output('done')
@@ -4181,16 +4181,22 @@ class StartTraceNode(Node):
 
     def __init__(self, label: str, data, args):
         super().__init__(label, data, args)
-        self.add_input('start trace', triggers_execution=True)
+        self.add_input('start trace', widget_type='button', widget_width=0, triggers_execution=True)
         self.enable = self.add_input('enable', widget_type='checkbox')
         self.add_output('pass input')
+        self.last_data = None
 
     def execute(self):
         if self.enable():
             Node.app.trace = True
             print()
             print('trace start: frame', Node.app.frame_number)
-        self.outputs[0].send(self.inputs[0]())
+        # A click reads the button's value, not data: pass on the last data.
+        data = self.inputs[0]()
+        if data is not None:
+            self.last_data = data
+        if self.last_data is not None:
+            self.outputs[0].send(self.last_data)
 
 
 class EndTraceNode(Node):
@@ -4201,14 +4207,20 @@ class EndTraceNode(Node):
 
     def __init__(self, label: str, data, args):
         super().__init__(label, data, args)
-        self.add_input('end trace', triggers_execution=True)
+        self.add_input('end trace', widget_type='button', widget_width=0, triggers_execution=True)
         self.add_output('pass input')
+        self.last_data = None
 
     def execute(self):
         if Node.app.trace:
             Node.app.trace = False
             print('trace end')
-        self.outputs[0].send(self.inputs[0]())
+        # A click reads the button's value, not data: pass on the last data.
+        data = self.inputs[0]()
+        if data is not None:
+            self.last_data = data
+        if self.last_data is not None:
+            self.outputs[0].send(self.last_data)
 
 
 class SublistNode(Node):

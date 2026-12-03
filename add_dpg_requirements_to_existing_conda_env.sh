@@ -30,4 +30,5 @@ conda install freetype
 pip install freetype-py
 pip install kornia
 pip install opencv-python
+pip install cv2-enumerate-cameras
 pip install transformers

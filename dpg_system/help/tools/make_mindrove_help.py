@@ -44,6 +44,25 @@ Shorter smoothing follows fast twitches and is jumpier; longer is calmer and
 lags. Feed 'envelope' to a plot set to 'input is multi-channel sample' to watch
 all eight together.
 
+A STEADIER, QUICKER ENVELOPE:
+The muscle signal is like noise whose loudness follows effort, so the envelope
+jitters even when effort is perfectly steady - about a tenth of its height at
+100 ms of smoothing. Two options improve on that:
+
+'adaptive' smooths heavily while the effort holds and lets go when it really
+changes. With it on, 'smoothing (ms)' is the smoothing while steady - raise it
+to 250 or 500 - and 'fast smoothing (ms)' (20) is how quickly it follows a
+change. 'adapt threshold' (4) is how far beyond its ordinary jitter the signal
+has to move before the smoother lets go: lower reacts sooner and is jumpier,
+higher is calmer and misses small changes. The node learns each electrode's
+ordinary jitter by itself over the first few seconds. On a simulated signal,
+500 ms adaptive was as steady as 250 ms plain and three times quicker.
+
+'whiten' takes the difference between successive samples before step 2, which
+makes neighbouring samples less alike so the same smoothing averages more
+independent information. It also changes the size of the envelope numbers, so
+set plot ranges and thresholds after choosing it. 'emg' is not affected.
+
 EMG: EVERY SAMPLE:
 'emg' is the signal itself after step 1, every sample that arrived since the
 last frame, as an array shaped [samples, 8] - about eight rows per frame at 60
@@ -95,6 +114,7 @@ beep / boop; mode emg | impedance | test.
 OPTIONS:
 
 source (armband or synthetic), highpass (Hz) (0 is off), smoothing (ms),
+whiten, adaptive, fast smoothing (ms), adapt threshold,
 print debug (MindRove's own log in the console).
 
 OUTPUTS:
@@ -147,4 +167,4 @@ links = [('arm', 'envelope', 'env', 'y'),
          ('arm', 'acc', 'acc', 'y'),
          ('arm', 'battery', 'bat', '')]
 print(build('mindrove', 'mindrove - muscle activity from an EMG armband', body,
-            demo, links, demo_width=1160, text_width=800, text_height=900))
+            demo, links, demo_width=1160, text_width=800, text_height=1060))

@@ -1,6 +1,6 @@
 {
-    "height": 416,
-    "width": 638,
+    "height": 424,
+    "width": 650,
     "position": [
         100,
         100
@@ -169,7 +169,7 @@
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "gemma_4 / gemma_4_31b, gemma, neuronpedia_search, qwen_moe,\nbonsai_2 / bonsai_2.5",
+                    "value": "gemma_4 / gemma_4_31b, gemma, neuronpedia_search, qwen_moe,\nbonsai_2 / bonsai_2.5, inkling_2",
                     "value_type": "str"
                 },
                 "1": {
@@ -193,7 +193,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "gemma_4 / gemma_4_31b, gemma, neuronpedia_search, qwen_moe,\nbonsai_2 / bonsai_2.5",
+            "text": "gemma_4 / gemma_4_31b, gemma, neuronpedia_search, qwen_moe,\nbonsai_2 / bonsai_2.5, inkling_2",
             "id": 759,
             "visibility": "show_all",
             "draggable": true,
@@ -228,12 +228,12 @@
             "annotation": true,
             "position_x": 170,
             "position_y": 206,
-            "width": 428,
-            "height": 40,
+            "width": 440,
+            "height": 52,
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "vision_describe models, depth_anything, clip_embedding (length),\nneural_synth, neural_atlas, biggan",
+                    "value": "vision_describe models, vision_describe_mlx, depth_anything,\nclip_embedding (length), neural_synth, neural_atlas, neural_probe,\nneural_words, biggan",
                     "value_type": "str"
                 },
                 "1": {
@@ -243,12 +243,12 @@
                 },
                 "2": {
                     "name": "width",
-                    "value": 420,
+                    "value": 432,
                     "value_type": "int"
                 },
                 "3": {
                     "name": "height",
-                    "value": 24,
+                    "value": 36,
                     "value_type": "int"
                 },
                 "4": {
@@ -257,7 +257,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "vision_describe models, depth_anything, clip_embedding (length),\nneural_synth, neural_atlas, biggan",
+            "text": "vision_describe models, vision_describe_mlx, depth_anything,\nclip_embedding (length), neural_synth, neural_atlas, neural_probe,\nneural_words, biggan",
             "id": 833,
             "visibility": "show_all",
             "draggable": true,
@@ -267,7 +267,7 @@
             "init": "help_link nodes_ai_speech Speech",
             "name": "help_link",
             "position_x": 24,
-            "position_y": 254,
+            "position_y": 262,
             "width": 132,
             "height": 44,
             "properties": {
@@ -291,7 +291,7 @@
             "name": "text_block",
             "annotation": true,
             "position_x": 170,
-            "position_y": 258,
+            "position_y": 266,
             "width": 274,
             "height": 28,
             "properties": {
@@ -331,7 +331,7 @@
             "init": "help_link nodes_ai_autoencoders Autoencoders",
             "name": "help_link",
             "position_x": 24,
-            "position_y": 306,
+            "position_y": 314,
             "width": 132,
             "height": 44,
             "properties": {
@@ -355,7 +355,7 @@
             "name": "text_block",
             "annotation": true,
             "position_x": 170,
-            "position_y": 310,
+            "position_y": 318,
             "width": 169,
             "height": 28,
             "properties": {

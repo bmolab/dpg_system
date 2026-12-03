@@ -193,7 +193,7 @@ class PyBulletBodyNode(Node):
         self.joint_orientations = []
         self.joint_forces = []
         self.out_pose = np.array([[1.0, 0.0, 0.0, 0.0]] * 37)
-        self.trigger_input = self.add_input('step', triggers_execution=True)
+        self.trigger_input = self.add_input('step', widget_type='button', widget_width=0, triggers_execution=True)
         self.pelvis_position = self.add_input('pelvis_position')
         self.pelvis_orientation = self.add_input('pelvis_orientation')
         keys = list(self.joint_index.keys())

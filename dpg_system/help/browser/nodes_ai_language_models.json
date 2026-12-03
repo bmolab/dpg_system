@@ -1,11 +1,11 @@
 {
-    "height": 468,
+    "height": 520,
     "width": 570,
     "position": [
         100,
         100
     ],
-    "id": 1092,
+    "id": 1166,
     "name": "nodes_ai_language_models",
     "path": "/Users/drokeby/dpg_system/dpg_system/help/browser/nodes_ai_language_models.json",
     "nodes": {
@@ -476,6 +476,75 @@
             },
             "text": "a 27B model in seven gigabytes\n(bonsai_2, bonsai_2.5)",
             "id": 1055,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "15": {
+            "init": "help_link inkling_2 inkling_2",
+            "name": "help_link",
+            "position_x": 24,
+            "position_y": 410,
+            "width": 169,
+            "height": 44,
+            "properties": {
+                "0": {
+                    "name": "inkling_2",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 153,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "colour",
+                    "value": "green",
+                    "value_type": "str"
+                }
+            },
+            "id": 1092,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "16": {
+            "name": "text_block",
+            "annotation": true,
+            "position_x": 207,
+            "position_y": 414,
+            "width": 261,
+            "height": 28,
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "a looped model from Thinking Machines",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 253,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 12,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "a looped model from Thinking Machines",
+            "id": 1129,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all"

@@ -801,8 +801,14 @@
   "neural_atlas": [
     "neural_atlas"
   ],
+  "neural_probe": [
+    "neural_probe"
+  ],
   "neural_synth": [
     "neural_synth"
+  ],
+  "neural_words": [
+    "neural_words"
   ],
   "_neuronpedia_node": [
     "--- neuronpedia_node.py ---"

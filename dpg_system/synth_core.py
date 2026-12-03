@@ -5802,8 +5802,22 @@ class SamplerOscUnit(Unit):
         density = rate.value if rate.constant else float(rate.data[0])
         spread = jitter.value if jitter.constant else float(jitter.data[0])
         centre = position.value if position.constant else float(position.data[0])
+        # Held to 0..1, never wrapped: wrapping made 1.0 the start of the
+        # window and overshoots sweep through it again. A NaN or inf keeps
+        # the last good centre (math.floor of one used to kill the program).
+        if math.isfinite(centre):
+            centre = min(max(centre, 0.0), 1.0)
+            self._grain_centre = centre
+        else:
+            centre = getattr(self, '_grain_centre', 0.0)
+        if not math.isfinite(spread):
+            spread = 0.0
         increment = self._increment(sample, frames)
         grain_increment = float(increment[0])
+        # The grain's travel through the source, so position 1.0 is the last
+        # grain that fits in the window rather than one reading past its end.
+        travel = abs(grain_increment) * duration
+        usable = max(0.0, span - travel - 1.0)
 
         # Spawn on a running debt so fractional grains-per-block accumulate
         # instead of being rounded away.
@@ -5814,9 +5828,20 @@ class SamplerOscUnit(Unit):
                 offset = centre
                 if spread > 0.0:
                     offset += (np.random.random() - 0.5) * 2.0 * spread
-                offset -= math.floor(offset)
+                    # Reflect jitter that crosses an end back inside.
+                    if offset < 0.0:
+                        offset = -offset
+                    if offset > 1.0:
+                        offset = 2.0 - offset
+                    offset = min(max(offset, 0.0), 1.0)
+                begin = start + offset * usable
+                if grain_increment < 0.0:
+                    begin += travel
                 self._grains.append(self._Grain(
-                    start + offset * span, grain_increment, duration, 1.0))
+                    begin, grain_increment, duration, 1.0))
+            # At the grain cap the debt must not bank up, or the moment
+            # grains die a burst spawns at a stale position.
+            self._grain_debt = min(self._grain_debt, 1.0)
         else:
             self._grain_debt = 0.0
 
@@ -16313,7 +16338,7 @@ class VoiceTapUnit(Unit):
         """The voices this unit owns, replacing the previous range."""
         voices = tuple(voices)
         for voice in self._voices:
-            if voice not in voices:
+            if voice not in voices and getattr(voice, 'owner', None) is self:
                 voice.routed = False
         self._voices = voices
         self._apply()
@@ -16329,8 +16354,12 @@ class VoiceTapUnit(Unit):
         self._apply()
 
     def _apply(self):
+        # Sampler nodes' voice ranges can overlap, so only the voices this
+        # node claimed are routed or un-routed here; the rest belong to
+        # another node's tap (or the engine) and are left alone.
         for voice in self._voices:
-            voice.routed = self.patched
+            if getattr(voice, 'owner', None) is self:
+                voice.routed = self.patched
 
     # -- audio thread -----------------------------------------------------
 
@@ -16346,7 +16375,7 @@ class VoiceTapUnit(Unit):
         for voice in voices:
             # A voice not (or no longer) routed is the engine's to play;
             # rendering it here too would advance it twice.
-            if not voice.routed:
+            if not voice.routed or getattr(voice, 'owner', None) is not self:
                 continue
             if not (voice.active or not voice._command_queue.empty()):
                 continue

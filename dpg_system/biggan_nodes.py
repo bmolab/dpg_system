@@ -21,6 +21,11 @@ so a stream of latents faster than the generator can follow drops the ones in
 between instead of stalling the patch. Pictures are sent from frame_task on the
 main thread.
 
+'glide' (seconds, 0 = at once) eases the picture's class mix toward each
+new class instead of jumping: every frame it moves the fraction
+1 - exp(-dt / glide) of the way, so a stream of class mixes (neural_probe's
+'class mix', say) is followed slowly and changes of mind blend through.
+
 'truncation' scales the latent and selects the matching statistics inside the
 network: low is typical and clean, high is varied and stranger.
 
@@ -262,6 +267,9 @@ class BigGANNode(Node):
         self._result = None               # (frame, latent) waiting to be sent
         self._status_text = None
         self._thread = None
+        self._shown_vector = self.class_vector.copy()   # what is drawn: glides toward class_vector
+        self._glide = 0.0
+        self._glide_time = None
 
         self.latent_input = self.add_input('latent', callback=self.latent_received)
         self.class_input = self.add_input('class', widget_type='text_input', widget_width=220,
@@ -273,6 +281,9 @@ class BigGANNode(Node):
                                           callback=self.brush_changed)
         self.fade_input = self.add_input('fade', widget_type='drag_float', default_value=0.2, min=0.01)
         self.fade_input.widget.speed = 0.01
+        self.glide_input = self.add_input('glide', widget_type='drag_float', default_value=0.0, min=0.0,
+                                          callback=self.glide_changed)
+        self.glide_input.widget.speed = 0.05
         self.truncation_input = self.add_input('truncation', widget_type='drag_float', default_value=0.5,
                                                min=0.02, max=1.0, callback=self.truncation_changed)
         self.seed_input = self.add_input('seed', widget_type='drag_int', default_value=0,
@@ -330,6 +341,8 @@ class BigGANNode(Node):
             parsed = self.parser.between(any_to_float(self.category_input()))
             self.class_input.widget.set(parsed[1])
         self.class_vector, self._class_text = parsed
+        self._shown_vector = self.class_vector.copy()      # a loaded patch starts where it was saved
+        self.glide_changed()
         self._show_category()
 
     def request(self):
@@ -459,6 +472,31 @@ class BigGANNode(Node):
         if found.size == 1:
             self.category_input.widget.set(float(found[0]))
 
+    def glide_changed(self):
+        v = self.glide_input()
+        self._glide = max(any_to_float(v), 0.0) if v is not None else 0.0
+
+    def _step_glide(self):
+        """Once per frame: ease the drawn class mix toward 'class' with a time
+        constant of 'glide' seconds, asking for a picture while it moves."""
+        target = self.class_vector
+        shown = self._shown_vector
+        now = time.time()
+        dt = 0.0 if self._glide_time is None else min(now - self._glide_time, 0.25)
+        self._glide_time = now
+        if shown is target or np.array_equal(shown, target):
+            return
+        if self._glide <= 0.0:
+            new = target.copy()
+        else:
+            k = 1.0 - np.exp(-dt / self._glide)
+            new = (shown + (target - shown) * k).astype(np.float32)
+            if float(np.abs(target - new).max()) < 1e-3:
+                new = target.copy()     # close enough: land exactly on it
+        with self._cond:
+            self._shown_vector = new
+        self.request()
+
     def truncation_changed(self, request=True):
         v = self.truncation_input()
         if v is not None:
@@ -499,7 +537,7 @@ class BigGANNode(Node):
                     return
                 self._dirty = False
                 latent = self.latent.copy()
-                class_vector = self.class_vector.copy()
+                class_vector = (self.class_vector if self._glide <= 0.0 else self._shown_vector).copy()
                 truncation = self._truncation
                 wanted = (self._model_name, self._device)
             try:
@@ -534,6 +572,7 @@ class BigGANNode(Node):
     def frame_task(self):
         if self._brush_active:
             self._fade_brush()
+        self._step_glide()
         with self._cond:
             result = self._result
             self._result = None

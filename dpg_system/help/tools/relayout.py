@@ -176,6 +176,23 @@ def resolve_minimal(movable, anchors, gap=10):
     return moved
 
 
+def grow_for_render(nc):
+    """An mgl_context showing its render IN the node only grows to hold it once
+    frames are drawing, which never happens while measuring - it measures as a
+    bare 92 x 84 and the close button was placed on top of the render. Count
+    the display size it will open to."""
+    if nc.get('name') != 'mgl_context':
+        return
+    props = {q.get('name'): q.get('value') for q in nc.get('properties', {}).values()}
+    if props.get('display_mode') != 'node':
+        return
+    w, h = props.get('display_width'), props.get('display_height')
+    if not isinstance(w, int) or not isinstance(h, int):
+        return
+    nc['width'] = max(nc['width'], w + 16)
+    nc['height'] = max(nc['height'], nc['height'] + h)
+
+
 def relayout(path, sizes, minimal=False, dry=False):
     doc = json.load(open(path))
     # A file may hold several patches (a patcher and its subpatches) under
@@ -194,6 +211,7 @@ def relayout(path, sizes, minimal=False, dry=False):
         s = sizes.get(nc.get('id'))
         if s:
             nc['width'], nc['height'] = s
+            grow_for_render(nc)
 
     def box(nc):
         return (nc.get('position_x', 0), nc.get('position_y', 0),

@@ -51,6 +51,7 @@ dependencies:
     - numpy-quaternion
     - onnxruntime
     - opencv-python
+    - cv2-enumerate-cameras
     - qwen-vl-utils
     - scikit-learn
     - scipy
@@ -76,8 +77,8 @@ dependencies:
     # Data / Math / Utils
     - ffmpeg-python
     - fuzzywuzzy
-    - matplotlib
     - rapidfuzz
+    - matplotlib
     - psutil
     - pydantic
     - python-levenshtein

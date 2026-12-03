@@ -1607,7 +1607,7 @@ class JsonRandomEventWindowNode(Node):
         super().__init__(label, data, args)
 
         self.events = []
-        self.next_event = self.add_input('next', triggers_execution=True, trigger_button=True)
+        self.next_event = self.add_input('next', widget_type='button', widget_width=0, triggers_execution=True)
         self.json_path_input = self.add_input('json path', widget_type='text_input',
                                               default_value='/home/bmolab/Projects/AMASS_2/burst_files.json', callback=self.load_json)
         self.joint_input = self.add_input('joint', widget_type='text_input', default_value='')

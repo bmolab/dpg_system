@@ -139,7 +139,7 @@ TREE = {
         ('Image processing', ['k.rgb_to_grayscale', 'k.sobel', 'tv.Grayscale', 'tv.gaussian_blur', 'tv.adjust_brightness']),
         ('Motion', ['cv_optical_flow']),
         ('Understanding', ['vision_describe', 'vision_describe_mlx', 'depth_anything']),
-        ('Making pictures', ['neural_synth', 'neural_atlas', 'biggan']),
+        ('Making pictures', ['neural_synth', 'neural_atlas', 'neural_probe', 'neural_words', 'biggan']),
         ('Recording', ['movie_writer']),
     ]),
     'nodes_numpy': ('NumPy', 'np. nodes work on numpy arrays.', [
@@ -251,8 +251,8 @@ TREE = {
         ('Smoothing and bands', ['t.sav_gol_filter', 't.filter_bank', 't.rotation_band_diff']),
     ]),
     'nodes_ai': ('AI models', 'Models that run in or alongside the patch.', [
-        ('Language models', ['gemma_4', 'gemma', 'neuronpedia_search', 'qwen_moe', 'bonsai_2']),
-        ('Vision', ['vision_describe', 'vision_describe_mlx', 'depth_anything', 'clip_embedding', 'neural_synth', 'neural_atlas', 'biggan']),
+        ('Language models', ['gemma_4', 'gemma', 'neuronpedia_search', 'qwen_moe', 'bonsai_2', 'inkling_2']),
+        ('Vision', ['vision_describe', 'vision_describe_mlx', 'depth_anything', 'clip_embedding', 'neural_synth', 'neural_atlas', 'neural_probe', 'neural_words', 'biggan']),
         ('Speech', ['whisper', 'nemotron', 'eleven_labs']),
         ('Autoencoders', ['vposer', 'vae']),
     ]),

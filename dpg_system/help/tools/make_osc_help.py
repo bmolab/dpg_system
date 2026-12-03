@@ -524,8 +524,13 @@ of quick ticks is written as one change). Picking a sensor, or 'query', sets
 the boxes to what the sensor sends now; 'claim' applies them, so a saved patch 
 claims its sensors with the channels it needs. A channel switched on is also 
 set to raw values, so the three acc axes always arrive in the same units. 
-Send only what the patch uses: every channel adds to the Wi-Fi traffic. Yaw, 
+Send only what the patch uses: every channel adds to the Wi-Fi traffic. Yaw,
 pitch, roll, acc and quaternion are ticked on a new node.
+
+The sensors come with the quaternion switched off, so the quaternion outlet
+stays silent until the sensor is claimed by this node or 'send quaternion' is
+ticked. Not every sensor has every channel - some have no acc magnitude - and
+ticking a channel the sensor lacks changes nothing.
 
 target ip:
 Where 'claim' points the sensor. 'auto' is this computer's address on the 
@@ -576,8 +581,13 @@ wrong near steel. The pitch and roll come from gravity and are dependable;
 the yaw is the one to distrust. That is the same story as the mag_offset help 
 patch tells for the suit, and the same reasoning applies.
 
-The data arrives over Wi-Fi in bursts rather than evenly; with the computer on 
-Ethernet the gaps are much shorter."""
+The data arrives over Wi-Fi in bursts rather than evenly; with the computer on
+Ethernet the gaps are much shorter.
+
+A channel is only sent when it changes by more than a small amount, so a
+sensor lying still goes quiet: yaw, pitch, roll, acc and gyro stop, and only
+the quaternion keeps arriving (about 20 times a second). Silence from a still
+sensor is normal; move it before deciding something is wrong."""
 
 demo = [
     {'key': 'mq', 'init': 'message', 'pos': (30, 62), 'w': 130, 'h': 42,
@@ -587,7 +597,7 @@ demo = [
     {'key': 'c5', 'comment': True, 'text': 'pick a sensor in the menu; query shows where\nit sends, claim makes it send here',
      'pos': (300, 62)},
     {'key': 'pm', 'init': 'pipo_motion', 'pos': (30, 122), 'w': 169, 'h': 154},
-    {'key': 'c0', 'comment': True, 'text': 'target ip, scan and claim on load\nare in the options',
+    {'key': 'c0', 'comment': True, 'text': 'which channels the sensor sends\n(send yaw ... send acc magnitude),\ntarget ip and scan are in the options',
      'pos': (30, 290)},
     {'key': 'f1', 'init': 'float', 'pos': (30, 315), 'w': 127, 'h': 42, 'props': FLT},
     {'key': 'f2', 'init': 'float', 'pos': (180, 315), 'w': 127, 'h': 42, 'props': FLT},

@@ -299,12 +299,22 @@ class SamplerVoiceNode(Node):
             self.sample.sample_start = s_start
             self.sample.sample_end = s_end
             
+            # Unclaimed by any sampler node's tap: plays straight to the engine.
+            SamplerEngineNode.engine.claim_voice(idx, None)
             SamplerEngineNode.engine.play_voice(idx, self.sample, volume=vol, pitch=pitch)
             self.last_voice_idx = idx
 
     def stop_voice(self):
         if SamplerEngineNode.engine:
             SamplerEngineNode.engine.stop_voice(self.last_voice_idx)
+
+    def custom_cleanup(self):
+        # A looping voice would otherwise outlive the node that could stop it.
+        engine = SamplerEngineNode.engine
+        if engine is not None and self.sample is not None:
+            v = engine.voices[self.last_voice_idx]
+            if v.active and v.sample is self.sample:
+                v.release()
 
     def execute(self):
         pass
@@ -875,7 +885,22 @@ class SamplerMultiVoiceNode(Node):
                 d = decay if decay is not None else state.get("decay", 0.0)
                 c = decay_curve if decay_curve is not None else state.get("decay_curve", 1.0)
                 SamplerEngineNode.engine.set_voice_envelope(idx, a, d, c)
+                SamplerEngineNode.engine.claim_voice(idx, None)
                 SamplerEngineNode.engine.play_voice(idx, s, volume=eff_vol, pitch=eff_pitch)
+
+    def custom_cleanup(self):
+        # Release every engine voice still playing one of this node's samples:
+        # a looping one would otherwise sound forever once the node is gone.
+        engine = SamplerEngineNode.engine
+        if engine is None:
+            return
+        for idx, state in enumerate(self.voices_state):
+            sample = state.get("sample")
+            if sample is None:
+                continue
+            v = engine.voices[idx]
+            if v.active and v.sample is sample:
+                v.release()
 
     def on_voice_params_change(self, *args):
         # Placeholder for bulk update
@@ -976,6 +1001,9 @@ class PolyphonicSamplerNode(Node):
     """
     Dynamically allocates voices to play sounds.
     """
+    # Every live sampler node of this family. Their default voice ranges all
+    # start at 64, so allocation checks the others' claims too.
+    _live_nodes = set()
     @staticmethod
     def factory(name, data, args=None):
         node = PolyphonicSamplerNode(name, data, args)
@@ -986,6 +1014,7 @@ class PolyphonicSamplerNode(Node):
         
         self.sounds = {} # id (str/int) -> Sound
         self.active_allocations = [] # list of dicts: {voice_idx, sound_id, note_id}
+        PolyphonicSamplerNode._live_nodes.add(self)
         
         # Start at 64 to avoid collision with default MultiVoiceNode usage (0..?)
         # though ideally user manages range
@@ -1611,14 +1640,26 @@ class PolyphonicSamplerNode(Node):
         start = max(0, min(127, start))
         end = max(0, min(128, end))
         
-        # Identify voices we have already claimed (even if engine hasn't started them yet)
-        busy_indices = {alloc["idx"] for alloc in self.active_allocations}
-        
+        # Voices claimed by this node or any other sampler node, even if the
+        # engine has not started them yet -- ranges overlap by default, and a
+        # voice another node holds must never be retriggered from here.
+        busy_indices = set()
+        for node in PolyphonicSamplerNode._live_nodes:
+            busy_indices.update(alloc["idx"] for alloc in node.active_allocations)
+
         for i in range(start, end):
              v = SamplerEngineNode.engine.voices[i]
              if not v.active and i not in busy_indices:
-                 return i
-        return self._steal_voice(start, end)
+                 return self._claim(i)
+        idx = self._steal_voice(start, end)
+        return self._claim(idx) if idx is not None else None
+
+    def _claim(self, idx):
+        """Mark voice idx as this node's, routed through its ~ outlets if patched."""
+        unit = getattr(self, 'unit', None)
+        SamplerEngineNode.engine.claim_voice(idx, unit,
+                                             routed=unit is not None and unit.patched)
+        return idx
 
     def _steal_voice(self, start, end):
         """The pool is full: take a voice rather than drop the trigger.
@@ -1829,19 +1870,20 @@ class PolyphonicSamplerNode(Node):
             data = args[0]
         else:
             data = args
-        # Wrap single [sid, fade] as [[sid, fade]]
-        if len(data) > 0 and not isinstance(data[0], list):
-            data = [data]
-        desired_state = self._parse_fader_data(data)
+        if len(data) == 0:
+            return
+        # A flat list is read as pairs by _parse_fader_data: [sid fade] and
+        # [sid fade sid fade ...] both work. (Wrapping it as [[...]] kept only
+        # the first pair, so [0 x 1 y] never reached sound 1.)
+        desired_state = self._parse_fader_data(list(data))
         self._apply_fader_state(desired_state)
 
     def on_fade(self):
         data = self.fade_input()
+        if isinstance(data, (tuple, np.ndarray)):
+            data = list(np.asarray(data).tolist()) if isinstance(data, np.ndarray) else list(data)
         if not isinstance(data, list) or len(data) == 0:
             return
-        # Wrap single [sid, fade] as [[sid, fade]]
-        if not isinstance(data[0], list):
-            data = [data]
         desired_state = self._parse_fader_data(data)
         self._apply_fader_state(desired_state)
 
@@ -1888,10 +1930,8 @@ class PolyphonicSamplerNode(Node):
             eff_vol = voice_params["volume"] * vol_mult
             eff_pitch = voice_params["pitch"] * pitch_mult
 
-            e = SamplerEngineNode.engine
-            if e:
-                e.set_voice_envelope(idx, voice_params["attack"], voice_params["decay"], voice_params["decay_curve"])
-                e.play_voice(idx, snd.sample, eff_vol, eff_pitch, start_pos=start_pos)
+            if SamplerEngineNode.engine:
+                self._start_voice_from(idx, snd, eff_vol, eff_pitch, start_pos)
 
                 self.active_allocations.append({
                     "idx": idx,
@@ -1901,6 +1941,22 @@ class PolyphonicSamplerNode(Node):
                     "time": time.time()
                 })
                 self.add_frame_task()
+
+    # Voice starts for the 'fade' and 'start_from' paths. Subclasses whose
+    # voices run in another engine mode (granular, scratch) override these,
+    # or those inlets would start plain play-through voices.
+
+    def _start_fader_voice(self, idx, snd, eff_vol, eff_pitch):
+        vp = snd.params
+        e = SamplerEngineNode.engine
+        e.set_voice_envelope(idx, 0.0, vp["decay"], vp["decay_curve"])
+        e.play_voice(idx, snd.sample, eff_vol, eff_pitch)
+
+    def _start_voice_from(self, idx, snd, eff_vol, eff_pitch, start_pos):
+        vp = snd.params
+        e = SamplerEngineNode.engine
+        e.set_voice_envelope(idx, vp["attack"], vp["decay"], vp["decay_curve"])
+        e.play_voice(idx, snd.sample, eff_vol, eff_pitch, start_pos=start_pos)
 
     def _parse_fader_data(self, data):
         desired_state = {}
@@ -1960,8 +2016,7 @@ class PolyphonicSamplerNode(Node):
                         eff_vol = voice_params["volume"] * fade
                         eff_pitch = voice_params["pitch"]
 
-                        SamplerEngineNode.engine.set_voice_envelope(idx, 0.0, voice_params["decay"], voice_params["decay_curve"])
-                        SamplerEngineNode.engine.play_voice(idx, snd.sample, eff_vol, eff_pitch)
+                        self._start_fader_voice(idx, snd, eff_vol, eff_pitch)
 
                         alloc_record = {
                             "idx": idx,
@@ -2044,8 +2099,12 @@ class PolyphonicSamplerNode(Node):
             # We must check the trigger time.
             grace_period = 0.2
             is_new = (now - alloc.get("time", 0)) < grace_period
-            
-            if v.active or is_new:
+            # Commands still queued (a trigger the audio thread has not reached,
+            # e.g. during a stall) mean the voice is about to start: dropping
+            # it here would leave it sounding with nothing able to reach it.
+            pending = not v._command_queue.empty()
+
+            if v.active or is_new or pending:
                 alive.append(alloc)
         
         last_count = getattr(self, 'last_output_count', -1)
@@ -2103,7 +2162,17 @@ class PolyphonicSamplerNode(Node):
             self.remove_frame_tasks()
         
     def custom_cleanup(self):
+        # Stop every voice this node holds: a looping one would otherwise
+        # sound forever once the node that could stop it is gone.
+        self._stop_all_voices()
+        PolyphonicSamplerNode._live_nodes.discard(self)
         unit = getattr(self, 'unit', None)
+        engine = SamplerEngineNode.engine
+        if unit is not None and engine is not None:
+            # Belt and braces: anything still claimed by this node's tap.
+            for v in engine.voices:
+                if v.owner is unit and v.active:
+                    v.release()
         if unit is not None:
             # Hand the voices back before the graph forgets this unit, or
             # they would stay routed with nothing left to render them.
@@ -2250,94 +2319,53 @@ class GranularSamplerNode(PolyphonicSamplerNode):
                     idx = alloc["idx"]
                     SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur, jp, jpi, jd)
 
+    # -- voice starting ------------------------------------------------------
+    #
+    # Every path that starts a voice on this node comes through here, so none
+    # can leave one in the engine's normal (play-through) mode, where it
+    # ignores the grain position.
+
+    def _start_granular_voice(self, idx, snd, eff_vol, eff_pitch, pos, attack=None):
+        e = SamplerEngineNode.engine
+        if e is None:
+            return False
+        vp = snd.params
+        e.set_voice_granular_params(idx, vp.get("density", GRANULAR_DEFAULTS["density"]), vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"]),
+                                    vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"]), vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"]),
+                                    vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"]))
+        e.set_voice_grain_position(idx, pos)
+        e.set_voice_envelope(idx, vp["attack"] if attack is None else attack,
+                             vp["decay"], vp["decay_curve"])
+        e.play_voice(idx, snd.sample, eff_vol, eff_pitch, mode='granular')
+        return True
+
+    def _start_fader_voice(self, idx, snd, eff_vol, eff_pitch):
+        # 'fade' inlet / message: granular at the current grain position.
+        self._start_granular_voice(idx, snd, eff_vol, eff_pitch,
+                                   any_to_float(self.pos_mod_input()), attack=0.0)
+
+    def _start_voice_from(self, idx, snd, eff_vol, eff_pitch, start_pos):
+        # 'start_from' gives a sample frame; as a grain position that is its
+        # place within the sound's playback range.
+        s_start = snd.sample.sample_start
+        s_end = snd.sample.sample_end
+        span = s_end - s_start
+        pos = (start_pos - s_start) / span if span > 0 else 0.0
+        self._start_granular_voice(idx, snd, eff_vol, eff_pitch, min(max(pos, 0.0), 1.0))
+
+    # -- inputs --------------------------------------------------------------
+
     def on_pos_change(self):
-        # Modulation from input pin
-        val = float(self.pos_mod_input())
+        val = any_to_float(self.pos_mod_input())
+        # Every voice this node holds, including one just triggered whose
+        # trigger the audio thread has not reached yet: commands are queued
+        # in order, so the position lands after the trigger.
         if SamplerEngineNode.engine:
             for alloc in self.active_allocations:
                 SamplerEngineNode.engine.set_voice_grain_position(alloc["idx"], val)
 
-    def on_trigger(self):
-        data = self.trigger_input()
-        # A bang plays the sound shown in 'sound_id', as a bare path loads
-        # into it -- so a button on 'trigger' does something. The input
-        # replays its previous value on a bang (None before any), so the
-        # flag is what says a bang arrived, not the data.
-        if self.trigger_input.received_bang or data == 'bang' or data == ['bang']:
-            data = [self.current_inspect_id]
-        
-        if isinstance(data, (int, float, str)):
-             data = [data]
-
-        # Fader Mode Override: [[id, vol, pos], ...]
-        if isinstance(data, list) and len(data) > 0 and isinstance(data[0], list):
-             self.handle_fader_list(data)
-             return
-             
-        # Standard Trigger: [id, pitch, vol]
-        # We need to reimplement super().on_trigger LOGIC here to inject granular params.
-        # Or let super spawn, then we update params immediately.
-        # But super spawns with standard logic.
-        # Copy-paste super logic is safest to ensure atomic param setup.
-        
-        if not data: return
-        # Re-implement trigger logic for granular
-        try:
-             sid = int(data[0])
-        except:
-             return
-        
-        if sid not in self.sounds: return
-
-        snd = self.sounds[sid]
-        
-        pitch_mult = 1.0
-        if len(data) > 1: pitch_mult = float(data[1])
-        
-        vol_mult = 1.0
-        if len(data) > 2: vol_mult = float(data[2])
-        
-        idx = self.find_free_voice()
-        if idx is not None:
-             vp = snd.params
-             eff_vol = vp["volume"] * vol_mult
-             eff_pitch = vp["pitch"] * pitch_mult
-             
-             e = SamplerEngineNode.engine
-             if e:
-                 # Standard Params
-                 e.set_voice_envelope(idx, vp["attack"], vp["decay"], vp["decay_curve"])
-                 
-                 # Granular Params from Sound
-                 d = vp.get("density", GRANULAR_DEFAULTS["density"])
-                 dur = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
-                 jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
-                 jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
-                 jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
-                 
-                 e.set_voice_mode(idx, "granular")
-                 e.set_voice_granular_params(idx, d, dur, jp, jpi, jd)
-                 
-                 # Default pos? 0.0 usually unless fader.
-                 # Actually, standard trigger doesn't set grain pos (keeps explicit set or 0?)
-                 # Voice defaults grain_pos to 0.5 or 0? 0.0.
-                 # Let's set to 0.0 on new trigger? Or randomize?
-                 # Standard behavior: Start at beginning.
-                 e.set_voice_grain_position(idx, 0.0)
-                 
-                 e.play_voice(idx, snd.sample, eff_vol, eff_pitch)
-                 
-                 self.active_allocations.append({
-                     "idx": idx,
-                     "sid": sid,
-                     "pitch": pitch_mult,
-                     "time": time.time()
-                 })
-
-                 self.add_frame_task()
-
     def handle_fader_list(self, data):
-        # Override to handle [id, vol, pos]
+        # [[id, vol, pos], ...] -- destructive: sounds not listed are stopped.
         desired_state = {}
         for item in data:
             if isinstance(item, (list, tuple, np.ndarray)) and len(item) >= 2:
@@ -2346,189 +2374,60 @@ class GranularSamplerNode(PolyphonicSamplerNode):
                     vol = float(item[1])
                     pos = float(item[2]) if len(item) > 2 else 0.0
                     desired_state[sid] = {"vol": vol, "pos": pos}
-                except:
+                except (TypeError, ValueError):
                     pass
 
-        active_sids = set()
-        for alloc in self.active_allocations:
-            active_sids.add(alloc["sid"])
-        
-        busy_indices = {alloc["idx"] for alloc in self.active_allocations}
-        
+        active_sids = {alloc["sid"] for alloc in self.active_allocations}
+        engine = SamplerEngineNode.engine
+
         for sid, state in desired_state.items():
             vol = state["vol"]
             pos = state["pos"]
-            
-            if sid not in self.sounds: continue
-            
+            if sid not in self.sounds:
+                continue
+            snd = self.sounds[sid]
+
             if sid in active_sids:
-                # Update existing
                 for alloc in self.active_allocations:
                     if alloc["sid"] == sid:
                         idx = alloc["idx"]
                         alloc["fade"] = vol
-                        
                         if vol <= 0.001:
                             if alloc.get("fade_zero_since") is None:
                                 alloc["fade_zero_since"] = time.time()
                         else:
                             alloc["fade_zero_since"] = None
-                        
-                        snd = self.sounds[sid]
-                        eff_vol = snd.params["volume"] * vol
-                        
-                        if SamplerEngineNode.engine:
-                            SamplerEngineNode.engine.set_voice_volume(idx, eff_vol)
-                            SamplerEngineNode.engine.set_voice_grain_position(idx, pos)
-            else:
-                # Start new
-                if vol > 0.0:
-                    idx = self.find_free_voice()
-                    if idx is not None and idx not in busy_indices:
-                        if SamplerEngineNode.engine:
-                            snd = self.sounds[sid]
-                            vp = snd.params
-                            
-                            eff_vol = vp["volume"] * vol
-                            eff_pitch = vp["pitch"]
-                            
-                            # Granular Params from Sound (Per-Sound!)
-                            d = vp.get("density", GRANULAR_DEFAULTS["density"])
-                            dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
-                            jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
-                            jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
-                            jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
-                            
-                            SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
-                            SamplerEngineNode.engine.set_voice_grain_position(idx, pos)
-                            
-                            SamplerEngineNode.engine.set_voice_envelope(idx, 0.0, vp["decay"], vp["decay_curve"])
-                            SamplerEngineNode.engine.play_voice(idx, snd.sample, eff_vol, eff_pitch, mode='granular')
-                            
-                            alloc_record = {
-                                "idx": idx,
-                                "sid": sid,
-                                "pitch": 1.0, 
-                                "time": time.time(),
-                                "fade": vol,
-                                "fade_zero_since": None
-                            }
-                            self.active_allocations.append(alloc_record)
-                            busy_indices.add(idx)
-                            self.add_frame_task()
- 
-    def on_pos_change(self):
-        val = any_to_float(self.pos_mod_input())
-        # Update all active granular voices for this node?
-        # Or just the last one?
-        # Usually, a modulation input affects ALL voices spawned by this node, 
-        # or we need a way to map.
-        # Simple approach: Update all active voices belonging to this node.
-        
-        if SamplerEngineNode.engine:
-            for alloc in self.active_allocations:
-                 idx = alloc["idx"]
-                 # Check if voice is actually active?
-                 if SamplerEngineNode.engine.voices[idx].active:
-                     SamplerEngineNode.engine.set_voice_grain_position(idx, val)
+                        if engine:
+                            engine.set_voice_volume(idx, snd.params["volume"] * vol)
+                            engine.set_voice_grain_position(idx, pos)
+            elif vol > 0.0 and engine:
+                idx = self.find_free_voice()
+                if idx is not None:
+                    vp = snd.params
+                    self._start_granular_voice(idx, snd, vp["volume"] * vol, vp["pitch"],
+                                               pos, attack=0.0)
+                    self.active_allocations.append({
+                        "idx": idx,
+                        "sid": sid,
+                        "pitch": 1.0,
+                        "time": time.time(),
+                        "fade": vol,
+                        "fade_zero_since": None
+                    })
+                    self.add_frame_task()
 
-    def handle_fader_list(self, data):
-        # Override to handle [id, vol, pos]
-        desired_state = {}
-        for item in data:
-            if isinstance(item, (list, tuple, np.ndarray)) and len(item) >= 2:
-                try:
-                    sid = int(item[0])
-                    vol = float(item[1])
-                    pos = float(item[2]) if len(item) > 2 else 0.0
-                    desired_state[sid] = {"vol": vol, "pos": pos}
-                except:
-                    pass
-
-        active_sids = set()
-        for alloc in self.active_allocations:
-            active_sids.add(alloc["sid"])
-        
-        busy_indices = {alloc["idx"] for alloc in self.active_allocations}
-        
-        for sid, state in desired_state.items():
-            vol = state["vol"]
-            pos = state["pos"]
-            
-            if sid not in self.sounds: continue
-            
-            if sid in active_sids:
-                # Update existing
-                for alloc in self.active_allocations:
-                    if alloc["sid"] == sid:
-                        idx = alloc["idx"]
-                        alloc["fade"] = vol
-                        
-                        if vol <= 0.001:
-                            if alloc.get("fade_zero_since") is None:
-                                alloc["fade_zero_since"] = time.time()
-                        else:
-                            alloc["fade_zero_since"] = None
-                        
-                        snd = self.sounds[sid]
-                        eff_vol = snd.params["volume"] * vol
-                        
-                        if SamplerEngineNode.engine:
-                            SamplerEngineNode.engine.set_voice_volume(idx, eff_vol)
-                            SamplerEngineNode.engine.set_voice_grain_position(idx, pos)
-            else:
-                # Start new
-                if vol > 0.0:
-                    idx = self.find_free_voice()
-                    if idx is not None and idx not in busy_indices:
-                        if SamplerEngineNode.engine:
-                            snd = self.sounds[sid]
-                            vp = snd.params
-                            
-                            eff_vol = vp["volume"] * vol
-                            eff_pitch = vp["pitch"]
-                            
-                            # Granular Params from Sound (Per-Sound!)
-                            d = vp.get("density", GRANULAR_DEFAULTS["density"])
-                            dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
-                            jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
-                            jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
-                            jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
-                            
-                            SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
-                            SamplerEngineNode.engine.set_voice_grain_position(idx, pos)
-                            
-                            SamplerEngineNode.engine.set_voice_envelope(idx, 0.0, vp["decay"], vp["decay_curve"])
-                            SamplerEngineNode.engine.play_voice(idx, snd.sample, eff_vol, eff_pitch, mode='granular')
-                            
-                            alloc_record = {
-                                "idx": idx,
-                                "sid": sid,
-                                "pitch": 1.0, 
-                                "time": time.time(),
-                                "fade": vol,
-                                "fade_zero_since": None
-                            }
-                            self.active_allocations.append(alloc_record)
-                            busy_indices.add(idx)
-
-                            self.add_frame_task()
- 
         # Stop missing
-        for alloc in self.active_allocations:
-            if alloc["sid"] not in desired_state:
-                if SamplerEngineNode.engine:
-                    SamplerEngineNode.engine.stop_voice(alloc["idx"])
+        if engine:
+            for alloc in self.active_allocations:
+                if alloc["sid"] not in desired_state:
+                    engine.stop_voice(alloc["idx"])
 
     def on_midi(self):
         data = self.midi_input()
         if not isinstance(data, list) or len(data) < 2:
             return
-            
+
         sid = None
-        note = 0
-        vel = 0
-        
         try:
             if len(data) == 3:
                 sid = int(data[0])
@@ -2537,59 +2436,39 @@ class GranularSamplerNode(PolyphonicSamplerNode):
             else:
                 note = int(data[0])
                 vel = int(data[1])
-        except:
+        except (TypeError, ValueError):
             return
-            
-        if vel > 0:
-            # Note On
-            if sid is None:
-                sid = self.current_inspect_id
-                if sid is None:
-                    if len(self.sounds) > 0:
-                        sid = next(iter(self.sounds))
-                    else:
-                        return
-            
-            if sid not in self.sounds:
-                return
-                
-            snd = self.sounds[sid]
-            vol_mult = vel / 127.0
-            
-            idx = self.find_free_voice()
-            if idx is not None:
-                vp = snd.params
-                
-                eff_vol = vp["volume"] * vol_mult
-                eff_pitch = vp["pitch"] # Use sound pitch, ignore MIDI note pitch
-                
-                # Granular Params
-                d = vp.get("density", GRANULAR_DEFAULTS["density"])
-                dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
-                jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
-                jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
-                jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
-                
-                if SamplerEngineNode.engine:
-                    SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
-                    
-                    # Ensure position is set
-                    pos_val = any_to_float(self.pos_mod_input())
-                    SamplerEngineNode.engine.set_voice_grain_position(idx, pos_val)
 
-                    SamplerEngineNode.engine.set_voice_envelope(idx, vp["attack"], vp["decay"], vp["decay_curve"])
-                    SamplerEngineNode.engine.play_voice(idx, snd.sample, eff_vol, eff_pitch, mode='granular')
-                    
-                    self.active_allocations.append({
-                        "idx": idx,
-                        "sid": sid,
-                        "pitch": 1.0,
-                        "midi_note": note,
-                        "time": time.time()
-                    })
-                    self.add_frame_task()
-        else:
-             super().on_midi()
+        if vel <= 0:
+            # Note off: release by note, as the base node does.
+            super().on_midi()
+            return
+
+        if sid is None:
+            sid = self.current_inspect_id
+            if sid is None:
+                if len(self.sounds) > 0:
+                    sid = next(iter(self.sounds))
+                else:
+                    return
+        if sid not in self.sounds:
+            return
+
+        snd = self.sounds[sid]
+        idx = self.find_free_voice()
+        if idx is not None:
+            vp = snd.params
+            # Sound pitch only: MIDI notes do not transpose grains.
+            if self._start_granular_voice(idx, snd, vp["volume"] * (vel / 127.0), vp["pitch"],
+                                          any_to_float(self.pos_mod_input())):
+                self.active_allocations.append({
+                    "idx": idx,
+                    "sid": sid,
+                    "pitch": 1.0,
+                    "midi_note": note,
+                    "time": time.time()
+                })
+                self.add_frame_task()
 
     def on_trigger(self):
         data = self.trigger_input()
@@ -2599,91 +2478,49 @@ class GranularSamplerNode(PolyphonicSamplerNode):
         # flag is what says a bang arrived, not the data.
         if self.trigger_input.received_bang or data == 'bang' or data == ['bang']:
             data = [self.current_inspect_id]
-        
+
         if isinstance(data, (int, float, str)):
-             data = [data]
+            data = [data]
 
         # Fader Mode Override: [[id, vol, pos], ...]
         if isinstance(data, list) and len(data) > 0 and isinstance(data[0], list):
-             self.handle_fader_list(data)
-             return
-             
+            self.handle_fader_list(data)
+            return
+
         # Standard Trigger: [id, pitch, vol]
-        if not data: return
+        if not data:
+            return
         try:
-             sid = int(data[0])
-        except:
-             return
-        
+            sid = int(data[0])
+        except (TypeError, ValueError):
+            return
         if sid not in self.sounds:
             return
 
         snd = self.sounds[sid]
-        
-        pitch_mult = 1.0
-        if len(data) > 1: pitch_mult = float(data[1])
-        
-        vol_mult = 1.0
-        if len(data) > 2: vol_mult = float(data[2])
-        
-        # Allocate
+        pitch_mult = float(data[1]) if len(data) > 1 else 1.0
+        vol_mult = float(data[2]) if len(data) > 2 else 1.0
+
         if self.mono_mode_input():
             self._stop_all_voices()
         idx = self.find_free_voice()
         if idx is not None:
-             vp = snd.params
-             
-             eff_vol = vp["volume"] * vol_mult
-             eff_pitch = vp["pitch"] * pitch_mult
-             
-             # Granular Params from Sound
-             d = vp.get("density", GRANULAR_DEFAULTS["density"])
-             dur_s = vp.get("grain_dur", GRANULAR_DEFAULTS["grain_dur"])
-             jp = vp.get("jitter_pos", GRANULAR_DEFAULTS["jitter_pos"])
-             jpi = vp.get("jitter_pitch", GRANULAR_DEFAULTS["jitter_pitch"])
-             jd = vp.get("jitter_dur", GRANULAR_DEFAULTS["jitter_dur"])
-             
-             if SamplerEngineNode.engine:
-                 SamplerEngineNode.engine.set_voice_granular_params(idx, d, dur_s, jp, jpi, jd)
-                 # Wait, position modulation?
-                 # If using trigger, position mod input pin is used in real-time.
-                 # But we might want start pos? No, Granular engine reads pos mod.
-                 # We just need to ensure start pos is what? 
-                 # Usually grain pos is driven by set_voice_grain_position command.
-                 # on_pos_change handles the pin.
-                 # Do we need to force it?
-                 # If we don't, it stays at last value.
-                 # Let's read the pin now to be sync.
-                 pos_val = any_to_float(self.pos_mod_input())
-                 SamplerEngineNode.engine.set_voice_grain_position(idx, pos_val)
-
-                 SamplerEngineNode.engine.set_voice_envelope(idx, vp["attack"], vp["decay"], vp["decay_curve"])
-                 SamplerEngineNode.engine.play_voice(idx, snd.sample, eff_vol, eff_pitch, mode='granular')
-                 
-                 # Looping?
-                 # Granular voices usually run until stopped or if envelope ends.
-                 # But play_voice sets `voice.looping = sample.loop`.
-                 # Granular engine ignores loop flag usually? 
-                 # It just spawns grains based on active state.
-                 # If sample.loop is true, does it matter?
-                 # Voice.looping is used in `_process_granular`? No.
-                 # `_process_granular` runs while `active` is true.
-                 # `active` is managed by envelope/release.
-                 
-                 self.last_voice_idx = idx
-                 
-                 self.last_voice_idx = idx
-                 
-                 # Track allocation
-                 self.active_allocations.append({
-                     "idx": idx,
-                     "sid": sid,
-                     "pitch": pitch_mult,
-                     "time": time.time(),
-                     "fade": 1.0,
-                     "fade_zero_since": None
-                 })
-                 self.add_frame_task()
+            vp = snd.params
+            # Granular voices run until stopped: there is no end of sample
+            # to release them, and the sound's loop flag plays no part.
+            if self._start_granular_voice(idx, snd, vp["volume"] * vol_mult,
+                                          vp["pitch"] * pitch_mult,
+                                          any_to_float(self.pos_mod_input())):
+                self.last_voice_idx = idx
+                self.active_allocations.append({
+                    "idx": idx,
+                    "sid": sid,
+                    "pitch": pitch_mult,
+                    "time": time.time(),
+                    "fade": 1.0,
+                    "fade_zero_since": None
+                })
+                self.add_frame_task()
 
 
 class ScratchSamplerNode(PolyphonicSamplerNode):
@@ -2712,6 +2549,23 @@ class ScratchSamplerNode(PolyphonicSamplerNode):
         self.edit_loop_start = DummyWidget()
         self.edit_loop_end = DummyWidget()
         self.edit_cross = DummyWidget()
+
+    def _start_scratch_voice(self, idx, snd, eff_vol, target, attack=None, start_pos=None):
+        vp = snd.params
+        e = SamplerEngineNode.engine
+        e.set_voice_envelope(idx, vp["attack"] if attack is None else attack,
+                             vp["decay"], vp["decay_curve"])
+        e.set_voice_scratch_params(idx, float(self.max_vel_input()), float(self.accel_input()))
+        e.set_voice_scratch_tuning(idx, float(self.thresh_input()), float(self.curve_input()))
+        e.set_voice_scratch_target(idx, target)
+        e.play_voice(idx, snd.sample, eff_vol, 0.0, mode='scratch', start_pos=start_pos)
+
+    def _start_fader_voice(self, idx, snd, eff_vol, eff_pitch):
+        target = float(self.pos_input()) * len(snd.sample.data)
+        self._start_scratch_voice(idx, snd, eff_vol, target, attack=0.0)
+
+    def _start_voice_from(self, idx, snd, eff_vol, eff_pitch, start_pos):
+        self._start_scratch_voice(idx, snd, eff_vol, float(start_pos), start_pos=start_pos)
 
     def on_pos_change(self):
         val = float(self.pos_input())

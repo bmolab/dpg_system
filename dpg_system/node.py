@@ -9,6 +9,7 @@ from rapidfuzz import fuzz, process as fuzz_process
 import sys
 import os
 import threading
+import time
 import textwrap
 from pathlib import Path
 
@@ -1480,6 +1481,36 @@ class TextInput(StringWidget):
         dpg.add_input_text(label=self._label, width=self._zoomed(self.widget_width), tag=self.uuid,
                            user_data=self.node, default_value=self.default_value, on_enter=True,
                            callback=self.clickable_changed)
+
+    # Enter fires the on_enter callback AND deactivates the field, and the
+    # deactivated-after-edit handler sends again: one Enter, two sends (a
+    # prompt typed into a 'string' node reached qwen_moe twice). Whichever
+    # path comes first sends; the other, carrying the same text within a
+    # moment, is the same keystroke and is dropped.
+    _PAIR_WINDOW = 0.5
+
+    def _is_echo(self, path):
+        text = dpg.get_value(self.uuid) if dpg.does_item_exist(self.uuid) else None
+        now = time.time()
+        last = getattr(self, '_last_send', None)
+        self._last_send = (path, text, now)
+        if last is None:
+            return False
+        last_path, last_text, last_time = last
+        if last_path != path and last_text == text and now - last_time < self._PAIR_WINDOW:
+            self._last_send = None   # the pair is consumed
+            return True
+        return False
+
+    def clickable_changed(self) -> None:
+        if self._is_echo('enter'):
+            return
+        super().clickable_changed()
+
+    def value_changed(self, uuid: int = -1, force: bool = False) -> None:
+        if force and self._is_echo('deactivate'):
+            return
+        super().value_changed(uuid, force)
 
     def _convert_and_set(self, data):
         super()._convert_and_set(data, strip=True)
@@ -3939,12 +3970,38 @@ class Node:
         property = self.property_registery.get(message)
         if property is None:
             return
+        # A message to a button is the press itself, with or without
+        # arguments. It does exactly what a click does, which includes
+        # executing the node when its input triggers execution. Arguments
+        # ride along for that one press ('save /path/take.npz', 'clear_sound 3'):
+        # the callback reads them from the button, which otherwise holds
+        # nothing, so a later plain click does not see them.
+        if property.widget is not None and property.widget.widget == 'button':
+            widget = property.widget
+            if len(args) == 0:
+                widget._propagate_changes(self.active_input)
+                return
+            data = args[0] if len(args) == 1 else list(args)
+            is_input = isinstance(property, NodeInput)
+            held_value = widget.value
+            if is_input:
+                held_data = property._data
+                property._data = data
+                property.fresh_input = True
+            else:
+                widget.value = data
+            try:
+                widget._propagate_changes(self.active_input)
+            finally:
+                widget.value = held_value
+                if is_input:
+                    property._data = held_data
+                    property.fresh_input = False
+            return
         if len(args) == 1:
             property.set(args[0])
         elif len(args) > 0:
             property.set(args)
-        # A bare message carries no value -- 'reset' to a button property is
-        # the press itself -- so there is nothing to set, only the callback.
         if property.widget is not None:
             if property.widget.callback is not None:
                 property.widget.edited = True

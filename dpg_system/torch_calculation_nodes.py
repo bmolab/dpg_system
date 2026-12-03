@@ -120,7 +120,7 @@ class TorchDistributionNode(TorchNode):
         super().__init__(label, data, args)
 
         self.distribution = torch.distributions.bernoulli.Bernoulli(probs=0.5)
-        self.input = self.add_input('trigger', triggers_execution=True)
+        self.input = self.add_input('trigger', widget_type='button', widget_width=0, triggers_execution=True)
         self.probability = self.add_input('probability', widget_type='drag_float', min=0.0, max=1.0, default_value=0.5, callback=self.prob_changed)
         self.output = self.add_output('tensor out')
 

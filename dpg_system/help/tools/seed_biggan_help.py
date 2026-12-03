@@ -81,6 +81,9 @@ with. 'seed' makes a latent from a number, the same one every time; 'randomize'
 picks a new seed. 'latent out' sends the latent of each picture, so one you
 like can be stored and returned to, or blended with another.
 
+GLIDE:
+'glide' (seconds) eases the picture from one class mix to the next instead of switching at once: each frame it moves part of the way, about two thirds in 'glide' seconds and nearly all of it in three times that. A stream of class mixes, such as neural_probe's 'class mix' looking at biggan's own pictures, is then followed slowly, and passing changes of mind blend through rather than flicker. 0 switches at once.
+
 TRUNCATION:
 The latent is multiplied by 'truncation' before use. Low values (0.3) give
 typical, clean, similar pictures; 1.0 gives the most variety and the most
@@ -122,6 +125,9 @@ Checkbox. 'category' paints a fading trail that settles on the newest class.
 
 fade:
 Seconds for a painted class to fade from full strength to nothing.
+
+glide:
+Seconds to ease into a new class; 0 = at once.
 
 truncation:
 0.02 to 1. Makes a picture.

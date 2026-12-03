@@ -100,7 +100,7 @@ links = [
     ('sh', 'body 1 quaternions', 'buf', 'input'),
     ('take', 'quaternions', 'buf', 'input'),
     ('buf', 'out', 'reg', 'input'),
-    ('btn', '', 'reg', 'trigger'),
+    ('btn', '', 'reg', 'sample_and_send'),
     ('reg', 'out', 'et', 'take in'),
     ('reg', 'out', 'hs', 'take in'),
     # the turn: measured into the dials, the dials into the correction

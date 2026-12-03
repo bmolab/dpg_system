@@ -18,6 +18,12 @@ Starting and stopping run on a worker thread (stopping takes the SDK about two
 seconds). Samples are drained once per frame on the main thread, so each frame
 delivers every sample that arrived since the last one.
 
+The envelope is the rectified, smoothed EMG. 'whiten' differences successive
+samples before rectifying (steadier for the same smoothing; changes the
+envelope's scale). 'adaptive' smooths at 'smoothing (ms)' while the level holds
+and follows at 'fast smoothing (ms)' when it moves by more than 'adapt
+threshold' times its ordinary jitter, which is learned per channel.
+
 Messages to the 'in' inlet (armband only):
     beep / boop                    sound the armband's buzzer
     mode emg | impedance | test    switch the armband's measuring mode
@@ -77,6 +83,13 @@ class OnePole:
         if self.state is not None:
             self.state = None
 
+    def set_difference(self, on):
+        """Sample-to-sample difference: a crude whitening filter for EMG, whose
+        energy is mostly at the low end of the band. Off is a pass-through."""
+        self.b = np.array([1.0, -1.0]) if on else np.array([1.0, 0.0])
+        self.a = np.array([1.0, 0.0])
+        self.state = None
+
     def reset(self):
         self.state = None
 
@@ -88,6 +101,96 @@ class OnePole:
             self.state = lfilter_zi(self.b, self.a)[:, None] * block[0][None, :]
         out, self.state = lfilter(self.b, self.a, block, axis=0, zi=self.state)
         return out
+
+
+# standard deviation / mean of the absolute value of Gaussian noise
+RECTIFIED_NOISE_SPREAD = 0.756
+
+
+class AdaptiveSmoother:
+    """Smoother for a rectified noise-like signal (blocks shaped [samples,
+    channels]) that is heavy while the level holds and opens up when it moves.
+
+    A fast estimate runs beside the output. Rectified EMG wobbles in proportion
+    to its own level, so the gap between the two is taken as a fraction of the
+    level, and its usual size on a steady contraction is learned per channel
+    (it depends on how correlated neighbouring samples are, which is not known
+    in advance). The gap counted in those usual sizes drives a soft valve: well
+    under 'threshold' the slow time constant rules, well over it the output
+    follows at the fast one, with a continuous blend between.
+
+    After the valve has opened, the averaging does not drop straight back to
+    the slow time constant: it lengthens sample by sample, as a running average
+    begun at the change would, so the level before the change is forgotten
+    quickly and the output still settles to the slow steadiness."""
+
+    LEARN_SECONDS = 2.0
+
+    def __init__(self):
+        self.slow_step = 1.0
+        self.fast_step = 1.0
+        self.learn_step = 0.001
+        self.first_guess = 1.0
+        self.threshold = 4.0
+        self.fast = None
+        self.out = None
+        self.usual = None           # mean square of the steady gap, as a fraction of the level
+        self.step = None            # how far the output moves towards each new sample
+
+    def set(self, slow_ms, fast_ms, threshold, rate):
+        fast_ms = min(fast_ms, slow_ms)
+        slow_keep = float(np.exp(-1000.0 / (slow_ms * rate))) if slow_ms > 0 else 0.0
+        fast_keep = float(np.exp(-1000.0 / (fast_ms * rate))) if fast_ms > 0 else 0.0
+        self.slow_step = 1.0 - slow_keep
+        self.fast_step = 1.0 - fast_keep
+        self.learn_step = 1.0 - float(np.exp(-1.0 / (self.LEARN_SECONDS * rate)))
+        # starting point until it has been learned: independent samples, doubled
+        # because real samples are not independent
+        wobble = 2.0 * RECTIFIED_NOISE_SPREAD * np.sqrt((1.0 - fast_keep) / (1.0 + fast_keep))
+        self.first_guess = max(wobble * wobble, 1e-6)
+        self.threshold = max(float(threshold), 1e-3)
+        self.usual = None
+        self.step = None
+
+    def reset(self):
+        self.fast = None
+        self.out = None
+        self.usual = None
+        self.step = None
+
+    def __call__(self, block):
+        if self.out is None or self.out.shape[0] != block.shape[1]:
+            self.fast = block[0].astype(np.float64)
+            self.out = self.fast.copy()
+            self.usual = None
+        if self.usual is None:
+            self.usual = np.full(block.shape[1], self.first_guess)
+            self.step = np.full(block.shape[1], self.slow_step)
+        fast, out, usual, step = self.fast, self.out, self.usual, self.step
+        slow_step, fast_step, learn_step = self.slow_step, self.fast_step, self.learn_step
+        span = fast_step - slow_step
+        threshold_sq = self.threshold * self.threshold
+        result = np.empty(block.shape, dtype=np.float64)
+        for i in range(block.shape[0]):
+            x = block[i]
+            fast = fast + fast_step * (x - fast)
+            # the smaller of the two levels is the reference, so a release
+            # opens the valve as readily as an onset
+            gap = (fast - out) / (np.minimum(fast, out) + 1e-12)
+            gap_sq = gap * gap
+            ratio = gap_sq / (usual * threshold_sq)
+            ratio = ratio * ratio
+            valve = ratio / (ratio + 1.0)
+            # the step shrinks as a running average's would (1/n), down to the
+            # slow step; the valve pushes it back up
+            step = np.maximum(np.maximum(step / (1.0 + step), slow_step), slow_step + span * valve)
+            out = out + step * (x - out)
+            # learn the usual gap only while the valve is shut, so real changes
+            # of level do not teach it to expect big gaps
+            usual = usual + learn_step * (1.0 - valve) * (gap_sq - usual)
+            result[i] = out
+        self.fast, self.out, self.usual, self.step = fast, out, usual, step
+        return result
 
 
 class MindRoveNode(Node):
@@ -126,6 +229,9 @@ class MindRoveNode(Node):
 
         self.highpass = OnePole()
         self.smoother = OnePole()
+        self.whitener = OnePole()
+        self.adaptive_smoother = AdaptiveSmoother()
+        self.adaptive = False
         self.receiving = False
         self.last_data_time = 0.0
         self.sample_count = 0
@@ -153,6 +259,16 @@ class MindRoveNode(Node):
                                                min=0.0, max=200.0, callback=self.filters_changed)
         self.smoothing_option = self.add_option('smoothing (ms)', widget_type='drag_float', default_value=100.0,
                                                 min=0.0, max=5000.0, callback=self.filters_changed)
+        self.whiten_option = self.add_option('whiten', widget_type='checkbox', default_value=False,
+                                             callback=self.filters_changed)
+        self.adaptive_option = self.add_option('adaptive', widget_type='checkbox', default_value=False,
+                                               callback=self.filters_changed)
+        self.fast_smoothing_option = self.add_option('fast smoothing (ms)', widget_type='drag_float',
+                                                     default_value=20.0, min=0.0, max=5000.0,
+                                                     callback=self.filters_changed)
+        self.adapt_threshold_option = self.add_option('adapt threshold', widget_type='drag_float',
+                                                      default_value=4.0, min=0.1, max=20.0,
+                                                      callback=self.filters_changed)
         self.print_debug_option = self.add_option('print debug', widget_type='checkbox', default_value=False,
                                                   callback=self.debug_changed)
 
@@ -196,8 +312,20 @@ class MindRoveNode(Node):
     def set_filters(self):
         highpass = self.highpass_option()
         smoothing = self.smoothing_option()
+        fast = self.fast_smoothing_option()
+        threshold = self.adapt_threshold_option()
+        smoothing = 100.0 if smoothing is None else any_to_float(smoothing)
         self.highpass.set_highpass(20.0 if highpass is None else any_to_float(highpass), self.rate)
-        self.smoother.set_smoothing(100.0 if smoothing is None else any_to_float(smoothing), self.rate)
+        self.smoother.set_smoothing(smoothing, self.rate)
+        self.whitener.set_difference(bool(self.whiten_option()))
+        self.adaptive_smoother.set(smoothing, 20.0 if fast is None else any_to_float(fast),
+                                   4.0 if threshold is None else any_to_float(threshold), self.rate)
+        adaptive = bool(self.adaptive_option())
+        if adaptive != self.adaptive:
+            # start the newly chosen smoother from the incoming level
+            self.smoother.reset()
+            self.adaptive_smoother.reset()
+            self.adaptive = adaptive
 
     def debug_changed(self):
         if not mindrove_available:
@@ -342,6 +470,8 @@ class MindRoveNode(Node):
                 self.receiving = False
                 self.highpass.reset()
                 self.smoother.reset()
+                self.whitener.reset()
+                self.adaptive_smoother.reset()
                 self.set_status('no data - ' + self.waiting_text())
             return
 
@@ -384,6 +514,7 @@ class MindRoveNode(Node):
 
         if len(self.emg_rows) > 0:
             emg = self.highpass(data[self.emg_rows].T)
-            envelope = self.smoother(np.abs(emg))
+            rectified = np.abs(self.whitener(emg))
+            envelope = self.adaptive_smoother(rectified) if self.adaptive else self.smoother(rectified)
             self.emg_output.send(emg.astype(np.float32))
             self.envelope_output.send(envelope[-1].astype(np.float32))
