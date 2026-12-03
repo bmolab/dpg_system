@@ -1,0 +1,258 @@
+{
+    "height": 591,
+    "width": 1795,
+    "position": [
+        100,
+        100
+    ],
+    "id": 163,
+    "name": "np_line_array_test",
+    "path": "/Users/drokeby/dpg_system/examples/np_line_array_test.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 194,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "name": "take",
+            "id": 248,
+            "position_x": 34,
+            "position_y": 52,
+            "width": 123,
+            "height": 192,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "on/off",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "speed",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "frame",
+                    "value": 7251,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "dump",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "path",
+                    "value": "/Users/drokeby/dpg_system/dpg_system/take.npz",
+                    "value_type": "string"
+                }
+            }
+        },
+        "2": {
+            "name": "active_joints",
+            "id": 324,
+            "position_x": 185,
+            "position_y": 177,
+            "width": 144,
+            "height": 48,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "3": {
+            "name": "gl_line_array",
+            "id": 359,
+            "position_x": 485,
+            "position_y": 159,
+            "width": 185,
+            "height": 258,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "alpha_fade",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "accent_motion",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "accent_colour",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "3": {
+                    "name": "accent_scale",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "line_width",
+                    "value": 1,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "selected_joints",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "color index",
+                    "value": 5,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "color_control",
+                    "value": [
+                        20.50196075439453,
+                        168.74510192871094,
+                        234.49411010742188,
+                        1.0
+                    ],
+                    "value_type": "list"
+                }
+            }
+        },
+        "4": {
+            "name": "gl_context",
+            "id": 427,
+            "position_x": 480,
+            "position_y": 38,
+            "width": 70,
+            "height": 66,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "fov",
+                    "value": 60.0,
+                    "value_type": "float"
+                }
+            }
+        },
+        "5": {
+            "name": "gl_translate",
+            "id": 453,
+            "position_x": 597,
+            "position_y": 17,
+            "width": 99,
+            "height": 120,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "x",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "y",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "z",
+                    "value": -0.7900000214576721,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "reset",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "6": {
+            "init": "np.rolling_buffer 400 20 3",
+            "name": "np.rolling_buffer",
+            "id": 517,
+            "position_x": 348,
+            "position_y": 178,
+            "width": 113,
+            "height": 48,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 248,
+            "source_node_name": "take",
+            "source_output_index": 1,
+            "source_output_name": "positions",
+            "dest_node": 324,
+            "dest_node_name": "active_joints",
+            "dest_input_index": 0,
+            "dest_input_name": "full pose quats in"
+        },
+        "1": {
+            "source_node": 324,
+            "source_node_name": "active_joints",
+            "source_output_index": 0,
+            "source_output_name": "active joint quats out",
+            "dest_node": 517,
+            "dest_node_name": "np.rolling_buffer",
+            "dest_input_index": 0,
+            "dest_input_name": "input"
+        },
+        "2": {
+            "source_node": 427,
+            "source_node_name": "gl_context",
+            "source_output_index": 0,
+            "source_output_name": "gl_chain",
+            "dest_node": 453,
+            "dest_node_name": "gl_translate",
+            "dest_input_index": 0,
+            "dest_input_name": "gl chain in"
+        },
+        "3": {
+            "source_node": 453,
+            "source_node_name": "gl_translate",
+            "source_output_index": 0,
+            "source_output_name": "gl chain out",
+            "dest_node": 359,
+            "dest_node_name": "gl_line_array",
+            "dest_input_index": 0,
+            "dest_input_name": "gl chain in"
+        },
+        "4": {
+            "source_node": 517,
+            "source_node_name": "np.rolling_buffer",
+            "source_output_index": 0,
+            "source_output_name": "out",
+            "dest_node": 359,
+            "dest_node_name": "gl_line_array",
+            "dest_input_index": 1,
+            "dest_input_name": "array"
+        }
+    }
+}

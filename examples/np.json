@@ -1,0 +1,1025 @@
+{
+    "height": 736,
+    "width": 1311,
+    "position": [
+        100,
+        100
+    ],
+    "id": 194,
+    "name": "np",
+    "path": "/Users/drokeby/dpg_system/examples/np.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 225,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "name": "info",
+            "id": 321,
+            "position_x": 254,
+            "position_y": 347,
+            "width": 229,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "info",
+                    "value": "array[4, 4] float32",
+                    "value_type": "string"
+                }
+            }
+        },
+        "2": {
+            "name": "np.edit",
+            "id": 347,
+            "position_x": 725,
+            "position_y": 87,
+            "width": 256,
+            "height": 70,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "indices",
+                    "value": ":, :",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "values",
+                    "value": "[1. 0. 0. 1.]",
+                    "value_type": "string"
+                }
+            }
+        },
+        "3": {
+            "name": "list",
+            "id": 432,
+            "position_x": 269,
+            "position_y": 35,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "1.0 0.0 0.0 1.0",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "4": {
+            "init": "np.rand 20 4",
+            "name": "np.rand",
+            "id": 488,
+            "position_x": 115,
+            "position_y": 108,
+            "width": 123,
+            "height": 98,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "min",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "max",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "dim 0",
+                    "value": 4,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "dim 1",
+                    "value": 4,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "dtype",
+                    "value": "float32",
+                    "value_type": "string"
+                }
+            }
+        },
+        "5": {
+            "name": "array",
+            "id": 582,
+            "position_x": 421,
+            "position_y": 35,
+            "width": 64,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "shape",
+                    "value": "",
+                    "value_type": "string"
+                }
+            }
+        },
+        "6": {
+            "name": "info",
+            "id": 674,
+            "position_x": 699,
+            "position_y": 19,
+            "width": 229,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "info",
+                    "value": "array[1, 4] float",
+                    "value_type": "string"
+                }
+            }
+        },
+        "7": {
+            "name": "vector",
+            "id": 700,
+            "position_x": 659,
+            "position_y": 292,
+            "width": 88,
+            "height": 294,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "zero",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "vector format",
+                    "value": "numpy",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "0",
+                    "value": 0.22967129945755005,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "1",
+                    "value": 0.6950150728225708,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "2",
+                    "value": 0.14865952730178833,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "3",
+                    "value": 0.08601349592208862,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "4",
+                    "value": 0.9724258780479431,
+                    "value_type": "float"
+                },
+                "7": {
+                    "name": "5",
+                    "value": 0.28416526317596436,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "6",
+                    "value": 0.21473383903503418,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "7",
+                    "value": 0.5431596040725708,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "8",
+                    "value": 0.3493350148200989,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "9",
+                    "value": 0.6643741726875305,
+                    "value_type": "float"
+                },
+                "12": {
+                    "name": "10",
+                    "value": 0.8827001452445984,
+                    "value_type": "float"
+                },
+                "13": {
+                    "name": "11",
+                    "value": 0.11152124404907227,
+                    "value_type": "float"
+                },
+                "14": {
+                    "name": "12",
+                    "value": 0.7937592267990112,
+                    "value_type": "float"
+                },
+                "15": {
+                    "name": "13",
+                    "value": 0.29147493839263916,
+                    "value_type": "float"
+                },
+                "16": {
+                    "name": "14",
+                    "value": 0.15252381563186646,
+                    "value_type": "float"
+                },
+                "17": {
+                    "name": "15",
+                    "value": 0.8275920152664185,
+                    "value_type": "float"
+                },
+                "18": {
+                    "name": "16",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "19": {
+                    "name": "17",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "20": {
+                    "name": "18",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "21": {
+                    "name": "19",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "22": {
+                    "name": "20",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "23": {
+                    "name": "21",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "24": {
+                    "name": "22",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "25": {
+                    "name": "23",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "26": {
+                    "name": "24",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "27": {
+                    "name": "25",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "28": {
+                    "name": "26",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "29": {
+                    "name": "27",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "30": {
+                    "name": "28",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "31": {
+                    "name": "29",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "32": {
+                    "name": "30",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "33": {
+                    "name": "31",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "34": {
+                    "name": "32",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "35": {
+                    "name": "33",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "36": {
+                    "name": "34",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "37": {
+                    "name": "35",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "38": {
+                    "name": "36",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "39": {
+                    "name": "37",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "40": {
+                    "name": "38",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "41": {
+                    "name": "39",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "42": {
+                    "name": "40",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "43": {
+                    "name": "41",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "44": {
+                    "name": "42",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "45": {
+                    "name": "43",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "46": {
+                    "name": "44",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "47": {
+                    "name": "45",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "48": {
+                    "name": "46",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "49": {
+                    "name": "47",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "50": {
+                    "name": "48",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "51": {
+                    "name": "49",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "52": {
+                    "name": "50",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "53": {
+                    "name": "51",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "54": {
+                    "name": "52",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "55": {
+                    "name": "53",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "56": {
+                    "name": "54",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "57": {
+                    "name": "55",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "58": {
+                    "name": "56",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "59": {
+                    "name": "57",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "60": {
+                    "name": "58",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "61": {
+                    "name": "59",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "62": {
+                    "name": "60",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "63": {
+                    "name": "61",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "64": {
+                    "name": "62",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "65": {
+                    "name": "63",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "66": {
+                    "name": "component count",
+                    "value": 16,
+                    "value_type": "int"
+                },
+                "67": {
+                    "name": "number format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                }
+            }
+        },
+        "8": {
+            "name": "vector",
+            "id": 2135,
+            "position_x": 775,
+            "position_y": 292,
+            "width": 88,
+            "height": 294,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "zero",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "vector format",
+                    "value": "numpy",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "0",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "1",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "2",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "3",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "4",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "7": {
+                    "name": "5",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "6",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "7",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "8",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "9",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "12": {
+                    "name": "10",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "13": {
+                    "name": "11",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "14": {
+                    "name": "12",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "15": {
+                    "name": "13",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "16": {
+                    "name": "14",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "17": {
+                    "name": "15",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "18": {
+                    "name": "16",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "19": {
+                    "name": "17",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "20": {
+                    "name": "18",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "21": {
+                    "name": "19",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "22": {
+                    "name": "20",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "23": {
+                    "name": "21",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "24": {
+                    "name": "22",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "25": {
+                    "name": "23",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "26": {
+                    "name": "24",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "27": {
+                    "name": "25",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "28": {
+                    "name": "26",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "29": {
+                    "name": "27",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "30": {
+                    "name": "28",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "31": {
+                    "name": "29",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "32": {
+                    "name": "30",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "33": {
+                    "name": "31",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "34": {
+                    "name": "32",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "35": {
+                    "name": "33",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "36": {
+                    "name": "34",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "37": {
+                    "name": "35",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "38": {
+                    "name": "36",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "39": {
+                    "name": "37",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "40": {
+                    "name": "38",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "41": {
+                    "name": "39",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "42": {
+                    "name": "40",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "43": {
+                    "name": "41",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "44": {
+                    "name": "42",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "45": {
+                    "name": "43",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "46": {
+                    "name": "44",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "47": {
+                    "name": "45",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "48": {
+                    "name": "46",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "49": {
+                    "name": "47",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "50": {
+                    "name": "48",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "51": {
+                    "name": "49",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "52": {
+                    "name": "50",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "53": {
+                    "name": "51",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "54": {
+                    "name": "52",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "55": {
+                    "name": "53",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "56": {
+                    "name": "54",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "57": {
+                    "name": "55",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "58": {
+                    "name": "56",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "59": {
+                    "name": "57",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "60": {
+                    "name": "58",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "61": {
+                    "name": "59",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "62": {
+                    "name": "60",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "63": {
+                    "name": "61",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "64": {
+                    "name": "62",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "65": {
+                    "name": "63",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "66": {
+                    "name": "component count",
+                    "value": 16,
+                    "value_type": "int"
+                },
+                "67": {
+                    "name": "number format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                }
+            }
+        },
+        "9": {
+            "name": "np.ravel",
+            "id": 3587,
+            "position_x": 429,
+            "position_y": 234,
+            "width": 123,
+            "height": 62,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "order",
+                    "value": "C",
+                    "value_type": "string"
+                }
+            }
+        },
+        "10": {
+            "name": "np.ravel",
+            "id": 3635,
+            "position_x": 803,
+            "position_y": 194,
+            "width": 123,
+            "height": 56,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "order",
+                    "value": "C",
+                    "value_type": "string"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 347,
+            "source_node_name": "np.edit",
+            "source_output_index": 0,
+            "source_output_name": "output",
+            "dest_node": 3635,
+            "dest_node_name": "np.ravel",
+            "dest_input_index": 0,
+            "dest_input_name": "input"
+        },
+        "1": {
+            "source_node": 347,
+            "source_node_name": "np.edit",
+            "source_output_index": 0,
+            "source_output_name": "output",
+            "dest_node": 3699,
+            "dest_node_name": "table",
+            "dest_input_index": 0,
+            "dest_input_name": "array in"
+        },
+        "2": {
+            "source_node": 432,
+            "source_node_name": "list",
+            "source_output_index": 0,
+            "source_output_name": "list out",
+            "dest_node": 582,
+            "dest_node_name": "array",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "3": {
+            "source_node": 488,
+            "source_node_name": "np.rand",
+            "source_output_index": 0,
+            "source_output_name": "random array",
+            "dest_node": 321,
+            "dest_node_name": "info",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "4": {
+            "source_node": 488,
+            "source_node_name": "np.rand",
+            "source_output_index": 0,
+            "source_output_name": "random array",
+            "dest_node": 347,
+            "dest_node_name": "np.edit",
+            "dest_input_index": 0,
+            "dest_input_name": "tensor in"
+        },
+        "5": {
+            "source_node": 488,
+            "source_node_name": "np.rand",
+            "source_output_index": 0,
+            "source_output_name": "random array",
+            "dest_node": 3587,
+            "dest_node_name": "np.ravel",
+            "dest_input_index": 0,
+            "dest_input_name": "input"
+        },
+        "6": {
+            "source_node": 582,
+            "source_node_name": "array",
+            "source_output_index": 0,
+            "source_output_name": "array out",
+            "dest_node": 347,
+            "dest_node_name": "np.edit",
+            "dest_input_index": 2,
+            "dest_input_name": "values"
+        },
+        "7": {
+            "source_node": 3587,
+            "source_node_name": "np.ravel",
+            "source_output_index": 0,
+            "source_output_name": "flattened array",
+            "dest_node": 700,
+            "dest_node_name": "vector",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "8": {
+            "source_node": 3635,
+            "source_node_name": "np.ravel",
+            "source_output_index": 0,
+            "source_output_name": "flattened array",
+            "dest_node": 2135,
+            "dest_node_name": "vector",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        }
+    }
+}

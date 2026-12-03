@@ -1,0 +1,2960 @@
+{
+    "height": 916,
+    "width": 1470,
+    "position": [
+        100,
+        100
+    ],
+    "id": 194,
+    "name": "gui_sampler",
+    "path": "/Users/drokeby/dpg_system/examples/gui_sampler.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 225,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "name": "int",
+            "id": 321,
+            "position_x": 39,
+            "position_y": 50,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "format",
+                    "value": "%d",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "2": {
+            "name": "float",
+            "id": 383,
+            "position_x": 36,
+            "position_y": 145,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "3": {
+            "name": "toggle",
+            "id": 445,
+            "position_x": 38,
+            "position_y": 240,
+            "width": 45,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                }
+            }
+        },
+        "4": {
+            "name": "slider",
+            "id": 491,
+            "position_x": 35,
+            "position_y": 338,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "power",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "6": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                },
+                "7": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "5": {
+            "init": "float +",
+            "name": "float",
+            "id": 556,
+            "position_x": 35,
+            "position_y": 530,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "6": {
+            "init": "comment type i for int",
+            "name": "comment",
+            "id": 618,
+            "position_x": 36,
+            "position_y": 15,
+            "width": 95,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type i for int",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type i for int"
+        },
+        "7": {
+            "init": "comment type f for float",
+            "name": "comment",
+            "id": 636,
+            "position_x": 33,
+            "position_y": 106,
+            "width": 107,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type f for float",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type f for float"
+        },
+        "8": {
+            "init": "comment type t for toggle",
+            "name": "comment",
+            "id": 647,
+            "position_x": 32,
+            "position_y": 206,
+            "width": 113,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type t for toggle",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type t for toggle"
+        },
+        "9": {
+            "init": "comment slider <max> optional arg",
+            "name": "comment",
+            "id": 658,
+            "position_x": 32,
+            "position_y": 306,
+            "width": 340,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then slider with optional argument to set range",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then slider with optional argument to set range"
+        },
+        "10": {
+            "init": "comment type float + for this",
+            "name": "comment",
+            "id": 669,
+            "position_x": 32,
+            "position_y": 488,
+            "width": 181,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then float + for this",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then float + for this"
+        },
+        "11": {
+            "init": "slider 10",
+            "name": "slider",
+            "id": 680,
+            "position_x": 35,
+            "position_y": 428,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 10,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "format",
+                    "value": "%d",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "12": {
+            "init": "comment type slider 10 to create in slider with max 10",
+            "name": "comment",
+            "id": 742,
+            "position_x": 29,
+            "position_y": 395,
+            "width": 432,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then slider with an integer argument creates an integer slider",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then slider with an integer argument creates an integer slider"
+        },
+        "13": {
+            "init": "int +",
+            "name": "int",
+            "id": 753,
+            "position_x": 32,
+            "position_y": 627,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "format",
+                    "value": "%d",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "14": {
+            "init": "comment type int + for this",
+            "name": "comment",
+            "id": 815,
+            "position_x": 32,
+            "position_y": 591,
+            "width": 168,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then int + for this",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then int + for this"
+        },
+        "15": {
+            "init": "knob 100",
+            "name": "knob",
+            "id": 826,
+            "position_x": 31,
+            "position_y": 723,
+            "width": 67,
+            "height": 74,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 100.0,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "format",
+                    "value": "%d",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "16": {
+            "init": "comment type n then knob with optional range argument",
+            "name": "comment",
+            "id": 888,
+            "position_x": 28,
+            "position_y": 685,
+            "width": 285,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then knob with optional range argument",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then knob with optional range argument"
+        },
+        "17": {
+            "init": "menu first second third",
+            "name": "menu",
+            "id": 899,
+            "position_x": 217,
+            "position_y": 54,
+            "width": 108,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "choice",
+                    "value": "first",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "18": {
+            "init": "comment type n then menu then list of items",
+            "name": "comment",
+            "id": 945,
+            "position_x": 212,
+            "position_y": 16,
+            "width": 224,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then menu then list of items",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then menu then list of items"
+        },
+        "19": {
+            "init": "radio first second third",
+            "name": "radio",
+            "id": 956,
+            "position_x": 218,
+            "position_y": 137,
+            "width": 61,
+            "height": 70,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": "first",
+                    "value_type": "string"
+                }
+            }
+        },
+        "20": {
+            "init": "comment type n then menu then list of items",
+            "name": "comment",
+            "id": 999,
+            "position_x": 214,
+            "position_y": 102,
+            "width": 230,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then radio then list of items",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then radio then list of items"
+        },
+        "21": {
+            "name": "message",
+            "id": 1010,
+            "position_x": 534,
+            "position_y": 43,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "22": {
+            "init": "comment type m for message",
+            "name": "comment",
+            "id": 1066,
+            "position_x": 533,
+            "position_y": 4,
+            "width": 353,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type m for message (scalar if 1 component, else list out",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type m for message (scalar if 1 component, else list out"
+        },
+        "23": {
+            "name": "list",
+            "id": 1077,
+            "position_x": 534,
+            "position_y": 138,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "24": {
+            "init": "comment type l for list",
+            "name": "comment",
+            "id": 1133,
+            "position_x": 530,
+            "position_y": 104,
+            "width": 101,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type l for list",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type l for list"
+        },
+        "25": {
+            "name": "string",
+            "id": 1144,
+            "position_x": 536,
+            "position_y": 232,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "26": {
+            "init": "comment type n then string",
+            "name": "comment",
+            "id": 1200,
+            "position_x": 534,
+            "position_y": 196,
+            "width": 119,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then string",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then string"
+        },
+        "27": {
+            "name": "text_editor",
+            "id": 1211,
+            "position_x": 534,
+            "position_y": 627,
+            "width": 508,
+            "height": 206,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "send",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "clear",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "3": {
+                    "name": "load",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "save",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "5": {
+                    "name": "name",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "editor width",
+                    "value": 500,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "editor height",
+                    "value": 92,
+                    "value_type": "int"
+                }
+            }
+        },
+        "28": {
+            "init": "comment type n then text_editor",
+            "name": "comment",
+            "id": 1388,
+            "position_x": 529,
+            "position_y": 585,
+            "width": 285,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then text_editor (output only on send)",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then text_editor (output only on send)"
+        },
+        "29": {
+            "name": "b",
+            "id": 1399,
+            "position_x": 543,
+            "position_y": 347,
+            "width": 22,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "message",
+                    "value": "bang",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 14,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "height",
+                    "value": 14,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "flash_duration",
+                    "value": 0.10000000149011612,
+                    "value_type": "float"
+                }
+            }
+        },
+        "30": {
+            "init": "comment typr b",
+            "name": "comment",
+            "id": 1457,
+            "position_x": 539,
+            "position_y": 309,
+            "width": 45,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type b",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type b"
+        },
+        "31": {
+            "init": "comment type n then button message=do_it to send that messge",
+            "name": "comment",
+            "id": 1468,
+            "position_x": 535,
+            "position_y": 435,
+            "width": 328,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then button message=do_it to send that messge",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then button message=do_it to send that messge"
+        },
+        "32": {
+            "init": "button message=do_it",
+            "name": "button",
+            "id": 1479,
+            "position_x": 540,
+            "position_y": 477,
+            "width": 51,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "message=do_it",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "message",
+                    "value": "do_it",
+                    "value_type": "string"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 43,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "height",
+                    "value": 14,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "flash_duration",
+                    "value": 0.10000000149011612,
+                    "value_type": "float"
+                }
+            }
+        },
+        "33": {
+            "name": "message",
+            "id": 1537,
+            "position_x": 613,
+            "position_y": 476,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "34": {
+            "name": "color",
+            "id": 1593,
+            "position_x": 919,
+            "position_y": 46,
+            "width": 176,
+            "height": 126,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "color",
+                    "value": [
+                        79.63921356201172,
+                        17.866666793823242,
+                        104.62352752685547,
+                        255.0
+                    ],
+                    "value_type": "list"
+                },
+                "1": {
+                    "name": "hue_wheel",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "alpha",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "3": {
+                    "name": "inputs",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "35": {
+            "init": "comment type n then color for this:",
+            "name": "comment",
+            "id": 1645,
+            "position_x": 917,
+            "position_y": 5,
+            "width": 174,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then color for this:",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then color for this:"
+        },
+        "36": {
+            "name": "vector",
+            "id": 1656,
+            "position_x": 1148,
+            "position_y": 36,
+            "width": 88,
+            "height": 126,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "row 0",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "row 1",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "row 2",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "row 3",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "row 4",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "row 5",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "row 6",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "7": {
+                    "name": "row 7",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "row 8",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "row 9",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "row 10",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "row 11",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "12": {
+                    "name": "row 12",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "13": {
+                    "name": "row 13",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "14": {
+                    "name": "row 14",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "15": {
+                    "name": "row 15",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "16": {
+                    "name": "row 16",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "17": {
+                    "name": "row 17",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "18": {
+                    "name": "row 18",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "19": {
+                    "name": "row 19",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "20": {
+                    "name": "row 20",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "21": {
+                    "name": "row 21",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "22": {
+                    "name": "row 22",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "23": {
+                    "name": "row 23",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "24": {
+                    "name": "row 24",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "25": {
+                    "name": "row 25",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "26": {
+                    "name": "row 26",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "27": {
+                    "name": "row 27",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "28": {
+                    "name": "row 28",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "29": {
+                    "name": "row 29",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "30": {
+                    "name": "row 30",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "31": {
+                    "name": "row 31",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "32": {
+                    "name": "row 32",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "33": {
+                    "name": "row 33",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "34": {
+                    "name": "row 34",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "35": {
+                    "name": "row 35",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "36": {
+                    "name": "row 36",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "37": {
+                    "name": "row 37",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "38": {
+                    "name": "row 38",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "39": {
+                    "name": "row 39",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "40": {
+                    "name": "row 40",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "41": {
+                    "name": "row 41",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "42": {
+                    "name": "row 42",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "43": {
+                    "name": "row 43",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "44": {
+                    "name": "row 44",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "45": {
+                    "name": "row 45",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "46": {
+                    "name": "row 46",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "47": {
+                    "name": "row 47",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "48": {
+                    "name": "row 48",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "49": {
+                    "name": "row 49",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "50": {
+                    "name": "row 50",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "51": {
+                    "name": "row 51",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "52": {
+                    "name": "row 52",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "53": {
+                    "name": "row 53",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "54": {
+                    "name": "row 54",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "55": {
+                    "name": "row 55",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "56": {
+                    "name": "row 56",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "57": {
+                    "name": "row 57",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "58": {
+                    "name": "row 58",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "59": {
+                    "name": "row 59",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "60": {
+                    "name": "row 60",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "61": {
+                    "name": "row 61",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "62": {
+                    "name": "row 62",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "63": {
+                    "name": "row 63",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "64": {
+                    "name": "zero",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "65": {
+                    "name": "vector format",
+                    "value": "numpy",
+                    "value_type": "string"
+                },
+                "66": {
+                    "name": "component count",
+                    "value": 4,
+                    "value_type": "int"
+                },
+                "67": {
+                    "name": "number format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                }
+            }
+        },
+        "37": {
+            "init": "vector 4 4",
+            "name": "vector",
+            "id": 3091,
+            "position_x": 792,
+            "position_y": 235,
+            "width": 343,
+            "height": 126,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "row 0",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "1": {
+                    "name": "row 1",
+                    "value": [
+                        0.0,
+                        0.5199999809265137,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "2": {
+                    "name": "row 2",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "3": {
+                    "name": "row 3",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "4": {
+                    "name": "row 4",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "5": {
+                    "name": "row 5",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "6": {
+                    "name": "row 6",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "7": {
+                    "name": "row 7",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "8": {
+                    "name": "row 8",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "9": {
+                    "name": "row 9",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "10": {
+                    "name": "row 10",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "11": {
+                    "name": "row 11",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "12": {
+                    "name": "row 12",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "13": {
+                    "name": "row 13",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "14": {
+                    "name": "row 14",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "15": {
+                    "name": "row 15",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "16": {
+                    "name": "row 16",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "17": {
+                    "name": "row 17",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "18": {
+                    "name": "row 18",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "19": {
+                    "name": "row 19",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "20": {
+                    "name": "row 20",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "21": {
+                    "name": "row 21",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "22": {
+                    "name": "row 22",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "23": {
+                    "name": "row 23",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "24": {
+                    "name": "row 24",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "25": {
+                    "name": "row 25",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "26": {
+                    "name": "row 26",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "27": {
+                    "name": "row 27",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "28": {
+                    "name": "row 28",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "29": {
+                    "name": "row 29",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "30": {
+                    "name": "row 30",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "31": {
+                    "name": "row 31",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "32": {
+                    "name": "row 32",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "33": {
+                    "name": "row 33",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "34": {
+                    "name": "row 34",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "35": {
+                    "name": "row 35",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "36": {
+                    "name": "row 36",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "37": {
+                    "name": "row 37",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "38": {
+                    "name": "row 38",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "39": {
+                    "name": "row 39",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "40": {
+                    "name": "row 40",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "41": {
+                    "name": "row 41",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "42": {
+                    "name": "row 42",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "43": {
+                    "name": "row 43",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "44": {
+                    "name": "row 44",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "45": {
+                    "name": "row 45",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "46": {
+                    "name": "row 46",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "47": {
+                    "name": "row 47",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "48": {
+                    "name": "row 48",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "49": {
+                    "name": "row 49",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "50": {
+                    "name": "row 50",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "51": {
+                    "name": "row 51",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "52": {
+                    "name": "row 52",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "53": {
+                    "name": "row 53",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "54": {
+                    "name": "row 54",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "55": {
+                    "name": "row 55",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "56": {
+                    "name": "row 56",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "57": {
+                    "name": "row 57",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "58": {
+                    "name": "row 58",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "59": {
+                    "name": "row 59",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "60": {
+                    "name": "row 60",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "61": {
+                    "name": "row 61",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "62": {
+                    "name": "row 62",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "63": {
+                    "name": "row 63",
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "value_type": "list"
+                },
+                "64": {
+                    "name": "zero",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "65": {
+                    "name": "vector format",
+                    "value": "numpy",
+                    "value_type": "string"
+                },
+                "66": {
+                    "name": "component count",
+                    "value": 4,
+                    "value_type": "int"
+                },
+                "67": {
+                    "name": "number format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                }
+            }
+        },
+        "38": {
+            "init": "comment type n then vector then up to two dimensions (second dim max 8)",
+            "name": "comment",
+            "id": 4718,
+            "position_x": 786,
+            "position_y": 197,
+            "width": 396,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then vector then up to two dimensions (second dim max 8)",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then vector then up to two dimensions (second dim max 8)"
+        },
+        "39": {
+            "name": "profile",
+            "id": 4729,
+            "position_x": 923,
+            "position_y": 416,
+            "width": 308,
+            "height": 172,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "color",
+                    "value": "deep",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 300,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "height",
+                    "value": 128,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "sample count",
+                    "value": 16,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "min x",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "max x",
+                    "value": 16.0,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "min y",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "7": {
+                    "name": "max y",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "color",
+                    "value": "deep",
+                    "value_type": "string"
+                },
+                "9": {
+                    "name": "continuous output",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "data": [
+                [
+                    0.0,
+                    0.009259259328246117,
+                    0.0833333358168602,
+                    0.20370370149612427,
+                    0.25,
+                    0.49074074625968933,
+                    0.6666666865348816,
+                    0.7962962985038757,
+                    0.8055555820465088,
+                    0.7685185074806213,
+                    0.6574074029922485,
+                    0.5277777910232544,
+                    0.39814814925193787,
+                    0.34259259700775146,
+                    0.4444444477558136,
+                    0.48148149251937866
+                ]
+            ]
+        },
+        "40": {
+            "init": "comment type n then profile (mouse draws profile)",
+            "name": "comment",
+            "id": 4810,
+            "position_x": 916,
+            "position_y": 381,
+            "width": 396,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "type n then profile (mouse draws profile) values output as list",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "large",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            },
+            "comment": "type n then profile (mouse draws profile) values output as list"
+        },
+        "41": {
+            "name": "vector",
+            "id": 4821,
+            "position_x": 1294,
+            "position_y": 420,
+            "width": 88,
+            "height": 294,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "row 0",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "row 1",
+                    "value": 0.009259259328246117,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "row 2",
+                    "value": 0.0833333358168602,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "row 3",
+                    "value": 0.20370370149612427,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "row 4",
+                    "value": 0.25,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "row 5",
+                    "value": 0.49074074625968933,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "row 6",
+                    "value": 0.6666666865348816,
+                    "value_type": "float"
+                },
+                "7": {
+                    "name": "row 7",
+                    "value": 0.7962962985038757,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "row 8",
+                    "value": 0.8055555820465088,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "row 9",
+                    "value": 0.7685185074806213,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "row 10",
+                    "value": 0.6574074029922485,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "row 11",
+                    "value": 0.5277777910232544,
+                    "value_type": "float"
+                },
+                "12": {
+                    "name": "row 12",
+                    "value": 0.39814814925193787,
+                    "value_type": "float"
+                },
+                "13": {
+                    "name": "row 13",
+                    "value": 0.34259259700775146,
+                    "value_type": "float"
+                },
+                "14": {
+                    "name": "row 14",
+                    "value": 0.4444444477558136,
+                    "value_type": "float"
+                },
+                "15": {
+                    "name": "row 15",
+                    "value": 0.48148149251937866,
+                    "value_type": "float"
+                },
+                "16": {
+                    "name": "row 16",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "17": {
+                    "name": "row 17",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "18": {
+                    "name": "row 18",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "19": {
+                    "name": "row 19",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "20": {
+                    "name": "row 20",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "21": {
+                    "name": "row 21",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "22": {
+                    "name": "row 22",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "23": {
+                    "name": "row 23",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "24": {
+                    "name": "row 24",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "25": {
+                    "name": "row 25",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "26": {
+                    "name": "row 26",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "27": {
+                    "name": "row 27",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "28": {
+                    "name": "row 28",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "29": {
+                    "name": "row 29",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "30": {
+                    "name": "row 30",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "31": {
+                    "name": "row 31",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "32": {
+                    "name": "row 32",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "33": {
+                    "name": "row 33",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "34": {
+                    "name": "row 34",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "35": {
+                    "name": "row 35",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "36": {
+                    "name": "row 36",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "37": {
+                    "name": "row 37",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "38": {
+                    "name": "row 38",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "39": {
+                    "name": "row 39",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "40": {
+                    "name": "row 40",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "41": {
+                    "name": "row 41",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "42": {
+                    "name": "row 42",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "43": {
+                    "name": "row 43",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "44": {
+                    "name": "row 44",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "45": {
+                    "name": "row 45",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "46": {
+                    "name": "row 46",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "47": {
+                    "name": "row 47",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "48": {
+                    "name": "row 48",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "49": {
+                    "name": "row 49",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "50": {
+                    "name": "row 50",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "51": {
+                    "name": "row 51",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "52": {
+                    "name": "row 52",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "53": {
+                    "name": "row 53",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "54": {
+                    "name": "row 54",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "55": {
+                    "name": "row 55",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "56": {
+                    "name": "row 56",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "57": {
+                    "name": "row 57",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "58": {
+                    "name": "row 58",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "59": {
+                    "name": "row 59",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "60": {
+                    "name": "row 60",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "61": {
+                    "name": "row 61",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "62": {
+                    "name": "row 62",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "63": {
+                    "name": "row 63",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "64": {
+                    "name": "zero",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "65": {
+                    "name": "vector format",
+                    "value": "numpy",
+                    "value_type": "string"
+                },
+                "66": {
+                    "name": "component count",
+                    "value": 16,
+                    "value_type": "int"
+                },
+                "67": {
+                    "name": "number format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                }
+            }
+        },
+        "42": {
+            "name": "message",
+            "id": 6256,
+            "position_x": 301,
+            "position_y": 171,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "first",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "43": {
+            "name": "message",
+            "id": 6312,
+            "position_x": 345,
+            "position_y": 53,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "first",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "adapt_width",
+                    "value": "grow_to_fit",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "44": {
+            "name": "int",
+            "id": 6368,
+            "position_x": 122,
+            "position_y": 242,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "bind to",
+                    "value": "",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "min",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "max",
+                    "value": 0,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "format",
+                    "value": "%d",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "large_font",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "45": {
+            "name": "heat_map",
+            "id": 6444,
+            "position_x": 1149,
+            "position_y": 230,
+            "width": 198,
+            "height": 138,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "color",
+                    "value": "viridis",
+                    "value_type": "string"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 190,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "height",
+                    "value": 90,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "sample count",
+                    "value": 4,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "min y",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "max y",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "update_mode",
+                    "value": "heat_map",
+                    "value_type": "string"
+                },
+                "7": {
+                    "name": "number format",
+                    "value": "%.3f",
+                    "value_type": "string"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 445,
+            "source_node_name": "toggle",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 6368,
+            "dest_node_name": "int",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "1": {
+            "source_node": 899,
+            "source_node_name": "menu",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 6312,
+            "dest_node_name": "message",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        },
+        "2": {
+            "source_node": 956,
+            "source_node_name": "radio",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 6256,
+            "dest_node_name": "message",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        },
+        "3": {
+            "source_node": 1479,
+            "source_node_name": "button",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 1537,
+            "dest_node_name": "message",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        },
+        "4": {
+            "source_node": 1593,
+            "source_node_name": "color",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 1656,
+            "dest_node_name": "vector",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "5": {
+            "source_node": 3091,
+            "source_node_name": "vector",
+            "source_output_index": 0,
+            "source_output_name": "out",
+            "dest_node": 6444,
+            "dest_node_name": "heat_map",
+            "dest_input_index": 0,
+            "dest_input_name": "y"
+        },
+        "6": {
+            "source_node": 4729,
+            "source_node_name": "profile",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 4821,
+            "dest_node_name": "vector",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        }
+    }
+}
