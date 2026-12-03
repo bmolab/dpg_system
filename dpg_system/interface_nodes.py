@@ -1526,14 +1526,20 @@ class ValueNode(Node):
             self.input.set_font(self.app.font_48)
             trigger_size = 28
 
-        adjusted_width = self.input.widget.adjust_to_text_width()
-        if self.width_option is not None:
-            # Text is measured in the font as drawn, so at the zoom.
-            self.width_option.widget.set(self.unzoomed(adjusted_width))
+        self._fit_width_to_font()
 
         trigger = self.input.widget.trigger_widget
         if trigger:
             dpg.set_item_width(trigger, trigger_size)
+
+    def _fit_width_to_font(self):
+        # A bigger font may need a wider box; adapt_width says whether it gets
+        # one. Text areas wrap or scroll, so they keep their width.
+        if self.width_option is None or getattr(self, 'widget_type', '') in ['text_editor', 'text_display']:
+            return
+        if self.in_loading_process and self.width_option() != getattr(self, 'widget_width', 100):
+            return      # the patch saved a width of its own
+        self._handle_auto_grow()
 
     def options_changed(self):
         # A knob has no width option -- DPG's knob_float is a fixed size, so
@@ -1644,7 +1650,6 @@ class ValueNode(Node):
             self.variable.set(processed_value, from_client=self)
 
         if getattr(self, 'widget_type', '') == 'text_input':
-            self.input.widget.adjust_to_text_width(max=2048)
             self._handle_auto_grow()
 
         if getattr(self, 'power', None) is not None and self.power() != 1.0:
@@ -1719,6 +1724,8 @@ class ValueNode(Node):
             # Measured in the font as drawn, so at the zoom; the option keeps
             # the width at 100%.
             adjusted_width = self.input.widget.get_text_width()
+            if adjusted_width is None:
+                return      # dpg cannot measure text yet
             current_opt = self.width_option()
             if self.grow_mode == 'grow_to_fit':
                 if self.unzoomed(adjusted_width) > current_opt:
