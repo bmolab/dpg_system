@@ -815,10 +815,26 @@ class App:
     SCROLL_TAKING_TYPES = ('mvAppItemType::mvPlot', 'mvAppItemType::mvChildWindow',
                            'mvAppItemType::mvListbox')
 
-    def _scroll_taken_at_pointer(self):
-        """Whether the pointer is over something in a node that scrolls
-        itself: a plot, a scrolling text display, a listbox, or whatever the
-        node names in scroll_items()."""
+    # Of those, the ones that only scroll: a pinch over them is the patcher's.
+    SCROLL_ONLY_TYPES = ('mvAppItemType::mvChildWindow', 'mvAppItemType::mvListbox',
+                         'mvAppItemType::mvInputText')
+
+    def _scroll_taken_at_pointer(self, pinch=False):
+        """Whether the pointer is over something that scrolls itself: a plot,
+        a scrolling text display, a multi-line text field, a listbox,
+        whatever the node names in scroll_items(), or anything open in front
+        of the patcher, such as a combo's list. For a pinch, the items that
+        only scroll do not count."""
+        editor = self.get_current_editor()
+        if editor is not None and self._pointer_in(editor) is not None:
+            # The editor is hovered over its nodes and the scrolling windows
+            # inside them as well as bare canvas, but not while a popup is
+            # open or with another window in front.
+            try:
+                if not dpg.get_item_state(editor.uuid).get('hovered', True):
+                    return True
+            except Exception:
+                pass
         node = self.node_under_mouse()
         if node is None:
             return False
@@ -826,6 +842,15 @@ class App:
         for uuid in self._scroll_items_of(node):
             try:
                 if not dpg.does_item_exist(uuid) or not dpg.is_item_shown(uuid):
+                    continue
+                if pinch and dpg.get_item_type(uuid) in self.SCROLL_ONLY_TYPES:
+                    continue
+                state = dpg.get_item_state(uuid)
+                if state.get('rect_min') is None:
+                    # A child window has no rectangle, but does know whether
+                    # it is hovered.
+                    if state.get('hovered'):
+                        return True
                     continue
                 left, top = dpg.get_item_rect_min(uuid)
                 right, bottom = dpg.get_item_rect_max(uuid)
@@ -849,8 +874,13 @@ class App:
                     info = dpg.get_item_info(item)
                 except Exception:
                     continue
-                if info.get('type') in self.SCROLL_TAKING_TYPES:
+                kind = info.get('type')
+                if kind in self.SCROLL_TAKING_TYPES:
                     found.append(item)
+                    continue
+                if kind == 'mvAppItemType::mvInputText':
+                    if dpg.get_item_configuration(item).get('multiline'):
+                        found.append(item)
                     continue
                 for children in info.get('children', {}).values():
                     pending.extend(children)
@@ -921,7 +951,7 @@ class App:
             respects = self._zoom_respects_scroll_items
             self._zoom_gesture_blocked = bool(respects) and (
                 (respects is True and self._pointer_in(editor) is None)
-                or self._scroll_taken_at_pointer())
+                or self._scroll_taken_at_pointer(pinch=respects == 'items'))
         if self._zoom_gesture_blocked:
             return
         levels = NodeEditor.ZOOM_LEVELS
