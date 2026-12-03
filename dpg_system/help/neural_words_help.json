@@ -1,0 +1,551 @@
+{
+    "height": 1360,
+    "width": 2472,
+    "position": [
+        100,
+        100
+    ],
+    "id": 829,
+    "name": "neural_words_help",
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/neural_words_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment neural_words - the words a feature is associated with",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 636,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "neural_words - the words a feature is associated with",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "neural_words - the words a feature is associated with"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 1632,
+            "position_y": 45,
+            "width": 808,
+            "height": 1266,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "neural_words names a feature. Give it a layer and a feature number, the way neural_synth takes them, and it reports the ImageNet classes (the thousand words the network was trained to say) most associated with that feature.\n\nA feature is one channel of a layer. neural_synth grows a picture of what it responds to; neural_words says what the network makes of it in words. Late layers give the clearest answers: mixed4c feature 447 is a car detector, and both methods say limousine, pickup, minivan.\n\nTWO WAYS TO ASK:\n'method' votes for: what the feature tells the classifier. The layer's ordinary activation (its average over 100,000 spots of real photographs, from the activation atlas) is run through the rest of the network twice, once as it is and once with this one feature turned up hard, and the classes are ranked by how much they rise. This is what the feature pushes the network toward saying.\n\n'method' found in: what the feature tends to see. Every cell of the layer's activation atlas is a group of similar spots of real photographs, already labelled with the classes it points to. The cells are weighted by how strongly the feature is active in them, and the classes ranked by how much more often they turn up there than across the whole atlas.\n\nThe two agree for clear-cut features and part ways for mixed ones, which is worth knowing too: a feature can fire on fur and vote for weasels.\n\nLAYERS:\nWords come from the mixed blocks, mixed3a to mixed5b, whose atlases must be built (python -m dpg_system.neural_synth.atlas all). A branch of a block, such as mixed4c_3x3 or mixed4c_3x3_pre_relu, is part of the block's output, so its features are found inside the block and named too (the status line shows where). Bottlenecks and earlier layers feed the blocks without being part of them, so they have no words and are not in the 'layer' list. Words in mixed3 layers are loose: those features are colours and textures, and many classes share them.\n\n'target' takes a list [layer, feature], so a list or neural_synth's 'target' output (its first layer and feature are used) can set both at once.\n\nSYNTAX:\nneural_words [layer] [feature]\n\nEXAMPLE:\nneural_words mixed4c 447\n\nINPUTS and PARAMETERS:\n\ntarget:\nA list [layer, feature]; sets both and reports.\n\nfeature:\nThe channel number within 'layer'.\n\nlayer:\nA mixed block or one of its branches.\n\ncount:\nHow many words to report.\n\nmethod (option):\nvotes for, or found in.\n\nOUTPUTS:\n\nwords:\nClass names, strongest first.\n\nscores:\nTheir scores (logit rise for votes for; weighted share x log lift for found in).\n\nRELATED:\nneural_synth grows the feature; neural_probe finds the features a picture sets off; neural_atlas chooses directions by class name.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 800,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1250,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "neural_words names a feature. Give it a layer and a feature number, the way neural_synth takes them, and it reports the ImageNet classes (the thousand words the network was trained to say) most associated with that feature.\n\nA feature is one channel of a layer. neural_synth grows a picture of what it responds to; neural_words says what the network makes of it in words. Late layers give the clearest answers: mixed4c feature 447 is a car detector, and both methods say limousine, pickup, minivan.\n\nTWO WAYS TO ASK:\n'method' votes for: what the feature tells the classifier. The layer's ordinary activation (its average over 100,000 spots of real photographs, from the activation atlas) is run through the rest of the network twice, once as it is and once with this one feature turned up hard, and the classes are ranked by how much they rise. This is what the feature pushes the network toward saying.\n\n'method' found in: what the feature tends to see. Every cell of the layer's activation atlas is a group of similar spots of real photographs, already labelled with the classes it points to. The cells are weighted by how strongly the feature is active in them, and the classes ranked by how much more often they turn up there than across the whole atlas.\n\nThe two agree for clear-cut features and part ways for mixed ones, which is worth knowing too: a feature can fire on fur and vote for weasels.\n\nLAYERS:\nWords come from the mixed blocks, mixed3a to mixed5b, whose atlases must be built (python -m dpg_system.neural_synth.atlas all). A branch of a block, such as mixed4c_3x3 or mixed4c_3x3_pre_relu, is part of the block's output, so its features are found inside the block and named too (the status line shows where). Bottlenecks and earlier layers feed the blocks without being part of them, so they have no words and are not in the 'layer' list. Words in mixed3 layers are loose: those features are colours and textures, and many classes share them.\n\n'target' takes a list [layer, feature], so a list or neural_synth's 'target' output (its first layer and feature are used) can set both at once.\n\nSYNTAX:\nneural_words [layer] [feature]\n\nEXAMPLE:\nneural_words mixed4c 447\n\nINPUTS and PARAMETERS:\n\ntarget:\nA list [layer, feature]; sets both and reports.\n\nfeature:\nThe channel number within 'layer'.\n\nlayer:\nA mixed block or one of its branches.\n\ncount:\nHow many words to report.\n\nmethod (option):\nvotes for, or found in.\n\nOUTPUTS:\n\nwords:\nClass names, strongest first.\n\nscores:\nTheir scores (logit rise for votes for; weighted share x log lift for found in).\n\nRELATED:\nneural_synth grows the feature; neural_probe finds the features a picture sets off; neural_atlas chooses directions by class name."
+        },
+        "3": {
+            "init": "comment feature",
+            "name": "comment",
+            "id": 348,
+            "position_x": 30,
+            "position_y": 62,
+            "width": 49,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "feature",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "feature"
+        },
+        "4": {
+            "name": "int",
+            "id": 385,
+            "position_x": 30,
+            "position_y": 105,
+            "width": 127,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "format",
+                    "value": "%d",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                },
+                "3": {
+                    "name": "",
+                    "value": 447,
+                    "value_type": "int"
+                }
+            }
+        },
+        "5": {
+            "init": "comment what it votes for",
+            "name": "comment",
+            "id": 422,
+            "position_x": 220,
+            "position_y": 62,
+            "width": 119,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "what it votes for",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "what it votes for"
+        },
+        "6": {
+            "name": "neural_words",
+            "id": 459,
+            "position_x": 220,
+            "position_y": 105,
+            "width": 330,
+            "height": 140,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "layer",
+                    "value": "mixed4c",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "feature",
+                    "value": 447,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "count",
+                    "value": 6,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "method",
+                    "value": "votes for",
+                    "value_type": "str"
+                }
+            },
+            "highlight": true
+        },
+        "7": {
+            "name": "list",
+            "id": 496,
+            "position_x": 220,
+            "position_y": 270,
+            "width": 420,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "8": {
+            "init": "comment what it is found in",
+            "name": "comment",
+            "id": 533,
+            "position_x": 220,
+            "position_y": 350,
+            "width": 133,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "what it is found in",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "what it is found in"
+        },
+        "9": {
+            "name": "neural_words",
+            "id": 570,
+            "position_x": 220,
+            "position_y": 393,
+            "width": 330,
+            "height": 140,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "layer",
+                    "value": "mixed4c",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "feature",
+                    "value": 447,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "count",
+                    "value": 6,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "method",
+                    "value": "found in",
+                    "value_type": "str"
+                }
+            },
+            "highlight": true
+        },
+        "10": {
+            "name": "list",
+            "id": 607,
+            "position_x": 220,
+            "position_y": 558,
+            "width": 420,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "11": {
+            "init": "comment what it looks like",
+            "name": "comment",
+            "id": 644,
+            "position_x": 700,
+            "position_y": 62,
+            "width": 126,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "what it looks like",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "what it looks like"
+        },
+        "12": {
+            "name": "neural_synth",
+            "id": 681,
+            "position_x": 700,
+            "position_y": 105,
+            "width": 330,
+            "height": 260,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "run",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "layer",
+                    "value": "mixed4c",
+                    "value_type": "str"
+                },
+                "2": {
+                    "name": "feature",
+                    "value": 447,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "apply",
+                    "value": "next image",
+                    "value_type": "str"
+                },
+                "4": {
+                    "name": "at end",
+                    "value": "hold",
+                    "value_type": "str"
+                },
+                "5": {
+                    "name": "width",
+                    "value": 640,
+                    "value_type": "int"
+                },
+                "6": {
+                    "name": "height",
+                    "value": 360,
+                    "value_type": "int"
+                },
+                "7": {
+                    "name": "octaves",
+                    "value": 6,
+                    "value_type": "int"
+                },
+                "8": {
+                    "name": "iterations",
+                    "value": 60,
+                    "value_type": "int"
+                },
+                "9": {
+                    "name": "frame every",
+                    "value": 2,
+                    "value_type": "int"
+                }
+            }
+        },
+        "13": {
+            "name": "mgl_context",
+            "id": 718,
+            "position_x": 1070,
+            "position_y": 105,
+            "width": 500,
+            "height": 290,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "auto_render",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 640,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "height",
+                    "value": 360,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "display_width",
+                    "value": 480,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "display_height",
+                    "value": 270,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "display_mode",
+                    "value": "node",
+                    "value_type": "str"
+                }
+            }
+        },
+        "14": {
+            "name": "mgl_image",
+            "id": 755,
+            "position_x": 1070,
+            "position_y": 430,
+            "width": 130,
+            "height": 80,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "15": {
+            "name": "close",
+            "id": 792,
+            "position_x": 24,
+            "position_y": 668,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 459,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "feature"
+        },
+        "1": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 570,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "feature"
+        },
+        "2": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 681,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "feature"
+        },
+        "3": {
+            "source_node": 459,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "words",
+            "dest_node": 496,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "4": {
+            "source_node": 570,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "words",
+            "dest_node": 607,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "5": {
+            "source_node": 718,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "mgl_chain",
+            "dest_node": 755,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "mgl chain in"
+        },
+        "6": {
+            "source_node": 681,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "frame",
+            "dest_node": 755,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "texture"
+        }
+    }
+}

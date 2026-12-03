@@ -176,6 +176,92 @@ def load_atlas(layer):
 
 
 # ---------------------------------------------------------------------------
+# words for one channel
+# ---------------------------------------------------------------------------
+WORD_METHODS = ['votes for', 'found in']
+_classifier = None
+
+
+def block_channel(exit_name, channel):
+    """The concatenated block and its channel number for a neural_synth
+    feature. Branch outputs ('mixed4d_3x3', with or without _pre_relu) sit
+    inside their block's concatenation (1x1, 3x3, 5x5, pool_reduce, in that
+    order); bottlenecks and the bare pool feed the block but are not part
+    of it, so they have no words. Raises ValueError for those."""
+    from .models import _MIXED
+    channel = int(channel)
+    for m, _, f in _MIXED:
+        if exit_name == m:
+            part = ''
+        elif exit_name.startswith(m + '_'):
+            part = exit_name[len(m) + 1:]
+        else:
+            continue
+        if part.endswith('_pre_relu'):
+            part = part[:-len('_pre_relu')]
+        offsets = {'': (0, f[0] + f[2] + f[4] + f[5]), '1x1': (0, f[0]), '3x3': (f[0], f[2]),
+                   '5x5': (f[0] + f[2], f[4]), 'pool_reduce': (f[0] + f[2] + f[4], f[5])}
+        if part not in offsets:
+            raise ValueError('%s is not part of %s\'s output, so it has no words' % (exit_name, m))
+        start, n = offsets[part]
+        if not 0 <= channel < n:
+            raise ValueError('%s has %d features' % (exit_name, n))
+        return m, start + channel
+    raise ValueError('words come from the mixed blocks (mixed3a .. mixed5b), not ' + exit_name)
+
+
+def channel_words(layer, channel, count=8, method='votes for'):
+    """The ImageNet classes most associated with one channel of a mixed
+    block: [(class name, score)], strongest first.
+
+    'votes for': the channel pushed through the rest of the network. Start
+    from the layer's average activation over the atlas's 100,000 photograph
+    samples, raise this one channel to four times its typical high value,
+    and rank the classes by how much their logits rise. What the channel
+    tells the classifier, all else being ordinary.
+
+    'found in': where the channel fires among real photographs. The atlas
+    cells (grid 40) are weighted by how strongly the channel is active in
+    them, and the classes they point to are ranked by how much more often
+    they turn up there than across the whole atlas (activation-weighted
+    class share x log lift). What the channel tends to see.
+
+    The two agree for clear-cut channels (mixed4c 447: limousine, pickup,
+    minivan) and diverge for mixed ones, which is itself informative."""
+    global _classifier
+    a = load_atlas(layer)
+    c = a.cells[max(a.grids)]
+    mean = c['mean'].astype(np.float64)
+    cnt = c['count'].astype(np.float64)
+    if not 0 <= channel < mean.shape[1]:
+        raise ValueError('%s has %d features' % (layer, mean.shape[1]))
+    if method == 'found in':
+        p = c['probs'].astype(np.float64)
+        w = cnt * np.clip(mean[:, channel], 0.0, None)
+        if w.sum() <= 0:
+            return []
+        share = (w[:, None] * p).sum(0) / w.sum()
+        base = (cnt[:, None] * p).sum(0) / cnt.sum()
+        score = share * np.log((share + 1e-6) / (base + 1e-6))
+    else:
+        import torch
+        from .models import Inception5h
+        if _classifier is None:
+            _classifier = Inception5h().eval()
+        avg = (mean * cnt[:, None]).sum(0) / cnt.sum()
+        high = max(float(np.percentile(mean[:, channel], 99)), float(avg[channel]), 1e-3)
+        v = np.stack([avg, avg])
+        v[1, channel] += 4.0 * high
+        with torch.no_grad():
+            logits = _classifier.classify_from(
+                torch.from_numpy(v.astype(np.float32))[:, :, None, None], layer)[:, :N_CLASSES]
+        score = (logits[1] - logits[0]).double().numpy()
+    score[0] = -np.inf                     # 'dummy'
+    order = np.argsort(-score)[:max(1, int(count))]
+    return [(a.labels[i].split(',')[0].strip(), float(score[i])) for i in order]
+
+
+# ---------------------------------------------------------------------------
 # building
 # ---------------------------------------------------------------------------
 def _download(url, path):

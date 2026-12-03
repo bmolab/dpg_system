@@ -36,6 +36,15 @@ A picture can start from an image instead. Send one to 'init' (an RGB array, suc
 
 'start octave' begins the picture at a later octave, skipping the smallest ones. With an 'init' image this keeps more of the image (a larger size means less blurring); with noise, it starts the growth at a finer scale. Octaves are counted from 0, and a schedule's entries still belong to the same octaves whether or not they are skipped.
 
+'init each octave' keeps the image's hold on the picture as it grows. At 0 (the default) the image only sets the start. Above 0, every later octave takes the image at 'init' as it is when that octave starts (with a live camera, a fresh frame), at that octave's size, and trickles it into the picture step by step: gently at first, most in the middle of the octave, and fading out again before the next enlargement, so there is no bump. The amount is the total an octave receives. 'init octave falloff' weakens it from one octave to the next (0.6: each octave gets 0.6 of the one before; 1: all the same), so the image shapes the large forms and leaves the fine detail to the network. 'init octave mode' chooses how it goes in: add lays the image over the growth; blend moves the growth toward the image. 'init blur', 'init centre' and 'init level' apply as at the start, and the white areas of 'mask' are left alone.
+
+'init volatility' uses the image a different way: none of it goes into the picture, it sets where the picture is free to grow. Every step is scaled, pixel by pixel, by a map of the image: full strength where the map is high, and held back where it is low (at 1, held still; at 0.5, half speed; 0 is off). 'volatility from' picks the map: brightness (bright areas grow, dark ones stay quiet), darkness (the reverse), edges (growth gathers along the image's contours, found afresh at each octave's size, so first the broad outlines and then the fine ones) or flat (growth fills the open areas and leaves the contours quiet). The image is taken as each octave starts. It works with a picture started from noise as well as with 'init noise' or 'init each octave'; send the image to 'init' and set 'init noise' to 1 to keep it out of the start. The white areas of 'mask' always grow at full strength.
+
+WORKING ON THE PICTURE BETWEEN OCTAVES:
+When 'octave' is linked, the synth stops at the end of each octave (before the picture is enlarged; not after the last one) and sends the picture being grown out of 'octave', after every frame before it. Whatever comes back to 'octave in' replaces it and the growth carries on from there: blur it, mix in a camera frame, paint into it, mirror it, add noise. A bang carries on unchanged. A picture of another size is resized to fit. If nothing comes back within 'hook timeout' seconds (2 by default), the synth carries on unchanged. When 'octave' is not linked, nothing stops.
+
+The picture is the synth's own, not a displayed frame: a float array (height by width by 3) on the network's scale, where values sit around 0 with a spread of about 50, from roughly -200 to 200, rather than 0 to 255. Send back values on the same scale. 'hook offset' is added on the way out and taken off on the way back: 128 gives a picture that sits around mid-grey, for nodes that expect one. The answer can also change the target: with 'apply' on next octave, a new target sent here takes effect for the very next octave. The octave fade eases the change into the frames.
+
 WHEN A CHANGE TAKES EFFECT:
 A new layer, feature or schedule is held until 'apply' lets it in: 'next image' (the default) waits for the current picture to finish, 'next octave' switches when the picture next grows, and 'next step' switches at once, in the middle of an octave. Changing mid-image grows one feature's picture out of another's. 'restart' starts a new picture now. While the synth is holding a finished picture, a new target starts the next one on the following frame, so several messages sent together (a layer, a feature and a seed) all belong to the same picture.
 
@@ -100,6 +109,9 @@ An image to start from instead of noise; 'clear' to go back.
 mask:
 Where the noise is mixed into the 'init' image.
 
+octave in:
+The picture sent back from 'octave', or a bang to carry on.
+
 OUTPUTS:
 
 frame:
@@ -107,6 +119,9 @@ The picture as it grows, as an RGB array.
 
 status:
 [image, octave, octaves, step in octave, steps in octave, step in image, steps in image, layer, feature, width, height, seed] with each frame.
+
+octave:
+The picture being grown, at the end of each octave but the last, when linked.
 
 target:
 What each octave of the finished picture grew, as a schedule, just before done.
@@ -160,4 +175,4 @@ links = [('feat', '', 'ns', 'feature'),
          ('ns', 'status', 'st', ''),
          ('ns', 'done', 'b1', '')]
 print(build('neural_synth', 'neural_synth - a picture grown from inside a network', body,
-            demo, links, demo_width=1240, text_width=800, text_height=1600))
+            demo, links, demo_width=1240, text_width=800, text_height=2250))
