@@ -69,15 +69,17 @@ ticking with 'description' silent means "watching, nothing new". 'seconds'
 stopping means the model really has stopped.
 
 'image change' goes out for every frame checked: how different the picture is
-from the reference frame, 0 to 1, measured on tiny grey thumbnails. On webcam
-frames it read about 0.01 for two nearly identical frames and 0.06 to 0.14 for
-a person moving or picking something up. It is cheap, continuous, and useful
-on its own.
+from the reference frame, 0 to 1. It is the score of the part of the picture
+that changed most, so a small object counts even when the rest is still.
+Measured on webcam frames: camera noise 0.004, two nearly identical frames or a
+brightness change about 0.05, a cup-sized object 0.09 to 0.25, a person moving
+0.35 and up.
 
 'min_image_change' skips the model when 'image change' is below it - no
 question asked, no 'seconds'. It is 0 by default, so the model is always asked.
-Around 0.03 saves work in a still scene and removes the last way for the model
-to invent a change it did not see. 'image change' keeps flowing either way.
+Watch 'image change' while nothing happens, and set this a little above what you
+see: about 0.07 is a starting point. It cuts down invented changes in a still
+scene. 'image change' keeps flowing either way.
 
 'reset' forgets what has been said: the next frame gets a full description
 again. Changing the model or the mode does the same.
@@ -85,8 +87,10 @@ again. Changing the model or the mode does the same.
 WHICH MODEL FOR CHANGES:
 qwen3.5-2b is fine, at about 0.7 s a look (two pictures cost more than one).
 On twelve webcam frames of someone moving around, it caught hands coming into
-view, the vacuum hose being picked up and a door appearing, stayed silent on
-four frames, and said "no change" every time it was shown the same frame twice.
+view, the vacuum hose being picked up and a door appearing. It is not free of
+false reports: shown a frame and a slightly noisy, shifted or brightened copy
+of it, it invented a change in 15 of 36 tries. If a still scene produces
+reports, raise 'min_image_change'.
 It also reports changes of position - "the man has moved to the left" - which
 is true, but may be more than you want. qwen3.5-4b is about twice as slow and
 no better at this. lfm2.5-vl-450m cannot compare two images at all; it answers

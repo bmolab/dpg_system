@@ -820,18 +820,40 @@ class MLXVisionDescribeNode(Node):
     # ------------------------------------------------------- MLX thread
     @staticmethod
     def _image_change(a, b):
-        """Mean absolute difference of small grey thumbnails, 0..1.  Measured on
-        webcam frames: ~0.01 for near-identical frames, 0.06-0.14 for a person
-        moving or picking something up."""
+        """How much the most-changed part of the picture differs, 0..1.
+
+        Grey 60x36 thumbnails are compared in 6x6 blocks and the largest block
+        average is the score.  A whole-picture average hides small things: a cup
+        appearing scored 0.004 that way and 0.14 this way.  The median difference
+        is removed first, which reduces the effect of overall brightness.
+        Measured: camera noise 0.004, brightness change 0.04, near-identical
+        frames 0.05, small object 0.09-0.25, a person moving 0.35-0.65."""
         def grey(im):
-            return np.asarray(im.convert('L').resize((64, 36)), np.float32) / 255.0
-        return float(np.abs(grey(a) - grey(b)).mean())
+            return np.asarray(im.convert('L').resize((60, 36)), np.float32) / 255.0
+        d = grey(b) - grey(a)
+        d = np.abs(d - np.median(d))
+        return float(d.reshape(6, 6, 10, 6).mean(axis=(1, 3)).max())
 
     @staticmethod
     def _is_no_change(text):
         t = text.lower().strip().strip('.!"\' ')
         return t.startswith('no change') or t.startswith('nothing has changed') \
-            or t.startswith('nothing changed')
+            or t.startswith('nothing changed') or 'identical to the first' in t
+
+    @staticmethod
+    def _is_echo(text, prompt):
+        # small models sometimes repeat the question instead of answering it:
+        # true when most of the answer's three-word runs come from the prompt
+        def runs(s):
+            w = ''.join(c if c.isalnum() else ' ' for c in s.lower()).split()
+            return list(zip(w, w[1:], w[2:]))
+        if 'no change' in text.lower():
+            return False    # the answer the prompt asks for
+        answer = runs(text)
+        if len(answer) < 3:
+            return False
+        asked = set(runs(prompt))
+        return sum(r in asked for r in answer) / len(answer) > 0.5
 
     def _generate(self, repo, prompt, images, max_tokens):
         import time
@@ -896,7 +918,9 @@ class MLXVisionDescribeNode(Node):
                         out.append(('seconds', seconds))
                         # models sometimes hedge: 'he moved left.\n\nno change'.
                         # The first line is the answer.
-                        text = next((l.strip() for l in text.splitlines() if l.strip()), '')
+                        # first line that is not the question repeated back
+                        text = next((l.strip() for l in text.splitlines()
+                                     if l.strip() and not self._is_echo(l, job['change_prompt'])), '')
                         if text and not self._is_no_change(text):
                             out.append(('description', text))
                             self._key_image = pil_image
