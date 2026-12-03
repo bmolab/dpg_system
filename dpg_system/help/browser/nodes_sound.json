@@ -420,12 +420,12 @@
             "annotation": true,
             "position_x": 213,
             "position_y": 370,
-            "width": 397,
-            "height": 28,
+            "width": 403,
+            "height": 40,
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "levels and mixing, vu~ / meter~, scope~, place~, audio_out~",
+                    "value": "levels and mixing, vu~ / meter~, scope~, place~, audio_out~,\nfader_out~",
                     "value_type": "str"
                 },
                 "1": {
@@ -435,12 +435,12 @@
                 },
                 "2": {
                     "name": "width",
-                    "value": 389,
+                    "value": 395,
                     "value_type": "int"
                 },
                 "3": {
                     "name": "height",
-                    "value": 12,
+                    "value": 24,
                     "value_type": "int"
                 },
                 "4": {
@@ -449,7 +449,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "levels and mixing, vu~ / meter~, scope~, place~, audio_out~",
+            "text": "levels and mixing, vu~ / meter~, scope~, place~, audio_out~,\nfader_out~",
             "id": 1055,
             "visibility": "show_all",
             "draggable": true,

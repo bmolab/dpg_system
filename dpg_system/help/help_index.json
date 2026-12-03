@@ -1514,7 +1514,6 @@
     "stream~"
   ],
   "vca~": [
-    "fader_out~",
     "fader~",
     "mix~",
     "pan~",

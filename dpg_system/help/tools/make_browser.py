@@ -112,7 +112,7 @@ TREE = {
         ('Time', ['adsr~', 'clock~']),
         ('Shaping', ['vcf~', 'formant~', 'vocoder~', 'fold~', 'shaper~', 'delay~', 'clean~', 'one_euro~', 'vst~']),
         ('Physical models', ['modal~', 'bow~', 'wind~']),
-        ('Levels and output', ['vca~', 'vu~', 'scope~', 'place~', 'audio_out~']),
+        ('Levels and output', ['vca~', 'vu~', 'scope~', 'place~', 'audio_out~', 'fader_out~']),
         ('Between sound and data', ['stream~', 'capture~', 'snapshot~']),
         ('Samplers', ['polyphonic_sampler', 'sampler_engine', 'effort_fader', 'crossfade_scanner']),
         ('Speech analysis', ['speech_envelope', 'speech_pitch', 'speech_spectral']),

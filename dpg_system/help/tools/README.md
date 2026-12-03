@@ -1573,3 +1573,11 @@ Validator catches in this batch, both mine: mgl_context's outlet is 'mgl_chain'
 `biggan_help.json` is hand-made from 2026-11-21 (David added the mouse feeding
 'category'). Its generator became `seed_biggan_help.py`, which rebuild.py does
 not run and which refuses to overwrite the page without `--force`.
+
+`fader_out~_help.json` (2026-11-30) has its own page now that fader_out~ has a
+device chooser; it left the vca~ family entry in help_index.json. It is seeded
+by `seed_fader_out_help.py` (not run by rebuild.py, refuses to overwrite without
+`--force`): one left-to-right chain with each comment above its node, so use
+`relayout.py --minimal` on it. The close button was moved below the strip by
+hand after seeding. smoke reports 'status' as never sent: it only speaks when a
+device is chosen.
