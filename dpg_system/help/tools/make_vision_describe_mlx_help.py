@@ -78,8 +78,9 @@ brightness change about 0.05, a cup-sized object 0.09 to 0.25, a person moving
 'min_image_change' skips the model when 'image change' is below it - no
 question asked, no 'seconds'. It is 0 by default, so the model is always asked.
 Watch 'image change' while nothing happens, and set this a little above what you
-see: about 0.07 is a starting point. It cuts down invented changes in a still
-scene. 'image change' keeps flowing either way.
+see: about 0.12 is a starting point. In tests it removed all 15 invented changes
+in still scenes and kept every real movement, but a faint small object (about
+0.09) is missed at that setting. 'image change' keeps flowing either way.
 
 'reset' forgets what has been said: the next frame gets a full description
 again. Changing the model or the mode does the same.
