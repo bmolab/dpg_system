@@ -412,7 +412,7 @@
             "presentation_state": "show_all"
         },
         "13": {
-            "init": "help_link bonsai_2 bonsai_2",
+            "init": "help_link bonsai_2 bonsai_2 / bonsai_2.5",
             "name": "help_link",
             "position_x": 24,
             "position_y": 358,
@@ -420,7 +420,7 @@
             "height": 44,
             "properties": {
                 "0": {
-                    "name": "bonsai_2",
+                    "name": "bonsai_2 / bonsai_2.5",
                     "value": null,
                     "value_type": "NoneType"
                 },
@@ -446,11 +446,11 @@
             "position_x": 207,
             "position_y": 362,
             "width": 218,
-            "height": 28,
+            "height": 40,
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "a 27B model in seven gigabytes",
+                    "value": "a 27B model in seven gigabytes\n(bonsai_2, bonsai_2.5)",
                     "value_type": "str"
                 },
                 "1": {
@@ -465,7 +465,7 @@
                 },
                 "3": {
                     "name": "height",
-                    "value": 12,
+                    "value": 24,
                     "value_type": "int"
                 },
                 "4": {
@@ -474,7 +474,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "a 27B model in seven gigabytes",
+            "text": "a 27B model in seven gigabytes\n(bonsai_2, bonsai_2.5)",
             "id": 1055,
             "visibility": "show_all",
             "draggable": true,
