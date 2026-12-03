@@ -95,3 +95,58 @@ dpg_system/vive_names.json
 dpg_system/neural_synth/*.pt
 # activation atlases (build: python -m dpg_system.neural_synth.atlas all)
 dpg_system/neural_synth/atlas/
+
+# Local settings, data, logs and personal files kept out of the repo
+.claude/
+/Gemma_4_about David_Rokeby.txt
+/Gemma_4_about David_Rokeby_more.txt
+/Gemma_4_about David_Rokeby_more_another.txt
+/Gemma_4_about David_Rokeby_more_yet.txt
+/app.log
+/assets/
+/audio_watchdog.log
+/context_tracker_text.json
+/dpg_system/asr_exploration/eou_model_config.yaml
+/dpg_system/asr_exploration/speech_test.wav
+/dpg_system/logodds_evaluator/stream_diagnostic_output.csv
+/dpg_system/logodds_evaluator/stream_diagnostic_output_concordance_report.txt
+/dpg_system/noise_estimation/CMU_hist.png
+/dpg_system/noise_estimation/Dataset_hist.png
+/dpg_system/noise_estimation/hists_05_23/
+/dpg_system/noise_estimation/hists_06_01/
+/dpg_system/noise_estimation/labeling_baseline.json
+/dpg_system/noise_estimation/labeling_dynamics_v2.json
+/dpg_system/noise_estimation/labeling_dynamics_v3.json
+/dpg_system/noise_estimation/labeling_highoff_v6.json
+/dpg_system/noise_estimation/labeling_streams_v4.json
+/dpg_system/noise_estimation/movement_combiner_params.json
+/dpg_system/noise_estimation/noise_estimation_results_May_20/
+/dpg_system/noise_estimation/noise_results_lenses_2026_06_13/
+/dpg_system/noise_estimation/noise_results_lenses_2026_06_14/
+/dpg_system/noise_estimation/noise_results_lenses_2026_06_15/
+/dpg_system/noise_estimation/noise_results_lenses_2026_06_16/
+/dpg_system/noise_estimation/noise_results_lenses_2026_06_17/
+/dpg_system/noise_estimation/noise_results_lenses_2026_06_17_run.log
+/dpg_system/noise_estimation/result_ACCAD_Female1General_c3d.json
+/dpg_system/noise_estimation/result_CMU.json
+/dpg_system/noise_estimation/result_GRAB.json
+/dpg_system/noise_estimation/results.json
+/dpg_system/noise_estimation/shadow_rhipflex_review.json
+/dpg_system/noise_estimation/shadow_rhipflex_slip_report.json
+/dpg_system/noise_estimation/shadow_rhipflex_slip_report_final.json
+/dpg_system/noise_estimation/shadow_rhipflex_slip_report_final2.json
+/dpg_system/noise_estimation/shadow_rhipflex_slip_report_v2.json
+/dpg_system/noise_estimation/shadow_rhipflex_slip_report_v3.json
+/dpg_system/noise_estimation/shadow_rhipflex_slip_report_v4.json
+/dpg_system/noise_estimation/teleport_borderline_profiles.txt
+/dpg_system/noise_estimation/teleport_flagged_files.csv
+/dpg_system/noise_estimation/torque_batch.pid
+/dpg_system/noise_estimation/torque_results_2026-05-23.log
+/dpg_system/noise_estimation/torque_results_2026-05-23/
+/dpg_system/noise_estimation/torque_results_2026-05-23_ranking.txt
+/dpg_system/noise_estimation/torque_results_2026-05-23_resume.log
+/dpg_system/noise_estimation/v2_run.log
+/dpg_system/noise_estimation/v5_run.log
+/dpg_system/smpl_muscle_editor/muscle_paths_before_softening.json
+/dpg_system/smpl_muscle_editor/muscles.numbers
+/env_backups/
