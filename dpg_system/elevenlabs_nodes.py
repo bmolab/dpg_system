@@ -56,6 +56,9 @@ class TextStream:
 
     def __init__(self):
         self.queue = Queue()
+        self.ended = False      # its STREAM_END has gone up to the service
+        self.dead = False       # nothing reads it any more; new text needs a new one
+        self.carry = None       # a piece taken out while reconnecting, sent first
 
 
 class ElevenLabsNode(SynthNode):
@@ -111,6 +114,10 @@ class ElevenLabsNode(SynthNode):
     LATENCY = 0.1        # seconds held before a phrase starts sounding
     STREAM_URL = 'wss://api.elevenlabs.io/v1/text-to-speech/%s/stream-input'
     POLL = 0.01          # seconds spent listening for audio between sends
+    IDLE_FLUSH = 0.3     # seconds of no new streamed text before what is held is spoken
+    SENTENCE_ENDS = ('.', '?', '!')  # a streamed piece ending in one of these is spoken at once
+    CLOSERS = ' \t\n"\')]}\u201d\u2019'   # may follow a sentence end: '."' still ends it
+    STREAM_PATIENCE = 60.0  # seconds a streamed phrase waits for more text before it is given up
     # Where a held-back piece of text may be cut. A chunk ends on a word or
     # a mark, never in the middle of a word.
     SPLITTERS = (' ', '\n', '.', ',', '?', '!', ';', ':', '-', '\u2014', ')', ']', '}')
@@ -141,8 +148,7 @@ class ElevenLabsNode(SynthNode):
         # A phrase as it is written: pieces in here, then a bang on
         # 'end of response' to say that is all of it.
         self.stream_text_input = self.add_input('stream text', triggers_execution=True)
-        self.end_stream_input = self.add_input('end of response', triggers_execution=True,
-                                               trigger_button=True)
+        self.end_stream_input = self.add_input('end of response', widget_type='button', widget_width=0, triggers_execution=True)
 
         try:
             self.client = ElevenLabs(api_key=api_key)
@@ -199,7 +205,8 @@ class ElevenLabsNode(SynthNode):
         self.latency.widget.combo_items = ['0', '1', '2', '3', '4', '5']
         # Streamed text only: how much of it the service gathers before it
         # starts speaking. Less is sooner; more gives it more to read ahead
-        # into, which it delivers better. Fifty is the least it accepts.
+        # into, which it delivers better. Fifty is the least it accepts. A
+        # sentence end, or a pause in the text, has it speak what it has.
         self.stream_chunk = self.add_input('characters before speaking', widget_type='drag_int',
                                            default_value=50, min=50, max=500)
         self.stop_streaming_input = self.add_input('stop', widget_type='button', callback=self.stop_streaming)
@@ -234,6 +241,17 @@ class ElevenLabsNode(SynthNode):
         # because it may be half a word. Main thread only.
         self.open_stream = None
         self.stream_buffer = ''
+        # Where each token of the open stream starts, counted in characters
+        # of that stream, and how many of them have gone to the service: a
+        # '<backspace>' takes back a whole token, not one character.
+        self.token_starts = []
+        self.stream_sent = 0
+        # Speech arrives faster than it plays, and a long answer outgrows the
+        # ring (about 44 s at 24 kHz). What does not fit waits here and the
+        # frame task feeds it in as the ring empties. The lock keeps the two
+        # writers -- the speaking thread and the frame task -- off each other.
+        self._overflow = deque()
+        self._overflow_lock = threading.Lock()
         ElevenLabsNode.instances.append(self)
         ElevenLabsNode._ensure_service_thread()
 
@@ -243,9 +261,10 @@ class ElevenLabsNode(SynthNode):
     def custom_cleanup(self):
         super().custom_cleanup()
         self.force_stop = True
-        self.unit.deactivate()
+        self.clear_audio()
         self.open_stream = None
         self.stream_buffer = ''
+        self.token_starts = []
         while not self.phrase_queue.empty():
             try:
                 self.phrase_queue.get_nowait()
@@ -321,18 +340,19 @@ class ElevenLabsNode(SynthNode):
         if len(text) == 0:
             return
         if text == '<backspace>':
-            # A model re-choosing a word takes back what has not gone up to
-            # the service yet; what it has already said cannot be unsaid.
-            self.stream_buffer = self.stream_buffer[:-1]
+            # A model re-choosing a token takes it back whole. Only what has
+            # not gone up to the service can go: what it has already been
+            # given cannot be unsaid. The last, unfinished word is always
+            # still held, so stepping back one token always works.
+            if self.token_starts:
+                start = self.token_starts.pop()
+                self.stream_buffer = self.stream_buffer[:max(0, start - self.stream_sent)]
             return
-        if self.open_stream is None:
-            # Only take the text once it has somewhere to go: a phrase that
-            # never reached the queue would collect words nobody speaks.
-            opening = TextStream()
-            if not self.enqueue(opening):
-                return
-            self.open_stream = opening
-            self.stream_buffer = ''
+        if not self._ensure_open_stream():
+            return
+        self.token_starts.append(self.stream_sent + len(self.stream_buffer))
+        if len(self.token_starts) > 256:
+            del self.token_starts[:128]
         self.stream_buffer += text
         # Send as far as the last word or mark and hold the rest, so a word
         # is never cut in half across two messages.
@@ -340,29 +360,58 @@ class ElevenLabsNode(SynthNode):
         if cut >= 0:
             self.open_stream.queue.put(self.stream_buffer[:cut + 1])
             self.stream_buffer = self.stream_buffer[cut + 1:]
+            self.stream_sent += cut + 1
+
+    def _ensure_open_stream(self):
+        """A live stream to put text into, opening one if there is none.
+
+        A stream nobody reads any more -- its session gave up waiting for
+        text -- counts as none: text put into it would never be spoken.
+        """
+        if self.open_stream is not None and not self.open_stream.dead:
+            return True
+        # Only take the text once it has somewhere to go: a phrase that
+        # never reached the queue would collect words nobody speaks.
+        held = self.stream_buffer if self.open_stream is not None else ''
+        opening = TextStream()
+        if not self.enqueue(opening):
+            return False
+        self.open_stream = opening
+        self.stream_buffer = held
+        self.token_starts = []
+        self.stream_sent = 0
+        return True
 
     def end_stream_text(self):
         """That is the whole phrase: say the rest of it and close."""
         if self.open_stream is None:
             return
+        if self.open_stream.dead:
+            if len(self.stream_buffer) == 0:
+                self.open_stream = None
+                return
+            if not self._ensure_open_stream():
+                return
         if len(self.stream_buffer) > 0:
             self.open_stream.queue.put(self.stream_buffer)
             self.stream_buffer = ''
         self.open_stream.queue.put(STREAM_END)
         self.open_stream = None
+        self.token_starts = []
 
     def speaking(self):
         """True while queued speech is still sounding after the API is done."""
-        return self.unit.backlog > 0
+        return self.unit.backlog > 0 or len(self._overflow) > 0
 
     def hard_stop_streaming(self):
         self.stop_streaming()
 
     def stop_streaming(self):
         self.force_stop = True
-        self.unit.deactivate()
+        self.clear_audio()
         self.open_stream = None
         self.stream_buffer = ''
+        self.token_starts = []
         while not self.phrase_queue.empty():
             try:
                 self.phrase_queue.get_nowait()
@@ -447,11 +496,31 @@ class ElevenLabsNode(SynthNode):
                 if len(text) > 0 and not self.force_stop:
                     self.speak_phrase(text)
                 return
-            self.stream_socket(stream, model)
+            # The service closes a socket that has had no text for 20 s,
+            # whether or not the phrase has ended. Text that comes after that
+            # must not go into a queue nobody reads, so the session waits for
+            # it here and opens a new socket to say it.
+            while not self.stream_socket(stream, model) and not stream.ended:
+                piece = self.wait_for_piece(stream, ElevenLabsNode.STREAM_PATIENCE)
+                if piece is None or piece is STREAM_END:
+                    break
+                stream.carry = piece
         except Exception as e:
             print('ElevenLabs stream error:', self._api_error_text(e))
         finally:
+            # From here on new text needs a new stream.
+            stream.dead = True
             self.active = False
+
+    def wait_for_piece(self, stream, patience):
+        """The next piece of a stream, or None if a stop or the patience runs out."""
+        last = time.time()
+        while not self.force_stop and time.time() - last < patience:
+            try:
+                return stream.queue.get(timeout=0.1)
+            except Empty:
+                continue
+        return None
 
     def collect_stream(self, stream, patience=60.0):
         """Wait out a phrase that cannot be typed into, so it can be sent whole.
@@ -480,6 +549,9 @@ class ElevenLabsNode(SynthNode):
         running as a pair: audio that is ready is read every hundredth of a
         second whether or not more text has arrived, so a model that stops
         to think does not leave finished speech sitting in the socket.
+
+        True if it was stopped, False if the socket closed on its own -- at
+        the end of the phrase, or early.
         """
         url = ElevenLabsNode.STREAM_URL % self.voice_id
         url += '?model_id=%s&output_format=pcm_%d' % (model, ElevenLabsNode.RATE)
@@ -496,9 +568,19 @@ class ElevenLabsNode(SynthNode):
                 generation_config=dict(chunk_length_schedule=[chunk]),
             )))
             ended = False
+            # The service holds text until it has 'characters before speaking'
+            # of it, so a short reply would wait for 'end of response'. A
+            # flush makes it speak what it holds: at the end of each sentence
+            # (in send_stream_text), and here once the text has paused.
+            self._unflushed = False
+            self._last_text_time = time.time()
             while not self.force_stop:
                 if not ended:
                     ended = self.send_stream_text(socket, stream)
+                    if (not ended and self._unflushed
+                            and time.time() - self._last_text_time > ElevenLabsNode.IDLE_FLUSH):
+                        socket.send(json.dumps(dict(text=' ', flush=True)))
+                        self._unflushed = False
                 try:
                     # Nothing more to send once the end has gone up, so the
                     # wait can be a long one; force_stop is still answered.
@@ -506,26 +588,41 @@ class ElevenLabsNode(SynthNode):
                 except TimeoutError:
                     continue
                 except websockets.exceptions.ConnectionClosed as closed:
-                    if closed.code not in (1000, 1005):
+                    # 1008 is the service's 20 s idle timeout, which the
+                    # caller answers by reconnecting when more text comes.
+                    if closed.code not in (1000, 1005, 1008):
                         print('ElevenLabs stream closed:', closed.reason or closed.code)
                     break
                 if not self.receive_stream_audio(message):
                     break
-        if self.force_stop:
-            self.unit.deactivate()
+        stopped = self.force_stop
+        if stopped:
+            self.clear_audio()
         self.force_stop = False
+        return stopped
 
     def send_stream_text(self, socket, stream):
         """Everything written since the last look. True once that is all."""
         while True:
-            try:
-                piece = stream.queue.get_nowait()
-            except Empty:
-                return False
+            if stream.carry is not None:
+                piece, stream.carry = stream.carry, None
+            else:
+                try:
+                    piece = stream.queue.get_nowait()
+                except Empty:
+                    return False
             if piece is STREAM_END:
+                stream.ended = True
                 socket.send(json.dumps(dict(text='')))
                 return True
-            socket.send(json.dumps(dict(text=piece, try_trigger_generation=True)))
+            message = dict(text=piece, try_trigger_generation=True)
+            if piece.rstrip(ElevenLabsNode.CLOSERS)[-1:] in ElevenLabsNode.SENTENCE_ENDS:
+                message['flush'] = True
+                self._unflushed = False
+            else:
+                self._unflushed = True
+            self._last_text_time = time.time()
+            socket.send(json.dumps(message))
 
     def receive_stream_audio(self, message):
         """False when the phrase is finished, or the service objected."""
@@ -533,7 +630,9 @@ class ElevenLabsNode(SynthNode):
         if data.get('audio'):
             self.consume(base64.b64decode(data['audio']))
         elif data.get('error') or data.get('message'):
-            print('ElevenLabs stream error:', data.get('message') or data.get('error'))
+            # The idle timeout is expected and answered by reconnecting.
+            if data.get('error') != 'input_timeout_exceeded':
+                print('ElevenLabs stream error:', data.get('message') or data.get('error'))
             return False
         return not data.get('isFinal')
 
@@ -557,7 +656,32 @@ class ElevenLabsNode(SynthNode):
         if usable == 0:
             return
         samples = np.frombuffer(data[:usable], dtype='<i2').astype(np.float32) / 32768.0
-        self.unit.push(samples)
+        with self._overflow_lock:
+            self._overflow.append(samples)
+            self._feed_ring()
+
+    def _feed_ring(self):
+        """Move waiting speech into the ring, as much as it has room for.
+        Call with the overflow lock held."""
+        unit = self.unit
+        while self._overflow:
+            room = unit.capacity - int(unit.backlog)
+            if room <= 0:
+                return
+            block = self._overflow[0]
+            if len(block) <= room:
+                unit.push(block)
+                self._overflow.popleft()
+            else:
+                unit.push(block[:room])
+                self._overflow[0] = block[room:]
+                return
+
+    def clear_audio(self):
+        """Drop everything not yet played: the ring and what waits for it."""
+        with self._overflow_lock:
+            self._overflow.clear()
+            self.unit.deactivate()
 
     def stream(self, audio_stream: Iterator[bytes]):
         self.force_stop = False
@@ -569,12 +693,15 @@ class ElevenLabsNode(SynthNode):
                 continue
             self.consume(chunk)
         if self.force_stop:
-            self.unit.deactivate()
+            self.clear_audio()
         self.force_stop = False
 
     # -- main thread ------------------------------------------------------
 
     def synth_frame_task(self):
+        if self._overflow:
+            with self._overflow_lock:
+                self._feed_ring()
         while self._pending_sends:
             outlet, value = self._pending_sends.popleft()
             outlet.send(value)
