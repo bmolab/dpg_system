@@ -1,0 +1,246 @@
+{
+    "height": 1110,
+    "width": 1742,
+    "position": [
+        100,
+        100
+    ],
+    "id": 570,
+    "name": "eos_avoid_help",
+    "path": "/home/bmolab/Projects/dpg_system/dpg_system/help/eos_avoid_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment eos_avoid - keep the lights off a tracked person",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 576,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "eos_avoid - keep the lights off a tracked person",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "eos_avoid - keep the lights off a tracked person"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 842,
+            "position_y": 45,
+            "width": 868,
+            "height": 1016,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "Keeps a set of moving lights OFF a tracked person: each light's focus moves out of the way when its beam would land on them, and goes back when they leave.\n\nTHE NODE:\n\neos_avoid    sends x_focus / y_focus / z_focus to a list of Eos channels\n\nSEVERAL PEOPLE:\n'tracker', 'tracker 2' and 'tracker 3' each take a vive_tracker's position. Each counts only while it is live ('lost after'), so one, two or three people all work.\n\nshadow   every beam must clear every body. A light dodges round the shadow of\n         whichever person blocks it; every spot it tries is checked against\n         all of them, so getting out of one person's way never puts it on\n         another.\npush     the spot is pushed out of each person's circle. In push colour the\n         pushes combine - 1 - (1-a)(1-b)(1-c) - so two people near a light\n         make it redder than one.\nmirror, ring, offset\n         the lights are shared out: light 1 follows tracker 1, light 2\n         tracker 2, light 3 tracker 3, light 4 tracker 1, and so on (among the\n         trackers that are live).\n\nMODES:\n'mode' picks how the lights relate to the tracker. All five send per-channel focus; only 'shadow' uses fixture positions, only 'push colour' sends colour.\n\nshadow   avoid properly: beams steered round the body (see below)\npush     lights on their homes; when the tracker comes within 'radius' of a\n         home (on the floor plan), that light's spot is pushed out to the\n         radius, straight away from the tracker\npush colour  push, and each light's colour shows how hard it is pushed:\n         blue (not pushed), turquoise, green, yellow, orange, red (the\n         tracker right on its home), blended linearly. 'colour system' picks\n         the parameters: cmy (the default) sends cyan / magenta / yellow\n         flags, 100 minus red / green / blue, for moving heads that mix by\n         subtraction; rgb sends red / green / blue, 0-100, for LED fixtures\n         (lime is left alone).\nmirror   every light on the tracker's mirror image through 'mirror centre'\n         (an option, 'x y') - walk left, the light goes right\nring     the lights spread round a circle of 'radius' about the tracker,\n         turned by 'ring rotation' degrees - they surround the performer\noffset   every light at the tracker plus 'follow offset' ('dx dy') - it\n         follows at a distance\n\nmirror, ring and offset put the focus at 'floor z', and hold still when the tracker is lost; shadow and push go back to the homes.\n\nWHAT 'shadow' DOES:\nEach light has a HOME - the stage point it focuses on when no one is in the way. The person is a body standing on the floor at the tracker's x/y, 'body height' tall (higher only if the tracker is held above that), padded by 'radius'. The tracker's height does not otherwise matter, so a z offset that is a little off does not stop it working.\n\nWhen a light's beam - from the fixture to its home - would pass within 'radius' of that body, the focus moves to the edge of the shadow the padded body casts on the floor, as the fixture sees it. As the person moves, the focus slides ROUND that edge, the short way, so the beam goes around them instead of sweeping across them. When the home is clear again, the focus glides back to it.\n\nSomeone standing still on a home spot does not make the light wander: the focus stays on whichever side it went to first.\n\nHOMES:\n'homes' is one point, 'x y z', shared by every light, or one point per channel in channel order: '0 0 0, 1 0 0, 2 0 0'. The numbers are Eos focus coordinates, as x_focus / y_focus / z_focus take them. A list can also be sent in, so another part of the patch can move the homes and eos_avoid keeps the beams off the person as they go.\n\nFIXTURES - WHERE THE LIGHTS HANG:\n'fixtures' (an option) gives each light's position in the same coordinates, one 'x y z' per channel. It matters: a light hung off to the side throws a long shadow, and the focus has to move further - and differently - than for a light straight overhead. Left empty, every light is taken as hanging 'overhead' metres straight above its own home.\n\nTHE TRACKER:\n'tracker' takes the vive_tracker's position output as it is. 'tracker axes' and 'tracker offset' turn it into Eos coordinates: the defaults, '-z -x y' and '-0.02 -0.29 -1.22', are the mapping from track_vive_with_lights - Eos x is minus vive z, less 0.02, and so on. If no position arrives for 'lost after' seconds, the person is taken as gone and the lights go home.\n\nSPEED:\n'swing speed' (m/s) caps how fast a focus travels round a shadow, and 'return speed' how fast it glides home. A light whose shadow is long - low and to the side - can have its edge move faster than the head can pan; it may then briefly lag onto the person.\n\nSENDING:\nEvery 1/'rate' seconds, at most, and only values that have moved by 'send threshold' or more. Turning 'active' off sends every light to its home once, then sends nothing, so something else can take the lights over.\n\nINPUTS and PARAMETERS:\n\ntracker, tracker 2, tracker 3:\nPositions, [x, y, z], straight from vive_tracker - one per person. The buttons (homes here, spread homes) place things round the first one heard from.\n\nmode:\nshadow, push, push colour, mirror, ring or offset - see MODES.\n\nhomes:\nOne shared focus point, or one per channel.\n\nactive:\nOn: avoid. Off: send homes once, then stay quiet.\n\nradius:\nshadow: clearance between beam and body. push: how near the tracker may come to a home. ring: the circle's radius. Metres, 0.8 to start.\n\nhomes here:\nPuts every home on the floor under the tracker.\n\nspread homes / spread radius:\nOne home per channel, evenly round a circle of 'spread radius' (1.5 m) about the tracker, in channel order. Stand in the middle of the space and click. With homes apart, each light is pushed - and in push colour, coloured - by its own distance from the tracker, so the colours differ and mix.\n\ntarget channel:\nChannels, as eos_send takes them: '1-10', '1 3 5', '1 thru 4'.\n\nOPTIONS:\nmirror centre     'x y' the mirror turns about. 0 0.\nring rotation     degrees the ring is turned. 0.\nfollow offset     'dx dy' for offset mode. 2 0.\ncolour system     cmy or rgb, for push colour. cmy.\nfixtures, tracker axes, tracker offset - see above.\nfloor z           the floor's height in Eos coordinates. 0.\nbody height       how tall the body is, from 'floor z'. 1.8.\nhead above tracker  reach above the tracker when it is held higher. 0.3.\noverhead          fixture height above home when 'fixtures' is empty. 6.\nmax offset        furthest a focus may go from the shadow's centre. 4.\nswing speed, return speed  see SPEED. 4 and 3.\nlost after        seconds without a position before the person is gone. 0.5.\nrate, send threshold  see SENDING. 30 and 0.005.\ntarget name       the eos_console to send through. 'eos'.\nuser              Eos user number in the path. 99.\n\nOUTPUTS:\n\nfocus:\nEvery light's focus as sent, a list of [x, y, z].\n\ndodging:\nPer light: 0 at home, 1 moved (avoiding, or following the tracker), 2 could not get clear within 'max offset' (shadow). In the push modes, how hard each light is pushed, 0 to 1.\n\nRELATED:\neos_console, the connection this sends through; eos_float, which sends one value to many channels; vive_tracker.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 860,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1000,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "Keeps a set of moving lights OFF a tracked person: each light's focus moves out of the way when its beam would land on them, and goes back when they leave.\n\nTHE NODE:\n\neos_avoid    sends x_focus / y_focus / z_focus to a list of Eos channels\n\nSEVERAL PEOPLE:\n'tracker', 'tracker 2' and 'tracker 3' each take a vive_tracker's position. Each counts only while it is live ('lost after'), so one, two or three people all work.\n\nshadow   every beam must clear every body. A light dodges round the shadow of\n         whichever person blocks it; every spot it tries is checked against\n         all of them, so getting out of one person's way never puts it on\n         another.\npush     the spot is pushed out of each person's circle. In push colour the\n         pushes combine - 1 - (1-a)(1-b)(1-c) - so two people near a light\n         make it redder than one.\nmirror, ring, offset\n         the lights are shared out: light 1 follows tracker 1, light 2\n         tracker 2, light 3 tracker 3, light 4 tracker 1, and so on (among the\n         trackers that are live).\n\nMODES:\n'mode' picks how the lights relate to the tracker. All five send per-channel focus; only 'shadow' uses fixture positions, only 'push colour' sends colour.\n\nshadow   avoid properly: beams steered round the body (see below)\npush     lights on their homes; when the tracker comes within 'radius' of a\n         home (on the floor plan), that light's spot is pushed out to the\n         radius, straight away from the tracker\npush colour  push, and each light's colour shows how hard it is pushed:\n         blue (not pushed), turquoise, green, yellow, orange, red (the\n         tracker right on its home), blended linearly. 'colour system' picks\n         the parameters: cmy (the default) sends cyan / magenta / yellow\n         flags, 100 minus red / green / blue, for moving heads that mix by\n         subtraction; rgb sends red / green / blue, 0-100, for LED fixtures\n         (lime is left alone).\nmirror   every light on the tracker's mirror image through 'mirror centre'\n         (an option, 'x y') - walk left, the light goes right\nring     the lights spread round a circle of 'radius' about the tracker,\n         turned by 'ring rotation' degrees - they surround the performer\noffset   every light at the tracker plus 'follow offset' ('dx dy') - it\n         follows at a distance\n\nmirror, ring and offset put the focus at 'floor z', and hold still when the tracker is lost; shadow and push go back to the homes.\n\nWHAT 'shadow' DOES:\nEach light has a HOME - the stage point it focuses on when no one is in the way. The person is a body standing on the floor at the tracker's x/y, 'body height' tall (higher only if the tracker is held above that), padded by 'radius'. The tracker's height does not otherwise matter, so a z offset that is a little off does not stop it working.\n\nWhen a light's beam - from the fixture to its home - would pass within 'radius' of that body, the focus moves to the edge of the shadow the padded body casts on the floor, as the fixture sees it. As the person moves, the focus slides ROUND that edge, the short way, so the beam goes around them instead of sweeping across them. When the home is clear again, the focus glides back to it.\n\nSomeone standing still on a home spot does not make the light wander: the focus stays on whichever side it went to first.\n\nHOMES:\n'homes' is one point, 'x y z', shared by every light, or one point per channel in channel order: '0 0 0, 1 0 0, 2 0 0'. The numbers are Eos focus coordinates, as x_focus / y_focus / z_focus take them. A list can also be sent in, so another part of the patch can move the homes and eos_avoid keeps the beams off the person as they go.\n\nFIXTURES - WHERE THE LIGHTS HANG:\n'fixtures' (an option) gives each light's position in the same coordinates, one 'x y z' per channel. It matters: a light hung off to the side throws a long shadow, and the focus has to move further - and differently - than for a light straight overhead. Left empty, every light is taken as hanging 'overhead' metres straight above its own home.\n\nTHE TRACKER:\n'tracker' takes the vive_tracker's position output as it is. 'tracker axes' and 'tracker offset' turn it into Eos coordinates: the defaults, '-z -x y' and '-0.02 -0.29 -1.22', are the mapping from track_vive_with_lights - Eos x is minus vive z, less 0.02, and so on. If no position arrives for 'lost after' seconds, the person is taken as gone and the lights go home.\n\nSPEED:\n'swing speed' (m/s) caps how fast a focus travels round a shadow, and 'return speed' how fast it glides home. A light whose shadow is long - low and to the side - can have its edge move faster than the head can pan; it may then briefly lag onto the person.\n\nSENDING:\nEvery 1/'rate' seconds, at most, and only values that have moved by 'send threshold' or more. Turning 'active' off sends every light to its home once, then sends nothing, so something else can take the lights over.\n\nINPUTS and PARAMETERS:\n\ntracker, tracker 2, tracker 3:\nPositions, [x, y, z], straight from vive_tracker - one per person. The buttons (homes here, spread homes) place things round the first one heard from.\n\nmode:\nshadow, push, push colour, mirror, ring or offset - see MODES.\n\nhomes:\nOne shared focus point, or one per channel.\n\nactive:\nOn: avoid. Off: send homes once, then stay quiet.\n\nradius:\nshadow: clearance between beam and body. push: how near the tracker may come to a home. ring: the circle's radius. Metres, 0.8 to start.\n\nhomes here:\nPuts every home on the floor under the tracker.\n\nspread homes / spread radius:\nOne home per channel, evenly round a circle of 'spread radius' (1.5 m) about the tracker, in channel order. Stand in the middle of the space and click. With homes apart, each light is pushed - and in push colour, coloured - by its own distance from the tracker, so the colours differ and mix.\n\ntarget channel:\nChannels, as eos_send takes them: '1-10', '1 3 5', '1 thru 4'.\n\nOPTIONS:\nmirror centre     'x y' the mirror turns about. 0 0.\nring rotation     degrees the ring is turned. 0.\nfollow offset     'dx dy' for offset mode. 2 0.\ncolour system     cmy or rgb, for push colour. cmy.\nfixtures, tracker axes, tracker offset - see above.\nfloor z           the floor's height in Eos coordinates. 0.\nbody height       how tall the body is, from 'floor z'. 1.8.\nhead above tracker  reach above the tracker when it is held higher. 0.3.\noverhead          fixture height above home when 'fixtures' is empty. 6.\nmax offset        furthest a focus may go from the shadow's centre. 4.\nswing speed, return speed  see SPEED. 4 and 3.\nlost after        seconds without a position before the person is gone. 0.5.\nrate, send threshold  see SENDING. 30 and 0.005.\ntarget name       the eos_console to send through. 'eos'.\nuser              Eos user number in the path. 99.\n\nOUTPUTS:\n\nfocus:\nEvery light's focus as sent, a list of [x, y, z].\n\ndodging:\nPer light: 0 at home, 1 moved (avoiding, or following the tracker), 2 could not get clear within 'max offset' (shadow). In the push modes, how hard each light is pushed, 0 to 1.\n\nRELATED:\neos_console, the connection this sends through; eos_float, which sends one value to many channels; vive_tracker."
+        },
+        "3": {
+            "name": "eos_console",
+            "id": 348,
+            "position_x": 30,
+            "position_y": 62,
+            "width": 300,
+            "height": 160,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "4": {
+            "init": "comment the desk connection, named eos",
+            "name": "comment",
+            "id": 385,
+            "position_x": 400,
+            "position_y": 62,
+            "width": 210,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "the desk connection, named eos",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "the desk connection, named eos"
+        },
+        "5": {
+            "name": "eos_avoid",
+            "id": 422,
+            "position_x": 30,
+            "position_y": 260,
+            "width": 360,
+            "height": 300,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {},
+            "init": "eos_avoid 1-10",
+            "highlight": true
+        },
+        "6": {
+            "name": "text_block",
+            "id": 459,
+            "annotation": true,
+            "position_x": 430,
+            "position_y": 260,
+            "width": 323,
+            "height": 52,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "connect vive_tracker position to tracker\nset homes - one point, or one per channel\nset fixtures (options) to where the lights hang",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 315,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 36,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "connect vive_tracker position to tracker\nset homes - one point, or one per channel\nset fixtures (options) to where the lights hang"
+        },
+        "7": {
+            "name": "text_block",
+            "id": 496,
+            "annotation": true,
+            "position_x": 30,
+            "position_y": 620,
+            "width": 335,
+            "height": 52,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "in place of the three eos_float x/y/z_focus nodes\nof track_vive_with_lights - this one sends\na different focus to each channel",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 327,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 36,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "in place of the three eos_float x/y/z_focus nodes\nof track_vive_with_lights - this one sends\na different focus to each channel"
+        },
+        "8": {
+            "name": "close",
+            "id": 533,
+            "position_x": 24,
+            "position_y": 730,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {}
+}
