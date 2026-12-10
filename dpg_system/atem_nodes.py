@@ -2,6 +2,7 @@ import queue
 import threading
 from dpg_system.node import Node
 from dpg_system.conversion_utils import *
+import dearpygui.dearpygui as dpg
 import PyATEMMax
 from PyATEMMax.ATEMCommandHandlers import ATEMCommandHandlers
 
@@ -26,7 +27,7 @@ def register_atem_nodes():
 
 
 # Switcher commands whose arrival should be reflected on the state output.
-_STATE_COMMANDS = {'PrgI', 'PrvI', 'TrPs', 'TlSr', 'AuxS', 'DskS', 'KeOn', 'MRPr',
+_STATE_COMMANDS = {'InPr', 'PrgI', 'PrvI', 'TrPs', 'TlSr', 'AuxS', 'DskS', 'KeOn', 'MRPr',
                    'TrSS', 'TMxP', 'TDpP', 'TWpP', 'TDvP'}
 # Transition-style and per-style-rate commands.
 _TRANSITION_COMMANDS = {'TrSS', 'TMxP', 'TDpP', 'TWpP', 'TDvP'}
@@ -46,7 +47,7 @@ class AtemSwitcherNode(Node):
     def __init__(self, label: str, data, args):
         super().__init__(label, data, args)
 
-        self.default_ip = '192.168.10.240'  # ATEM factory default
+        self.default_ip = '10.1.4.100'  # the lab's ATEM
         if len(args) > 0:
             self.default_ip = any_to_string(args[0])
 
@@ -72,6 +73,12 @@ class AtemSwitcherNode(Node):
         self.tbar_input = self.add_input('t-bar', widget_type='slider_float', widget_width=120, default_value=0.0, min=0.0, max=1.0, callback=self.tbar_changed)
         self.style_input = self.add_input('transition', widget_type='combo', widget_width=80, default_value='mix', callback=self.style_changed)
         self.style_input.widget.combo_items = _TRANSITION_STYLES
+        self.add_spacer()
+        self.add_label('output routing')
+        # 'output' picks a physical output (aux buss), 'source' is what it shows.
+        self.output_input = self.add_input('output', widget_type='input_int', default_value=1, min=1, max=24, callback=self.output_changed)
+        self.source_input = self.add_input('source', widget_type='combo', widget_width=160, default_value='', callback=self.source_changed)
+        self.source_labels = {}
 
         self.state_output = self.add_output('state')
 
@@ -87,6 +94,7 @@ class AtemSwitcherNode(Node):
             'auto': self.cmd_auto,
             'tbar': self.cmd_tbar,
             'aux': self.cmd_aux,
+            'output': self.cmd_output,
             'dsk': self.cmd_dsk,
             'dsk_auto': self.cmd_dsk_auto,
             'dsk_tie': self.cmd_dsk_tie,
@@ -105,7 +113,7 @@ class AtemSwitcherNode(Node):
         # Node routes any message whose first word names a widget straight to
         # that widget, which keeps only the first number: 'program 2 5' would
         # put input 2 on the selected M/E. Claim those words for the commands.
-        for name in ('program', 'preview', 'cut', 'auto', 'connect'):
+        for name in ('program', 'preview', 'cut', 'auto', 'connect', 'output'):
             self.message_handlers[name] = self.widget_named_command
 
     def custom_create(self, from_file):
@@ -186,7 +194,7 @@ class AtemSwitcherNode(Node):
                 self.connected = True
                 self.status_property.set(f'{self.switcher.atemModel} @ {self.ip_property()}')
                 self.state_output.send(['connected', 1])
-                changed.update(('PrgI', 'PrvI', 'TrPs', 'TrSS'))
+                changed.update(('InPr', 'PrgI', 'PrvI', 'TrPs', 'TrSS', 'AuxS'))
             elif kind == 'disconnect':
                 self.connected = False
                 self.status_property.set('connection lost, retrying')
@@ -204,6 +212,9 @@ class AtemSwitcherNode(Node):
         # exist only once the switcher has reported a source for it.
         mes = [m for m in range(4) if sw.programInput[m].videoSource.value is not None]
         try:
+            if 'InPr' in changed:
+                self.update_source_menu()
+                self.show_output_source()
             if 'PrgI' in changed:
                 for m in mes:
                     src = sw.programInput[m].videoSource.value
@@ -237,6 +248,7 @@ class AtemSwitcherNode(Node):
                     src = sw.auxSource[a].input.value
                     if src is not None:
                         self.state_output.send(['aux', a + 1, src])
+                self.show_output_source()
             if 'DskS' in changed:
                 for d in range(len(sw.atem.dsks)):
                     if sw.downstreamKeyer[d].fillSource.value is not None:
@@ -285,6 +297,56 @@ class AtemSwitcherNode(Node):
 
     def preview_changed(self):
         self.call_switcher('setPreviewInputVideoSource', self.current_me(), self.preview_input())
+
+    def current_output(self):
+        return max(any_to_int(self.output_input()) - 1, 0)
+
+    def output_changed(self):
+        if self.connected:
+            self.show_output_source()
+
+    def source_changed(self):
+        # Reloading a patch (or undo) must not re-route a live output.
+        if self.in_loading_process:
+            return
+        choice = any_to_string(self.source_input()).strip()
+        # Menu items look like '5: Camera 1'; a patch may also send a bare id
+        # or a PyATEMMax source name.
+        prefix = choice.split(':')[0].strip()
+        if not choice:
+            return
+        self.call_switcher('setAuxSourceInput', self.current_output(), self.source(prefix))
+
+    def update_source_menu(self):
+        sw = self.switcher
+        named = {}
+        routable = {}
+        for constant in sw.atem.videoSources:
+            properties = sw.inputProperties[constant]
+            name = properties.longName.split('\0')[0].strip()
+            if name:
+                label = f'{constant.value}: {name}'
+                named[constant.value] = label
+                if properties.availability.auxiliary:
+                    routable[constant.value] = label
+        # If no source is flagged as routable, offer them all.
+        self.source_labels = dict(sorted((routable or named).items()))
+        items = list(self.source_labels.values())
+        widget = self.source_input.widget
+        widget.combo_items = items
+        if dpg.does_item_exist(widget.uuid):
+            dpg.configure_item(widget.uuid, items=items)
+        outputs = [a for a in range(len(sw.atem.auxChannels)) if sw.auxSource[a].input.value is not None]
+        if outputs:
+            self.output_input.widget.set_limits(1, outputs[-1] + 1)
+
+    def show_output_source(self):
+        # Show what the switcher says the selected output is carrying.
+        src = None
+        output = self.current_output()
+        if output < len(self.switcher.atem.auxChannels):
+            src = self.switcher.auxSource[output].input.value
+        self.source_input.set('' if src is None else self.source_labels.get(src, str(src)))
 
     def cut(self):
         self.call_switcher('execCutME', self.current_me())
@@ -359,6 +421,14 @@ class AtemSwitcherNode(Node):
 
     def cmd_aux(self, args):
         self.call_switcher('setAuxSourceInput', any_to_int(args[0]) - 1, self.source(args[1]))
+
+    def cmd_output(self, args):
+        # 'output 3' selects an output, 'output 3 5' routes source 5 to it.
+        if len(args) > 1:
+            self.cmd_aux(args)
+        else:
+            self.output_input.set(any_to_int(args[0]))
+            self.output_changed()
 
     def cmd_dsk(self, args):
         self.call_switcher('setDownstreamKeyerOnAir', any_to_int(args[0]) - 1, any_to_bool(args[1]))
