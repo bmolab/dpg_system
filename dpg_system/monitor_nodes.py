@@ -8,6 +8,7 @@ from dpg_system.conversion_utils import *
 
 def register_monitor_nodes():
     Node.app.register_node('display_info', DisplayInfoNode.factory)
+    Node.app.register_node('menu_bar', MenuBarNode.factory)
 
 
 class DisplayData:
@@ -234,3 +235,148 @@ class DisplayInfoNode(Node):
 
     def custom_create(self, from_file):
         self.execute()
+
+
+# ---------------------------------------------------------------------------
+# menu_bar: show, auto-hide or hide the macOS menu bar (and the Dock)
+# ---------------------------------------------------------------------------
+
+# NSApplicationPresentationOptions
+_AUTO_HIDE_DOCK = 1 << 0
+_HIDE_DOCK = 1 << 1
+_AUTO_HIDE_MENU_BAR = 1 << 2
+_HIDE_MENU_BAR = 1 << 3
+
+_BAR_STATES = ['visible', 'auto_hide', 'hidden']
+_BAR_ALIASES = {'1': 'visible', '1.0': 'visible', 'true': 'visible', 'on': 'visible', 'show': 'visible',
+                '0': 'hidden', '0.0': 'hidden', 'false': 'hidden', 'off': 'hidden', 'hide': 'hidden',
+                'auto': 'auto_hide', 'auto hide': 'auto_hide', 'autohide': 'auto_hide'}
+
+
+def _bar_state(value, fallback='visible'):
+    """A combo value, number, bool or word -> one of _BAR_STATES."""
+    if isinstance(value, (list, tuple)):
+        value = ' '.join(str(v) for v in value)
+    word = str(value).strip().lower()
+    word = _BAR_ALIASES.get(word, word)
+    return word if word in _BAR_STATES else fallback
+
+
+class _Presentation:
+    """[NSApp setPresentationOptions:] through the Objective-C runtime by
+    ctypes, as mac_gestures does - no pyobjc needed. Must run on the main
+    thread. AppKit raises (and the process aborts) on an illegal combination,
+    so callers only pass what _legal_options builds."""
+    objc = None
+    app = None
+
+    @classmethod
+    def load(cls):
+        if cls.app is not None:
+            return True
+        if _PLATFORM != 'Darwin':
+            return False
+        try:
+            ctypes.CDLL('/System/Library/Frameworks/AppKit.framework/AppKit')
+            objc = ctypes.CDLL('/usr/lib/libobjc.A.dylib')
+            objc.objc_getClass.restype = ctypes.c_void_p
+            objc.objc_getClass.argtypes = [ctypes.c_char_p]
+            objc.sel_registerName.restype = ctypes.c_void_p
+            objc.sel_registerName.argtypes = [ctypes.c_char_p]
+            cls.objc = objc
+            ns_application = objc.objc_getClass(b'NSApplication')
+            send = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)(
+                ('objc_msgSend', objc))
+            cls.app = send(ns_application, objc.sel_registerName(b'sharedApplication'))
+        except Exception as e:
+            print('menu_bar: could not reach NSApplication:', e)
+            cls.app = None
+        return cls.app is not None
+
+    @classmethod
+    def set(cls, options):
+        if not cls.load():
+            return False
+        send = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong)(
+            ('objc_msgSend', cls.objc))
+        send(cls.app, cls.objc.sel_registerName(b'setPresentationOptions:'), options)
+        return True
+
+    @classmethod
+    def get(cls):
+        if not cls.load():
+            return 0
+        send = ctypes.CFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p, ctypes.c_void_p)(
+            ('objc_msgSend', cls.objc))
+        return int(send(cls.app, cls.objc.sel_registerName(b'currentSystemPresentationOptions')))
+
+
+def _legal_options(menu_state, dock_state):
+    """AppKit's rules: a hidden menu bar needs a hidden Dock, and an
+    auto-hiding menu bar needs the Dock auto-hidden or hidden. The Dock is
+    raised to the least it must be; returns (options, dock_state used)."""
+    if menu_state == 'hidden':
+        dock_state = 'hidden'
+    elif menu_state == 'auto_hide' and dock_state == 'visible':
+        dock_state = 'auto_hide'
+    options = 0
+    if menu_state == 'hidden':
+        options |= _HIDE_MENU_BAR
+    elif menu_state == 'auto_hide':
+        options |= _AUTO_HIDE_MENU_BAR
+    if dock_state == 'hidden':
+        options |= _HIDE_DOCK
+    elif dock_state == 'auto_hide':
+        options |= _AUTO_HIDE_DOCK
+    return options, dock_state
+
+
+class MenuBarNode(Node):
+    """Shows, auto-hides or hides the system menu bar while dpg_system is the
+    frontmost app (macOS keeps the menu bar of whichever app is in front).
+    Send 1 / 0 (or show / hide / auto_hide) to the menu bar inlet.
+    The Dock follows as AppKit demands: hiding the menu bar hides the Dock,
+    auto-hiding it auto-hides the Dock at least. Deleting the node or closing
+    the patch brings both back."""
+    @staticmethod
+    def factory(name, data, args=None):
+        node = MenuBarNode(name, data, args)
+        return node
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+        initial = _bar_state(args) if args else 'visible'
+        self.menu_input = self.add_input('menu bar', widget_type='combo', default_value=initial,
+                                         callback=self._changed)
+        self.menu_input.widget.combo_items = _BAR_STATES
+        self.dock_input = self.add_input('dock', widget_type='combo', default_value='visible',
+                                         callback=self._changed)
+        self.dock_input.widget.combo_items = _BAR_STATES
+        self.state_output = self.add_output('state out')
+        if _PLATFORM != 'Darwin':
+            print('menu_bar: only macOS has a presentation-options menu bar; this node does nothing here')
+
+    def custom_create(self, from_file):
+        self._changed()
+
+    def _changed(self, *args):
+        # Called from widget callbacks, message input and patch restore,
+        # some of which are off the main thread: AppKit must be called on it.
+        Node.app.queue_main_thread_call(self._apply)
+
+    def _apply(self):
+        # Numbers and words (1 / 0, show / hide, ...) arrive in the combo as
+        # typed; put the state they stand for back in it.
+        menu_state = _bar_state(self.menu_input())
+        dock_state = _bar_state(self.dock_input())
+        if menu_state != self.menu_input():
+            self.menu_input.set(menu_state)
+        options, legal_dock = _legal_options(menu_state, dock_state)
+        if legal_dock != dock_state:
+            self.dock_input.set(legal_dock)
+        if _Presentation.set(options):
+            self.state_output.send([menu_state, legal_dock])
+
+    def custom_cleanup(self):
+        if _PLATFORM == 'Darwin' and _Presentation.app is not None:
+            Node.app.queue_main_thread_call(_Presentation.set, 0)
