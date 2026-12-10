@@ -137,12 +137,32 @@
   "biggan": [
     "biggan"
   ],
+  "_bonsai_2_node": [
+    "--- bonsai_2_node.py ---"
+  ],
+  "bonsai_2": [
+    "bonsai_2",
+    "bonsai_2.5"
+  ],
   "_clip_nodes": [
     "--- clip_nodes.py ---"
   ],
   "clip_embedding": [
     "clip_embedding",
     "clip_embedding_length"
+  ],
+  "_cohere_transcribe_nodes": [
+    "--- cohere_transcribe_nodes.py ---"
+  ],
+  "cohere_transcribe": [
+    "cohere_transcribe",
+    "cohere_transcribe~"
+  ],
+  "_context_novelty_nodes": [
+    "--- context_novelty_nodes.py ---"
+  ],
+  "context_novelty": [
+    "context_novelty"
   ],
   "_context_tracker_nodes": [
     "--- context_tracker_nodes.py ---"
@@ -208,13 +228,6 @@
     "torque_gang",
     "gang",
     "torque_residual"
-  ],
-  "_bonsai_2_node": [
-    "--- bonsai_2_node.py ---"
-  ],
-  "bonsai_2": [
-    "bonsai_2",
-    "bonsai_2.5"
   ],
   "_gemma_4_node": [
     "--- gemma_4_node.py ---"

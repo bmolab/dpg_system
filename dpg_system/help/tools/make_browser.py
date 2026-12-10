@@ -104,7 +104,7 @@ TREE = {
     'nodes_text': ('Text and language', 'Characters, words and sentences.', [
         ('Text', ['ascii', 'combine', 'gather_sentence', 'string_builder', 'fifo_string', 'text_change', 'string_replace', 'unescape_text', 'printable', 'text_file',
                   'word_trigger', 'word_gate', 'fuzzy_match']),
-        ('Language', ['rephrase', 'lemma', 'spacy_vector', 'translate', 'context_tracker', 'weighted_prompt',
+        ('Language', ['rephrase', 'lemma', 'spacy_vector', 'translate', 'context_tracker', 'context_novelty', 'weighted_prompt',
                       'prompt_composer', 'cairo_layout', 'llm_layout']),
     ]),
     'nodes_sound': ('Sound', 'Nodes ending in ~ pass sound between them as a signal.', [
@@ -139,7 +139,7 @@ TREE = {
         ('Image processing', ['k.rgb_to_grayscale', 'k.sobel', 'tv.Grayscale', 'tv.gaussian_blur', 'tv.adjust_brightness']),
         ('Motion', ['cv_optical_flow']),
         ('Understanding', ['vision_describe', 'vision_describe_mlx', 'depth_anything']),
-        ('Making pictures', ['neural_synth', 'neural_atlas', 'neural_probe', 'neural_words', 'biggan']),
+        ('Making pictures', ['neural_synth', 'neural_atlas', 'neural_probe', 'neural_words', 'biggan', 'latent_walker']),
         ('Recording', ['movie_writer']),
     ]),
     'nodes_numpy': ('NumPy', 'np. nodes work on numpy arrays.', [
@@ -252,8 +252,8 @@ TREE = {
     ]),
     'nodes_ai': ('AI models', 'Models that run in or alongside the patch.', [
         ('Language models', ['gemma_4', 'gemma', 'neuronpedia_search', 'qwen_moe', 'bonsai_2', 'inkling_2']),
-        ('Vision', ['vision_describe', 'vision_describe_mlx', 'depth_anything', 'clip_embedding', 'neural_synth', 'neural_atlas', 'neural_probe', 'neural_words', 'biggan']),
-        ('Speech', ['whisper', 'nemotron', 'eleven_labs']),
+        ('Vision', ['vision_describe', 'vision_describe_mlx', 'depth_anything', 'clip_embedding', 'neural_synth', 'neural_atlas', 'neural_probe', 'neural_words', 'biggan', 'latent_walker']),
+        ('Speech', ['whisper', 'nemotron', 'cohere_transcribe', 'eleven_labs']),
         ('Autoencoders', ['vposer', 'vae']),
     ]),
     'nodes_devices': ('Devices and networks', 'Hardware and other programs.', [

@@ -233,7 +233,7 @@
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "rephrase, lemma, spacy vectors / similarity,\ntranslate / translate_api, context_tracker,\nweighted / ambient prompts, prompt_composer, cairo_layout, llm_layout",
+                    "value": "rephrase, lemma, spacy vectors / similarity,\ntranslate / translate_api, context_tracker, context_novelty,\nweighted / ambient prompts, prompt_composer, cairo_layout, llm_layout",
                     "value_type": "str"
                 },
                 "1": {
@@ -257,7 +257,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "rephrase, lemma, spacy vectors / similarity,\ntranslate / translate_api, context_tracker,\nweighted / ambient prompts, prompt_composer, cairo_layout, llm_layout",
+            "text": "rephrase, lemma, spacy vectors / similarity,\ntranslate / translate_api, context_tracker, context_novelty,\nweighted / ambient prompts, prompt_composer, cairo_layout, llm_layout",
             "id": 833,
             "visibility": "show_all",
             "draggable": true,
