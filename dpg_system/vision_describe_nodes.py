@@ -613,13 +613,12 @@ class GemmaVLDescribeNode(VisionDescribeBase):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 class MLXVisionThread:
-    """Every MLX call this node family makes happens on this one thread.
+    """Hands frames to the model, which runs in a process of its own.
 
-    MLX streams are per-thread (mlx-vlm creates its generation stream with
-    new_thread_local_stream), so a model loaded on one thread cannot safely be
-    run from another; qwen_moe hit "There is no Stream(gpu, 1) in current thread"
-    the same way.  Loaded models are shared by every vision_describe_mlx node
-    that names the same repo.
+    In this process the model held up the audio callback (see vision_worker).
+    This thread only waits on the worker, which leaves the interpreter free.
+    Loaded models are shared by every vision_describe_mlx node that names the
+    same repo.
 
     Nodes are queued, not frames: each node holds only its latest frame, so a
     30 fps camera never builds a backlog — a frame that arrives while the
@@ -630,7 +629,8 @@ class MLXVisionThread:
     wake = threading.Event()
     waiting = []            # nodes with a pending frame, in arrival order
     thread = None
-    models = {}             # repo -> (model, processor, config)
+    worker = None           # RemoteObject around a VisionWorker
+    in_use = None           # the repos it was last told to keep
 
     @classmethod
     def request(cls, node):
@@ -661,31 +661,23 @@ class MLXVisionThread:
                 node._process_pending()
 
     @classmethod
-    def get_model(cls, repo):
-        """Called on the MLX thread only."""
-        entry = cls.models.get(repo)
-        if entry is None:
-            from mlx_vlm import load
-            import time
-            print(f'[vision_describe_mlx] loading {repo} (downloaded on first use) …')
-            t0 = time.perf_counter()
-            model, processor = load(repo)
-            entry = (model, processor, model.config)
-            cls.models[repo] = entry
-            print(f'[vision_describe_mlx] {repo} ready in {time.perf_counter() - t0:.1f} s')
-        return entry
+    def get_worker(cls):
+        """The worker process, started on first use and again if it has died.
+        Request thread only."""
+        if cls.worker is None or not cls.worker.alive:
+            from dpg_system.remote_worker import RemoteObject
+            if cls.worker is not None:
+                print('[vision_describe_mlx] the model process stopped; starting another')
+                cls.worker.close()
+            cls.worker = RemoteObject('dpg_system.vision_worker:VisionWorker')
+        return cls.worker
 
     @classmethod
     def release_unused(cls, in_use):
-        """Drop models no live node names any more.  MLX thread only."""
-        for repo in [r for r in cls.models if r not in in_use]:
-            del cls.models[repo]
-            print(f'[vision_describe_mlx] unloaded {repo}')
-        try:
-            import mlx.core as mx
-            mx.clear_cache()
-        except Exception:
-            pass
+        """Drop models no live node names any more. Request thread only."""
+        if in_use != cls.in_use:
+            cls.get_worker().release_unused(in_use)
+            cls.in_use = in_use
 
 
 class MLXVisionDescribeNode(Node):
@@ -856,23 +848,8 @@ class MLXVisionDescribeNode(Node):
         return sum(r in asked for r in answer) / len(answer) > 0.5
 
     def _generate(self, repo, prompt, images, max_tokens):
-        import time
-        model, processor, config = MLXVisionThread.get_model(repo)
-        from mlx_vlm import stream_generate
-        from mlx_vlm.prompt_utils import apply_chat_template
-        try:
-            formatted = apply_chat_template(processor, config, prompt,
-                                            num_images=len(images), enable_thinking=False)
-        except TypeError:
-            formatted = apply_chat_template(processor, config, prompt, num_images=len(images))
-        t0 = time.perf_counter()
-        text = ''.join(r.text for r in stream_generate(
-            model, processor, formatted, image=images,
-            max_tokens=max_tokens, temperature=0.0))
-        seconds = time.perf_counter() - t0
-        if '</think>' in text:
-            text = text.split('</think>', 1)[1]
-        return text.strip(), seconds
+        return MLXVisionThread.get_worker().generate(
+            repo, prompt, [np.asarray(im.convert('RGB')) for im in images], max_tokens)
 
     def _process_pending(self):
         with self._pending_lock:
