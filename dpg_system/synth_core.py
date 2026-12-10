@@ -16128,6 +16128,9 @@ class StreamUnit(Unit):
         self.latency = 0.05       # seconds held before starting or restarting
         self.max_backlog = StreamUnit.MAX_BACKLOG_SECONDS   # None: never skip
         self._waiting = True
+        self._cut_to = None       # cut() asks the audio thread to fade and skip to here
+        self._last = [0.0, 0.0]   # last samples sent, to glide to zero from
+        self._fade_in = False     # the next start follows a break
         self.stereo = False
         self.underruns = 0
         self.dropped = 0
@@ -16188,7 +16191,18 @@ class StreamUnit(Unit):
     @property
     def backlog(self):
         """Source samples pushed but not yet played."""
-        return self._write - self._read
+        cut = self._cut_to
+        return self._write - (self._read if cut is None else max(self._read, float(cut)))
+
+    def cut(self):
+        """Drop what is queued, fading out what is sounding over one block.
+
+        The audio thread owns the cursor, so this only leaves it a mark;
+        anything pushed afterwards is kept."""
+        if self._waiting:
+            self.deactivate()
+        else:
+            self._cut_to = self._write
 
     @property
     def playing(self):
@@ -16198,13 +16212,53 @@ class StreamUnit(Unit):
 
     # -- audio side --------------------------------------------------------
 
-    def _silence(self):
+    GLIDE = 480                   # samples to reach zero in when sound stops dead
+
+    def _silence(self, frames=0):
+        if frames and (self._last[0] or self._last[1]):
+            self._glide_to_zero(0, frames)
+            return
         self.out.set_constant(0.0)
         self.right.set_constant(0.0)
+
+    def _glide_to_zero(self, start, frames):
+        """From the last samples sent down to zero, rather than a step (a click)."""
+        n = min(StreamUnit.GLIDE, frames - start)
+        for channel, signal in ((0, self.out), (1, self.right)):
+            data = signal.data[:frames]
+            data[start:] = 0.0
+            if n > 0:
+                np.multiply(_INDEX_RAMP[n - 1::-1] if n < len(_INDEX_RAMP) else 0.0,
+                            self._last[channel] / (n + 1), out=data[start:start + n])
+            signal.constant = False
+        self._last = [0.0, 0.0]
+
+    def _keep_last(self, frames):
+        self._last = [float(self.out.data[frames - 1]), float(self.right.data[frames - 1])]
+
+    def _do_cut(self, level, frames, ratio, need):
+        """Fade what is sounding to nothing over this block, then skip to the mark."""
+        available = self._write - self._read
+        count = frames if available >= need else max(0, int((available - 1.0) / ratio))
+        mark, self._cut_to = self._cut_to, None
+        if count > 0 and not self._waiting:
+            count = min(count, frames)
+            self._gather(count, frames)
+            self._apply_level(level, frames)
+            ramp = 1.0 - _INDEX_RAMP[:count] / count
+            self.out.data[:count] *= ramp
+            self.right.data[:count] *= ramp
+            self._last = [0.0, 0.0]
+        else:
+            self._silence(frames)
+        self._read = max(self._read, float(mark))
+        self._waiting = True
+        self._fade_in = True
 
     def deactivate(self):
         # Switched off: whatever was queued is stale by the time it is
         # switched on again, so the cursor rejoins the head.
+        self._cut_to = None
         self._read = float(self._write)
         self._waiting = True
 
@@ -16251,27 +16305,37 @@ class StreamUnit(Unit):
         written = self._write
         ratio = self.source_rate / self.sample_rate
         need = frames * ratio + 2.0
+        if self._cut_to is not None:
+            self._do_cut(level, frames, ratio, need)
+            return
         available = written - self._read
+        starting = False
 
         if self._waiting:
             if available < max(need, self.latency * self.source_rate):
-                self._silence()
+                self._silence(frames)
                 return
             self._waiting = False
+            starting, self._fade_in = self._fade_in, False
         elif available < need:
             # Ran dry. Play out whatever tail is left -- a stream that just
             # ended owes the listener its last few milliseconds -- then hold
             # until `latency` worth has built up again.
             self._waiting = True
             self.underruns += 1
+            self._fade_in = True
             count = int((available - 1.0) / ratio) if available > 1.0 else 0
             if count <= 0:
                 self._read = float(written)
-                self._silence()
+                self._silence(frames)
                 return
-            self._gather(min(count, frames), frames)
+            count = min(count, frames)
+            self._gather(count, frames)
             self._read = float(written)
             self._apply_level(level, frames)
+            self._keep_last(count)
+            if count < frames:
+                self._glide_to_zero(count, frames)
             return
 
         if self.max_backlog is not None:
@@ -16284,6 +16348,12 @@ class StreamUnit(Unit):
         self._gather(frames, frames)
         self._read += frames * ratio
         self._apply_level(level, frames)
+        if starting:
+            n = min(StreamUnit.GLIDE, frames)
+            ramp = _INDEX_RAMP[:n] / n
+            self.out.data[:n] *= ramp
+            self.right.data[:n] *= ramp
+        self._keep_last(frames)
 
     def _apply_level(self, level, frames):
         # Output level, glided when it is a knob, as-is when it is a signal.

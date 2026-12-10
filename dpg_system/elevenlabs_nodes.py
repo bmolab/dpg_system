@@ -242,6 +242,7 @@ class ElevenLabsNode(SynthNode):
         self.voice_record = None
         self.previously_active = False
         self.previously_sounding = False
+        self._underruns_seen = 0
         self.backlog = False
         self.voice_settings = None
         self.phrase_queue = Queue(16)
@@ -726,6 +727,8 @@ class ElevenLabsNode(SynthNode):
             return
         samples = np.frombuffer(data[:usable], dtype='<i2').astype(np.float32) / 32768.0
         with self._overflow_lock:
+            if self.force_stop:
+                return          # the rest of a phrase that has been cut off
             self._overflow.append(samples)
             self._feed_ring()
 
@@ -750,7 +753,7 @@ class ElevenLabsNode(SynthNode):
         """Drop everything not yet played: the ring and what waits for it."""
         with self._overflow_lock:
             self._overflow.clear()
-            self.unit.deactivate()
+            self.unit.cut()
 
     def stream(self, audio_stream: Iterator[bytes]):
         self._pending = b''
@@ -772,7 +775,18 @@ class ElevenLabsNode(SynthNode):
             outlet.send(value)
         # 'speaking' covers the audible tail: the API can finish sending
         # while the engine still has the end of the phrase to play.
-        speaking = self.active or self.speaking()
+        if self.unit.underruns != self._underruns_seen:
+            # Running dry at the end of a phrase is normal; while the service
+            # is still sending it is a gap in the voice.
+            self._underruns_seen = self.unit.underruns
+            if self.active and not self.force_stop:
+                print('ElevenLabs: speech ran out mid-phrase (audio arriving too slowly)')
+        # A phrase accepted but not begun counts too, so 'speaking' does not dip
+        # between two phrases. Under the lock, which is held as one is taken up.
+        with self._line_lock:
+            waiting = (self.client is not None and self.voice_id is not None
+                       and not self.phrase_queue.empty())
+            speaking = self.active or waiting or self.speaking()
         if speaking != self.previously_active:
             self.active_output.send(speaking)
             self.previously_active = speaking
