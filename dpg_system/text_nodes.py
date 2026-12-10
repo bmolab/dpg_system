@@ -11,6 +11,7 @@ import copy
 import queue
 import html
 import string
+import re
 
 from dpg_system.node import Node, SaveDialog, LoadDialog
 
@@ -47,6 +48,7 @@ def register_text_nodes():
     Node.app.register_node('split', SplitNode.factory)
     Node.app.register_node('join', JoinNode.factory)
     Node.app.register_node('fifo_string', CombineFIFONode.factory)
+    Node.app.register_node('imagenet_match', ImageNetMatchNode.factory)
 
 
 class TextChangeNode(Node):
@@ -1180,3 +1182,382 @@ class CombineFIFONode(Node):
 
 
 
+
+
+class ImageNetMatchNode(Node):
+    """Finds ImageNet classes named in incoming text, by name or by a more general word.
+
+    Matching ignores case, needs whole words, treats hyphens and spaces alike,
+    accepts a plural 's' / 'es' (and irregular plurals of concept words), and
+    prefers the longest match where matches overlap ('great white shark'
+    rather than 'shark').
+
+    Three kinds of word are found, in this priority:
+      class labels  torchvision's ImageNet names (the ones biggan uses)
+      synonyms      other WordNet names of a class ('white shark')
+      generic terms words above classes in WordNet: 'dog' names all 118 dog
+                    breeds, 'bird' 59 birds, 'vehicle' 67 classes
+    Synonyms and generic terms come from imagenet_concepts.json (made by
+    build_imagenet_concepts.py; edit it to remove words that misfire). They
+    are used only with the standard list, not with a 'labels file'.
+
+    A word naming several classes gives, per 'generic': random - one of them
+    at random each time; mix - all of them, as an equal mix (a list of
+    indices on 'index out', comma-separated labels on 'label out', both forms
+    biggan's 'class' and class_inject's 'inject' take); off - generic terms
+    are ignored.
+
+    'output' each sends every match in turn ('term out', then 'index out',
+    then 'label out'); list sends one message per outlet for the whole text,
+    'index out' as a mix [class, weight, ...] with each match an equal share.
+    'term out' is the word that matched, as found in the table.
+
+    'fuzzy' (0 = off) catches misspellings and mishearings left over after
+    exact matching. Leftover runs of up to three words are first compared with
+    their spaces removed ('gold fish' -> goldfish, always on); then words that
+    are not English words (by /usr/share/dict/words) are compared by spelling
+    similarity, and the best label, synonym or term scoring at least 'fuzzy'
+    (percent) is taken: 'dalmation' -> Dalmatian, 'chihuaha' -> Chihuahua.
+    Real words ('beard', 'carrot') are never fuzzy-matched, however close.
+    Spelling only: 'cow' does not find 'ox'.
+
+    Related words (common nouns that are none of the above) come last, from
+    three tables in imagenet_concepts.json:
+      defined   the genus of the word's own WordNet definition, when that is
+                a class, synonym or term: 'puppy' ('a young dog') -> dog,
+                'sedan' -> car. Used alone when present.
+      similar   CLIP text similarity, corrected for classes that sit near
+                everything: 'cow' -> ox, 'grass' -> hay. Classes scoring at
+                least 'similar' are used (about 0.03 is clean, 0 looser,
+                1 off).
+      mentions  classes whose definition names the word: 'tree' -> acorn,
+                orange; 'forest' -> tiger, gorilla; 'baby' -> crib, cradle.
+    'related' switches defined and mentions on or off. With 'noun check' on, a
+    related word counts only where spaCy (en_core_web_sm) reads it as a noun
+    in the sentence: 'I felt cold' is not felt the fabric. The check starts
+    working once spaCy has loaded (a second or two after the node is made).
+    Words with no ImageNet class anywhere near them (sky, moon, city) find
+    nothing.
+    """
+    _dictionary = None
+    _nlp = None
+    _nlp_loading = False
+    @staticmethod
+    def factory(name, data, args=None):
+        node = ImageNetMatchNode(name, data, args)
+        return node
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+        self.labels = []
+        self.entries = {}        # normalized word -> list of class indices
+        self.concepts = None     # the imagenet_concepts.json table, once loaded
+
+        self.input = self.add_input('string in', triggers_execution=True)
+        self.output_mode = self.add_property('output', widget_type='combo', width=80, default_value='each')
+        self.output_mode.widget.combo_items = ['each', 'list']
+        self.generic = self.add_property('generic', widget_type='combo', width=80, default_value='random',
+                                         callback=self.build_pattern)
+        self.generic.widget.combo_items = ['random', 'mix', 'off']
+        self.unique = self.add_property('unique', widget_type='checkbox', default_value=True)
+        self.plurals = self.add_property('plurals', widget_type='checkbox', default_value=True,
+                                         callback=self.build_pattern)
+        self.fuzzy = self.add_property('fuzzy', widget_type='drag_int', default_value=85, min=0, max=100)
+        self.similar = self.add_property('similar', widget_type='drag_float', default_value=0.03,
+                                         callback=self.build_pattern)
+        self.similar.widget.speed = 0.002
+        self.related = self.add_property('related', widget_type='checkbox', default_value=True,
+                                         callback=self.build_pattern)
+        self.noun_check = self.add_property('noun check', widget_type='checkbox', default_value=True,
+                                            callback=self.start_noun_check)
+        self.labels_file = self.add_property('labels file', widget_type='text_input', default_value='',
+                                             callback=self.load_labels)
+        self.index_output = self.add_output('index out')
+        self.label_output = self.add_output('label out')
+        self.term_output = self.add_output('term out')
+        self.related_keys = set()
+        self.load_labels()
+        self.start_noun_check()
+
+    def start_noun_check(self):
+        """Load spaCy's small English model once, on a worker thread."""
+        cls = self.__class__
+        if cls._nlp is not None or cls._nlp_loading or not self.setting(self.noun_check, True):
+            return
+        cls._nlp_loading = True
+
+        def load():
+            try:
+                import spacy
+                cls._nlp = spacy.load('en_core_web_sm', exclude=['ner', 'lemmatizer', 'parser'])
+            except Exception as e:
+                print(f'imagenet_match: no noun check (spaCy en_core_web_sm: {e})')
+                cls._nlp = False
+        threading.Thread(target=load, daemon=True).start()
+
+    def load_labels(self):
+        labels = []
+        self.custom_labels = False
+        path = self.labels_file() if self.labels_file is not None else ''
+        if type(path) is str and path != '':
+            path = os.path.expanduser(path)
+            try:
+                with open(path, 'r') as f:
+                    labels = [line.strip() for line in f if line.strip() != '']
+                self.custom_labels = len(labels) > 0
+            except OSError as e:
+                print(f'imagenet_match: could not read {path}: {e}')
+        if len(labels) == 0:
+            try:
+                from torchvision.models._meta import _IMAGENET_CATEGORIES
+                labels = list(_IMAGENET_CATEGORIES)
+            except Exception as e:
+                print(f'imagenet_match: no ImageNet labels from torchvision: {e}')
+        self.labels = labels
+        self.build_pattern()
+
+    def load_concepts(self):
+        if self.concepts is None:
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'imagenet_concepts.json')
+            try:
+                with open(path, 'r') as f:
+                    self.concepts = json.load(f)
+            except (OSError, ValueError) as e:
+                print(f'imagenet_match: no concepts table ({e}); class labels only')
+                self.concepts = {}
+        return self.concepts
+
+    def setting(self, prop, default):
+        v = prop() if prop is not None else None
+        return default if v is None else v      # widget not created yet: use the default
+
+    def build_pattern(self):
+        entries = {}
+        for i, name in enumerate(self.labels):
+            key = self.normalize(name)
+            if key and key not in entries:      # duplicates ('crane', 'maillot') keep the first index
+                entries[key] = [i]
+        if not self.custom_labels and len(self.labels) == 1000:
+            concepts = self.load_concepts()
+            groups = [concepts.get('aliases', {})]
+            if self.setting(self.generic, 'random') != 'off':
+                groups.append(concepts.get('terms', {}))
+            for group in groups:
+                for word, members in group.items():
+                    key = self.normalize(word)
+                    if key and key not in entries:
+                        entries[key] = [int(m) for m in members]
+            related = self.related_entries(concepts, entries)
+            for key, members in related.items():
+                if key not in entries:
+                    entries[key] = members
+            self.related_keys = set(related)
+            for form, word in concepts.get('forms', {}).items():
+                key, base = self.normalize(form), self.normalize(word)
+                if key and key not in entries and base in entries:
+                    entries[key] = entries[base]
+                    if base in self.related_keys:
+                        self.related_keys.add(key)
+        self.entries = entries
+        self.fuzzy_keys = list(entries)
+        self.compact_index = {}
+        for key in entries:
+            self.compact_index.setdefault(key.replace(' ', ''), key)
+        self.max_words = max((len(k.split(' ')) for k in entries), default=0)
+
+    def related_entries(self, concepts, entries):
+        """word -> classes for the related layers, per 'related' and 'similar':
+        the CLIP-similar classes if any pass, else the definition's genus,
+        else the classes whose definitions mention the word."""
+        related = {}
+        use_related = self.setting(self.related, True)
+        threshold = any_to_float(self.setting(self.similar, 0.03))
+        for word, scored in concepts.get('similar', {}).items():
+            members = [int(i) for i, score in scored if score >= threshold]
+            if members:
+                related[self.normalize(word)] = members
+        if use_related:
+            for word, genus in concepts.get('defined', {}).items():
+                key = self.normalize(word)
+                members = entries.get(self.normalize(genus))
+                if members and key not in related:
+                    related[key] = members
+            for word, members in concepts.get('mentions', {}).items():
+                key = self.normalize(word)
+                if key not in related:
+                    related[key] = [int(m) for m in members]
+        return related
+
+    def nouns_at(self, text, positions):
+        """The positions where spaCy reads a noun (all of them if it can't say)."""
+        nlp = self.__class__._nlp
+        if not positions or not self.setting(self.noun_check, True) or not nlp:
+            return set(positions)
+        starts = {t.idx: t for t in nlp(text)}
+        return set(p for p in positions if p not in starts or starts[p].pos_ in ('NOUN', 'PROPN'))
+
+    WORD = re.compile(r"[a-z0-9]+(?:'[a-z0-9]+)*")
+
+    @classmethod
+    def normalize(cls, text):
+        return ' '.join(cls.WORD.findall(text.lower()))
+
+    @classmethod
+    def english_words(cls):
+        if cls._dictionary is None:
+            words = set()
+            try:
+                with open('/usr/share/dict/words', 'r') as f:
+                    words = set(line.strip().lower() for line in f)
+            except OSError:
+                print('imagenet_match: no /usr/share/dict/words; fuzzy matching every leftover word')
+            cls._dictionary = words
+        return cls._dictionary
+
+    def is_english(self, word):
+        words = self.english_words()
+        if len(word) < 4 or word in words:
+            return True
+        for suffix in ('s', 'es', "'s", 'ed', 'ing'):
+            if word.endswith(suffix) and word[:-len(suffix)] in words:
+                return True
+        return False
+
+    def leftover_match(self, tokens, threshold):
+        """The table key a run of leftover words names, or None."""
+        compact = ''.join(tokens)
+        for c in (compact, compact[:-1] if compact.endswith('s') else None,
+                  compact[:-2] if compact.endswith('es') else None):
+            if c and c in self.compact_index:
+                return self.compact_index[c]
+        if threshold <= 0 or len(compact) < 5 or all(self.is_english(t) for t in tokens):
+            return None
+        from rapidfuzz import process, fuzz as rfuzz
+        phrase = ' '.join(tokens)
+        best = None
+        for candidate in (phrase, phrase[:-1] if phrase.endswith('s') else None):
+            if not candidate:
+                continue
+            r = process.extractOne(candidate, self.fuzzy_keys, scorer=rfuzz.ratio, score_cutoff=threshold)
+            if r is not None and (best is None or r[1] > best[1]):
+                best = r
+        return best[0] if best is not None else None
+
+    def find_keys(self, text):
+        """Table keys named in text, in order of position: split words joined
+        ('gold fish'), then exact matches, then fuzzy matches of the rest."""
+        tokens = list(self.WORD.finditer(text))
+        found = []              # (position, key)
+        covered = []            # (start, end) spans already used
+
+        def free(start, end):
+            return not any(a < end and start < b for a, b in covered)
+
+        # 1. two or three words that are one key when joined ('gold fish' -> goldfish)
+        for n in (3, 2):
+            for i in range(len(tokens) - n + 1):
+                run = tokens[i:i + n]
+                if any(len(t.group(0)) < 2 for t in run) or not free(run[0].start(), run[-1].end()):
+                    continue
+                if any(text[run[k].end():run[k + 1].start()].strip(' -') for k in range(n - 1)):
+                    continue    # only spaces or hyphens between the words
+                compact = ''.join(t.group(0) for t in run)
+                key = self.compact_index.get(compact)
+                if key is None and compact.endswith('s'):
+                    key = self.compact_index.get(compact[:-1])
+                if key is not None and ' ' not in key:
+                    found.append((run[0].start(), key))
+                    covered.append((run[0].start(), run[-1].end()))
+        # 2. exact matches: leftmost, then longest
+        plurals = self.setting(self.plurals, True)
+        i = 0
+        while i < len(tokens):
+            matched = 0
+            for n in range(min(self.max_words, len(tokens) - i), 0, -1):
+                run = tokens[i:i + n]
+                if not free(run[0].start(), run[-1].end()):
+                    continue
+                if any(text[run[k].end():run[k + 1].start()].strip(" -'") for k in range(n - 1)):
+                    continue    # only spaces or hyphens between the words
+                phrase = ' '.join(t.group(0) for t in run)
+                options = [phrase]
+                if plurals and phrase.endswith('s'):
+                    options += [phrase[:-1]] + ([phrase[:-2]] if phrase.endswith('es') else [])
+                key = next((o for o in options if o in self.entries), None)
+                if key is not None:
+                    found.append((run[0].start(), key))
+                    covered.append((run[0].start(), run[-1].end()))
+                    matched = n
+                    break
+            i += matched or 1
+        # 3. leftover runs: joined or fuzzy
+        threshold = any_to_int(self.setting(self.fuzzy, 85))
+        runs, run = [], []
+        for t in tokens:
+            if not free(t.start(), t.end()):
+                if run:
+                    runs.append(run)
+                run = []
+            else:
+                run.append(t)
+        if run:
+            runs.append(run)
+        for run in runs:
+            i = 0
+            while i < len(run):
+                for n in (3, 2, 1):
+                    if i + n > len(run):
+                        continue
+                    key = self.leftover_match([t.group(0) for t in run[i:i + n]], threshold)
+                    if key is not None:
+                        found.append((run[i].start(), key))
+                        i += n
+                        break
+                else:
+                    i += 1
+        found.sort(key=lambda f: f[0])
+        return found
+
+    def execute(self):
+        if not self.entries:
+            return
+        text = any_to_string(self.input()).lower()
+        mix = self.setting(self.generic, 'random') == 'mix'
+        unique = self.setting(self.unique, True)
+        matches = []            # (term, chosen class indices)
+        seen = set()
+        found = self.find_keys(text)
+        nouns = self.nouns_at(text, [pos for pos, key in found if key in self.related_keys])
+        for pos, key in found:
+            if key in self.related_keys and pos not in nouns:
+                continue
+            members = self.entries.get(key)
+            if not members:
+                continue
+            if unique and key in seen:
+                continue
+            seen.add(key)
+            chosen = list(members) if (mix or len(members) == 1) else [random.choice(members)]
+            matches.append((key, chosen))
+        if len(matches) == 0:
+            return
+        if self.setting(self.output_mode, 'each') == 'list':
+            weights = {}
+            for _, chosen in matches:
+                for i in chosen:
+                    weights[i] = weights.get(i, 0.0) + 1.0 / (len(chosen) * len(matches))
+            out = []
+            for i, w in weights.items():
+                out += [int(i), float(w)]
+            self.term_output.send([key for key, _ in matches])
+            self.index_output.send(out)
+            self.label_output.send([', '.join(self.labels[i] for i in chosen) for _, chosen in matches])
+        else:
+            for key, chosen in matches:
+                self.term_output.send(key)
+                if len(chosen) == 1:
+                    self.index_output.send(chosen[0])
+                    self.label_output.send(self.labels[chosen[0]])
+                else:
+                    self.index_output.send(chosen)
+                    self.label_output.send(', '.join(self.labels[i] for i in chosen))

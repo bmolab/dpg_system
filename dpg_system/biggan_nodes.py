@@ -48,6 +48,7 @@ from dpg_system.biggan.model import (MODEL_NAMES, DEFAULT_MODEL, LATENT_SIZE, CL
 
 def register_biggan_nodes():
     Node.app.register_node('biggan', BigGANNode.factory)
+    Node.app.register_node('class_inject', ClassInjectNode.factory)
 
 
 def _device_list():
@@ -587,3 +588,98 @@ class BigGANNode(Node):
 
     def execute(self):
         pass
+
+
+class ClassInjectNode(Node):
+    """class_inject: push extra classes into a class mix on its way to biggan.
+
+    Sits between neural_probe's 'class mix' and biggan's 'class' to disturb a
+    feedback loop that has settled. 'inject' takes classes in any form biggan's
+    'class' takes (names, numbers, 'tabby 0.3, husky 0.7', imagenet_match's
+    labels). Each injected class starts at full strength and fades linearly to
+    nothing over 'fade' seconds (0 = held until 'clear'); injecting a class
+    again restarts it. 'amount' is the weight of a fresh injection against the
+    incoming mix, which totals 1: at 1 a single fresh class is half the result.
+    The result is rescaled to total 1 and sent as [class, weight, ...] on each
+    incoming mix, and at once on each injection.
+    """
+
+    @staticmethod
+    def factory(name, data, args=None):
+        return ClassInjectNode(name, data, args)
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+        self.parser = ClassParser()
+        self.mix = None                                           # last incoming mix (weights)
+        self.strength = np.zeros(CLASS_COUNT, dtype=np.float32)   # strength at injection
+        self.inject_time = np.zeros(CLASS_COUNT, dtype=np.float64)
+
+        self.mix_input = self.add_input('class mix', triggers_execution=True)
+        self.inject_input = self.add_input('inject', callback=self.inject_received)
+        self.amount_input = self.add_input('amount', widget_type='drag_float', default_value=1.0, min=0.0)
+        self.amount_input.widget.speed = 0.01
+        self.fade_input = self.add_input('fade', widget_type='drag_float', default_value=5.0, min=0.0)
+        self.fade_input.widget.speed = 0.05
+        self.clear_input = self.add_input('clear', widget_type='button', widget_width=0, callback=self.clear)
+        self.status_label = self.add_label('')
+        self.output = self.add_output('class mix')
+
+    def inject_received(self):
+        parsed = self.parser.parse(self.inject_input())
+        if parsed is None:
+            return
+        weights = parsed[0]
+        found = np.nonzero(weights > 0)[0]
+        if found.size == 0:
+            return
+        self.strength[found] = weights[found]
+        self.inject_time[found] = time.time()
+        self._send()
+
+    def clear(self, value=None):
+        self.strength[:] = 0.0
+        self._send()
+
+    def execute(self):
+        parsed = self.parser.parse(self.mix_input())
+        if parsed is None:
+            return
+        self.mix = parsed[0]
+        self._send()
+
+    def _current_injection(self):
+        fade = max(any_to_float(self.fade_input()), 0.0) if self.fade_input() is not None else 0.0
+        if fade <= 0.0:
+            return self.strength.copy()
+        envelope = np.clip(1.0 - (time.time() - self.inject_time) / fade, 0.0, 1.0)
+        current = (self.strength * envelope).astype(np.float32)
+        self.strength[envelope <= 0.0] = 0.0                    # spent: forget it
+        return current
+
+    def _send(self):
+        amount = self.amount_input()
+        amount = max(any_to_float(amount), 0.0) if amount is not None else 1.0
+        injection = self._current_injection() * amount
+        mix = self.mix.copy() if self.mix is not None else np.zeros(CLASS_COUNT, dtype=np.float32)
+        total_mix = float(mix.sum())
+        if total_mix > 0:
+            mix /= total_mix
+        result = mix + injection
+        total = float(result.sum())
+        if total <= 0:
+            self.status_label.set('')
+            return
+        result /= total
+        order = [i for i in np.argsort(-result) if result[i] > 1e-4]
+        out = []
+        for i in order:
+            out += [int(i), float(result[i])]
+        active = [i for i in np.argsort(-injection) if injection[i] > 0][:3]
+        names = self.parser.names
+        self.status_label.set(', '.join('%s %.2f' % (names[i] if names else str(i), result[i]) for i in active))
+        self.output.send(out)
+
+
+# ---- latent_walker ----------------------------------------------------------
+_SHELL = float(np.sqrt(LATENT_SIZE))     # the length nearly every normal latent has
