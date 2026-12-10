@@ -36,6 +36,7 @@
  "movie_nodes": true,
  "whisper_nodes": true,
  "nemotron_nodes": true,
+ "cohere_transcribe_nodes": true,
  "context_tracker_nodes": true,
  "noise_review_node": true,
  "gemma_4_node": true,

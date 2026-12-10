@@ -1,0 +1,582 @@
+{
+    "height": 1621,
+    "width": 1948,
+    "position": [
+        100,
+        100
+    ],
+    "id": 829,
+    "name": "cohere_transcribe_help",
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/cohere_transcribe_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment cohere_transcribe~ - speech to text, re-read as it grows",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 697,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "cohere_transcribe~ - speech to text, re-read as it grows",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "cohere_transcribe~ - speech to text, re-read as it grows"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 1090,
+            "position_y": 45,
+            "width": 818,
+            "height": 1516,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "Speech into text, re-read as it grows, so later words can correct earlier ones.\n\nTHE NODE:\n\ncohere_transcribe~  listens, and keeps re-reading the sentence you are in\n\nHOW IT DIFFERS FROM nemotron~:\nnemotron~ hears sound once, and every word is final the moment it appears. cohere_transcribe~ runs Cohere Transcribe 2 nano, a model that reads a whole clip at once. The node keeps the sound of the open sentence and reads all of it again a few times a second - about a tenth of a second's work for five seconds of speech. Because it hears the whole sentence each time, it can change its mind: after a pause, \"sentence. To think\" becomes \"sentence to think\" once a second of the continuation has been heard. It is also the more accurate of the two, and it hears nothing at all in silence or noise.\n\nIt runs on this machine, on the GPU through MLX. The first switch-on downloads the model (about 1 GB) and takes a few seconds to load.\n\nWHAT CAN BE TRUSTED, AND WHEN:\nThe model treats every clip as complete. So the LAST word it hears is often wrong until the next word arrives (\"the quick brown fall.\" for \"fox\"), and the clip nearly always ends with a full stop, even in the middle of a word. That full stop means nothing, and in_progress leaves it off. Punctuation with speech after it is good, and settles within about a second.\n\nA pause for thought still reads exactly like the end of a sentence. Nothing in the sound says which it was; only what comes next can.\n\nFOUR OUTLETS (the same four as nemotron~, so either can feed context_tracker):\n\nin_progress            the current phrase as last heard. It can change, not\n                       only grow: words are corrected as context arrives.\nphrase                 the phrase, once a pause of 'phrase_silence' closes it.\n                       Shift a fifo on this.\nsentence_in_progress   the open sentence as currently heard, sent when a\n                       phrase closes. context_tracker 'provisional in'.\nsentence               the sentence, once it is settled. context_tracker\n                       'text in'. Sentences are the accurate output: a phrase\n                       sent at a pause may still be corrected inside the\n                       sentence it belongs to.\n\nWHEN A SENTENCE CLOSES:\n- a full stop, question or exclamation mark has been followed by\n  'confirm_seconds' of speech and read the same way twice running\n- a pause of 'sentence_silence' seconds\n- the sentence has run to 'max_buffer' seconds; then it breaks at the latest\n  sentence mark, else a comma, else the longest pause between words\n\nSo sentences arrive about 'confirm_seconds' into the next one. Lower it for speed; the test speech needed about a second to undo a wrong full stop.\n\nAfter a sentence is cut off, two seconds of what came before are kept and read again as context, so the model knows it is in mid-flow and does not start the next words with a capital letter.\n\nSYNTAX (the plain name, without ~, works too):\ncohere_transcribe~\ncohere_transcribe~ en clean\n\nEXAMPLE:\ncohere_transcribe~\n\nINPUTS and PARAMETERS:\n\non/off / audio device / in:\nStart listening, and where from. Patch a ~ signal into 'in' (adc~, a voice, stream~ for audio held as an array) to use that instead of a device - decided when it is switched on. It is converted to 16 kHz on the way in.\n\nmodel:\nWhich model. One for now: transcribe-2.0-nano.\n\nlanguage:\nauto, or one of en fr de es it pt nl pl el ar ja ko zh vi. Setting it helps with short or accented speech.\n\nmode:\nverbatim keeps the ums and false starts; clean leaves them out.\n\nupdate_interval:\nSeconds of new sound between re-readings. Each reading takes longer as the sentence grows, so the node falls back to fewer when it must.\n\nphrase_silence / sentence_silence:\nHow long a pause closes a phrase, and how long closes a sentence.\n\nconfirm_seconds:\nHow much speech must follow a sentence mark before it is believed.\n\nmax_buffer:\nThe longest sentence, in seconds, before it is broken anyway.\n\ngain:\nInput level. The model evens out loudness itself, so this matters less here.\n\ndebug:\nPrint each reading, its length and how long it took.\n\nOUTPUTS:\n\nin_progress:\nThe current phrase, revisable. Display this, or feed a fifo register.\n\nphrase:\nA closed phrase. Shift the fifo on this.\n\nsentence_in_progress:\nThe open sentence so far. context_tracker 'provisional in'.\n\nsentence:\nA settled sentence. context_tracker 'text in'.\n\nRELATED:\nnemotron~, which is faster and never revises.\nwhisper~, which also re-reads, and hears noise as words. context_tracker, which these feed.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 810,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1500,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "Speech into text, re-read as it grows, so later words can correct earlier ones.\n\nTHE NODE:\n\ncohere_transcribe~  listens, and keeps re-reading the sentence you are in\n\nHOW IT DIFFERS FROM nemotron~:\nnemotron~ hears sound once, and every word is final the moment it appears. cohere_transcribe~ runs Cohere Transcribe 2 nano, a model that reads a whole clip at once. The node keeps the sound of the open sentence and reads all of it again a few times a second - about a tenth of a second's work for five seconds of speech. Because it hears the whole sentence each time, it can change its mind: after a pause, \"sentence. To think\" becomes \"sentence to think\" once a second of the continuation has been heard. It is also the more accurate of the two, and it hears nothing at all in silence or noise.\n\nIt runs on this machine, on the GPU through MLX. The first switch-on downloads the model (about 1 GB) and takes a few seconds to load.\n\nWHAT CAN BE TRUSTED, AND WHEN:\nThe model treats every clip as complete. So the LAST word it hears is often wrong until the next word arrives (\"the quick brown fall.\" for \"fox\"), and the clip nearly always ends with a full stop, even in the middle of a word. That full stop means nothing, and in_progress leaves it off. Punctuation with speech after it is good, and settles within about a second.\n\nA pause for thought still reads exactly like the end of a sentence. Nothing in the sound says which it was; only what comes next can.\n\nFOUR OUTLETS (the same four as nemotron~, so either can feed context_tracker):\n\nin_progress            the current phrase as last heard. It can change, not\n                       only grow: words are corrected as context arrives.\nphrase                 the phrase, once a pause of 'phrase_silence' closes it.\n                       Shift a fifo on this.\nsentence_in_progress   the open sentence as currently heard, sent when a\n                       phrase closes. context_tracker 'provisional in'.\nsentence               the sentence, once it is settled. context_tracker\n                       'text in'. Sentences are the accurate output: a phrase\n                       sent at a pause may still be corrected inside the\n                       sentence it belongs to.\n\nWHEN A SENTENCE CLOSES:\n- a full stop, question or exclamation mark has been followed by\n  'confirm_seconds' of speech and read the same way twice running\n- a pause of 'sentence_silence' seconds\n- the sentence has run to 'max_buffer' seconds; then it breaks at the latest\n  sentence mark, else a comma, else the longest pause between words\n\nSo sentences arrive about 'confirm_seconds' into the next one. Lower it for speed; the test speech needed about a second to undo a wrong full stop.\n\nAfter a sentence is cut off, two seconds of what came before are kept and read again as context, so the model knows it is in mid-flow and does not start the next words with a capital letter.\n\nSYNTAX (the plain name, without ~, works too):\ncohere_transcribe~\ncohere_transcribe~ en clean\n\nEXAMPLE:\ncohere_transcribe~\n\nINPUTS and PARAMETERS:\n\non/off / audio device / in:\nStart listening, and where from. Patch a ~ signal into 'in' (adc~, a voice, stream~ for audio held as an array) to use that instead of a device - decided when it is switched on. It is converted to 16 kHz on the way in.\n\nmodel:\nWhich model. One for now: transcribe-2.0-nano.\n\nlanguage:\nauto, or one of en fr de es it pt nl pl el ar ja ko zh vi. Setting it helps with short or accented speech.\n\nmode:\nverbatim keeps the ums and false starts; clean leaves them out.\n\nupdate_interval:\nSeconds of new sound between re-readings. Each reading takes longer as the sentence grows, so the node falls back to fewer when it must.\n\nphrase_silence / sentence_silence:\nHow long a pause closes a phrase, and how long closes a sentence.\n\nconfirm_seconds:\nHow much speech must follow a sentence mark before it is believed.\n\nmax_buffer:\nThe longest sentence, in seconds, before it is broken anyway.\n\ngain:\nInput level. The model evens out loudness itself, so this matters less here.\n\ndebug:\nPrint each reading, its length and how long it took.\n\nOUTPUTS:\n\nin_progress:\nThe current phrase, revisable. Display this, or feed a fifo register.\n\nphrase:\nA closed phrase. Shift the fifo on this.\n\nsentence_in_progress:\nThe open sentence so far. context_tracker 'provisional in'.\n\nsentence:\nA settled sentence. context_tracker 'text in'.\n\nRELATED:\nnemotron~, which is faster and never revises.\nwhisper~, which also re-reads, and hears noise as words. context_tracker, which these feed."
+        },
+        "3": {
+            "name": "toggle",
+            "id": 348,
+            "position_x": 30,
+            "position_y": 62,
+            "width": 45,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "4": {
+            "name": "cohere_transcribe~",
+            "id": 385,
+            "position_x": 30,
+            "position_y": 120,
+            "width": 386,
+            "height": 154,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "5": {
+            "name": "text_block",
+            "id": 422,
+            "annotation": true,
+            "position_x": 780,
+            "position_y": 435,
+            "width": 268,
+            "height": 52,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "re-reads the whole open sentence a few\ntimes a second, so later words can\ncorrect earlier ones",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 260,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 36,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "re-reads the whole open sentence a few\ntimes a second, so later words can\ncorrect earlier ones"
+        },
+        "6": {
+            "name": "text_display",
+            "id": 459,
+            "position_x": 420,
+            "position_y": 120,
+            "width": 334,
+            "height": 170,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 320,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 140,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "7": {
+            "name": "text_block",
+            "id": 496,
+            "annotation": true,
+            "position_x": 780,
+            "position_y": 315,
+            "width": 274,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "in_progress: the phrase as last heard -\nwords can change, not only arrive",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 266,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "in_progress: the phrase as last heard -\nwords can change, not only arrive"
+        },
+        "8": {
+            "name": "text_display",
+            "id": 533,
+            "position_x": 420,
+            "position_y": 390,
+            "width": 334,
+            "height": 170,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 320,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 140,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "9": {
+            "name": "text_block",
+            "id": 570,
+            "annotation": true,
+            "position_x": 780,
+            "position_y": 585,
+            "width": 194,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "phrase: closed by a pause.\nShift a fifo on this.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 186,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "phrase: closed by a pause.\nShift a fifo on this."
+        },
+        "10": {
+            "name": "text_display",
+            "id": 607,
+            "position_x": 420,
+            "position_y": 660,
+            "width": 334,
+            "height": 170,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 320,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 140,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "11": {
+            "name": "text_block",
+            "id": 644,
+            "annotation": true,
+            "position_x": 780,
+            "position_y": 855,
+            "width": 274,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "sentence_in_progress: the open sentence\nas currently heard, sent at each phrase",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 266,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "sentence_in_progress: the open sentence\nas currently heard, sent at each phrase"
+        },
+        "12": {
+            "name": "text_display",
+            "id": 681,
+            "position_x": 420,
+            "position_y": 960,
+            "width": 334,
+            "height": 170,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 320,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 140,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "13": {
+            "name": "text_block",
+            "id": 718,
+            "annotation": true,
+            "position_x": 780,
+            "position_y": 1155,
+            "width": 280,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "sentence: settled - the accurate output.\nA pause mid-sentence is corrected here.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 272,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "sentence: settled - the accurate output.\nA pause mid-sentence is corrected here."
+        },
+        "14": {
+            "name": "text_block",
+            "id": 755,
+            "annotation": true,
+            "position_x": 780,
+            "position_y": 520,
+            "width": 268,
+            "height": 64,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "the model ends every clip with a full\nstop, even mid-word - in_progress\ndrops it. A sentence closes once its\nfull stop has had more speech after it",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 260,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 48,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "the model ends every clip with a full\nstop, even mid-word - in_progress\ndrops it. A sentence closes once its\nfull stop has had more speech after it"
+        },
+        "15": {
+            "name": "close",
+            "id": 792,
+            "position_x": 24,
+            "position_y": 1160,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 348,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 385,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "on/off"
+        },
+        "1": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "in_progress",
+            "dest_node": 459,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        },
+        "2": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "phrase",
+            "dest_node": 533,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        },
+        "3": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "sentence_in_progress",
+            "dest_node": 607,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        },
+        "4": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "sentence",
+            "dest_node": 681,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        }
+    }
+}

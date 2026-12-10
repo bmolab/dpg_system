@@ -84,6 +84,7 @@ optional_import = [
     'movie_nodes',
     'whisper_nodes',
     'nemotron_nodes',
+    'cohere_transcribe_nodes',
     'context_tracker_nodes',
     'noise_review_node',
     'gemma_4_node',
