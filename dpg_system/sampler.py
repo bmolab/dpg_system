@@ -1140,7 +1140,17 @@ class SamplerEngine:
         Returns (ok, message). On failure the previous device is reopened,
         so a typo costs an error message, not the audio.
         """
-        previous = (self.device, self.channels)
+        # Remember the device actually playing, not None: None means "the
+        # system default", which may by now be the very device that is about
+        # to fail (macOS makes a new HDMI display the default), so falling
+        # back to None would land on the broken device and leave no output.
+        previous_device = self.device
+        if self.stream is not None:
+            try:
+                previous_device = int(self.stream.device)
+            except (TypeError, ValueError):
+                pass
+        previous = (previous_device, self.channels)
         try:
             info = sd.query_devices(device if device is not None
                                     else sd.default.device[1])
