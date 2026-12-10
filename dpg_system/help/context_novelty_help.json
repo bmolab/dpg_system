@@ -1,0 +1,432 @@
+{
+    "height": 921,
+    "width": 2407,
+    "position": [
+        100,
+        100
+    ],
+    "id": 718,
+    "name": "context_novelty_help",
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/context_novelty_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment context_novelty - only what is new",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 426,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "context_novelty - only what is new",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "context_novelty - only what is new"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 1549,
+            "position_y": 45,
+            "width": 818,
+            "height": 816,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "Takes a stream of descriptions of one scene and passes on only what is new.\n\nA vision model says nearly the same thing again and again. This node remembers what it has been told, and lets through only what has not been said. It is made for a camera watching a stage: what performers do to each other counts most.\n\nHOW IT DECIDES:\nEach description is split into facts. Each fact is compared with everything remembered, not only with the last description. So leaving out the table once and mentioning it again does not make the table news.\n\nEach fact has two levels from 0 to 1. 'seen' rises when a description mentions it. 'told' goes to 1 when it is passed on. Both fade when it stops being mentioned. The novelty of a fact is its weight x seen x (1 - told).\n\nThe first description goes through whole (unless 'speaking' is connected). After that, 'new' is silent unless a\nfact reaches 'threshold'.\n\nTHE KINDS OF FACT, and their starting weights:\n\ninteraction  1.0    one person doing something to or with another\nevent        0.95   entering, falling, kneeling, running, hitting\nemotion      0.95   weeping, smiling, or any act done angrily, sadly...\naction       0.8    anything else someone does\nperformer    0.7    a person not mentioned before\nposture      0.5    standing, sitting, lying, leaning\nthing        0.5    furniture, objects, scenery\n\nWith the starting settings, an interaction, event or emotion passes on first mention. An ordinary action needs two mentions, so that one slip of the vision model is less likely to get through. Things need four.\n\nActions are forgotten within a few descriptions, so a second embrace later is news again. Things and people are remembered for much longer.\n\nSPEAKING THE RESULT - choosing what to say, and when:\nConnect 'new' to 'text to speak' on eleven_labs, and 'speaking' on eleven_labs back to 'speaking' here. Set 'when busy' on eleven_labs to 'interrupt'.\n\nThe node then holds its facts and sends the most important one when the voice is free. Nothing goes through whole, not even the first description.\n\nJust after a phrase, only important facts are sent. As the silence goes on, the bar drops, so scenery fills the quiet. A waiting fact loses importance with time, and is dropped when it is too old.\n\nAn important fact cuts in on a phrase that matters much less, unless that phrase has less than a second left. A phrase that was cut off may be said later, if it is still true.\n\nWith nothing connected to 'speaking', new facts are sent at once.\n\nWHO 'THEY' ARE:\nVision models often say 'they', 'he' or 'she' about people from an earlier description. The node remembers who was named lately, and says 'the man and the woman are embracing' rather than 'they are embracing'. 'They' is only filled in for two or three people. With more people on stage, it may name the wrong ones; if no one fits, the word stays as it is.\n\nOn an empty stage, 'they' means the things named last: 'the two empty chairs are waiting'.\n\nNAME, SHORT LINE, PRONOUN:\nWhen several sentences in a row are about the same subject, the node does not repeat the full name each time. It names the subject, then mostly leaves the name out, uses a pronoun now and then, and names it again every few lines:\n\nThe man in the grey coat.\nReading a letter.\nHe folds the letter.\nPuts the letter in his pocket.\nThe man in the grey coat is walking to the window.\n\nThe name is also said again after 20 seconds, or after more than 6 seconds of silence. 'name again every' sets how many lines that takes.\n\nThis only works while 'speaking' is connected.\n\nWHAT IT DOES NOT DO:\nIt does not report that someone or something has gone. A description leaving something out does not prove that it left.\nIt only knows what the vision model says. A made-up interaction passes at once;\nraise 'confirm' if that happens.\nIt tells people apart by gender and clothing colour, so two men described only as 'a man' are treated as one.\n\nWHAT TO ASK THE VISION MODEL:\nUse vision_describe_mlx in 'describe' mode. Do not ask about performers, drama or emotions: when tested, small models then made up people and musical instruments. Plain questions worked better:\n\nIn one sentence, say what each person you can clearly see is doing.\n\nSYNTAX:\ncontext_novelty\n\nINPUTS and PARAMETERS:\n\ndescription:\nOne description, as a string.\n\nreset:\nForget everything. Send it when the\nscene or the camera changes.\n\nthreshold:\nHow new a fact must be to pass. Lower lets more through.\n\nconfirm:\nHow many mentions it takes to believe a fact. At 1 everything is believed at once. Around 4 is cautious and slower.\n\nfade:\nHow many descriptions it takes for a finished action to be half forgotten. People and things are remembered 12 to 16 times longer.\n\nspeaking:\nWhether the voice is busy. Connecting it turns on the choosing described above.\n\npatience:\nHow many seconds of silence it takes for the bar to drop by half. Lower fills silences sooner.\n\ninterrupt margin:\nHow much more important a fact must be to cut in. 2 never cuts in.\n\nletters per second (option):\nHow fast the voice talks, used to judge how much of a phrase is left.\n\nname again every (option):\nHow many lines in a row about the same subject before its full name is said again. 4 to start with. At 1 the name is said every time.\n\ninteraction weight ... thing weight (options):\nHow much each kind of fact matters. At 0 that kind never passes.\n\nOUTPUTS:\n\nnew:\nThe new facts as one string, the most novel first. Silent when nothing is new.\n\nnovelty:\n0 to 1, for every description, including those that pass nothing. It also shows that descriptions are still arriving.\n\nnew facts:\nThe same facts as a list of [text, kind, novelty].\n\nregistry:\nEverything remembered, as a list of [text, kind, seen, told].\n\nwaiting:\nWith 'speaking' connected: the most important facts not yet said, as a list of [text, kind, importance].\n\nRELATED:\ncontext_tracker does the opposite: it keeps established context going. vision_describe_mlx makes the descriptions.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 810,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 800,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "Takes a stream of descriptions of one scene and passes on only what is new.\n\nA vision model says nearly the same thing again and again. This node remembers what it has been told, and lets through only what has not been said. It is made for a camera watching a stage: what performers do to each other counts most.\n\nHOW IT DECIDES:\nEach description is split into facts. Each fact is compared with everything remembered, not only with the last description. So leaving out the table once and mentioning it again does not make the table news.\n\nEach fact has two levels from 0 to 1. 'seen' rises when a description mentions it. 'told' goes to 1 when it is passed on. Both fade when it stops being mentioned. The novelty of a fact is its weight x seen x (1 - told).\n\nThe first description goes through whole (unless 'speaking' is connected). After that, 'new' is silent unless a\nfact reaches 'threshold'.\n\nTHE KINDS OF FACT, and their starting weights:\n\ninteraction  1.0    one person doing something to or with another\nevent        0.95   entering, falling, kneeling, running, hitting\nemotion      0.95   weeping, smiling, or any act done angrily, sadly...\naction       0.8    anything else someone does\nperformer    0.7    a person not mentioned before\nposture      0.5    standing, sitting, lying, leaning\nthing        0.5    furniture, objects, scenery\n\nWith the starting settings, an interaction, event or emotion passes on first mention. An ordinary action needs two mentions, so that one slip of the vision model is less likely to get through. Things need four.\n\nActions are forgotten within a few descriptions, so a second embrace later is news again. Things and people are remembered for much longer.\n\nSPEAKING THE RESULT - choosing what to say, and when:\nConnect 'new' to 'text to speak' on eleven_labs, and 'speaking' on eleven_labs back to 'speaking' here. Set 'when busy' on eleven_labs to 'interrupt'.\n\nThe node then holds its facts and sends the most important one when the voice is free. Nothing goes through whole, not even the first description.\n\nJust after a phrase, only important facts are sent. As the silence goes on, the bar drops, so scenery fills the quiet. A waiting fact loses importance with time, and is dropped when it is too old.\n\nAn important fact cuts in on a phrase that matters much less, unless that phrase has less than a second left. A phrase that was cut off may be said later, if it is still true.\n\nWith nothing connected to 'speaking', new facts are sent at once.\n\nWHO 'THEY' ARE:\nVision models often say 'they', 'he' or 'she' about people from an earlier description. The node remembers who was named lately, and says 'the man and the woman are embracing' rather than 'they are embracing'. 'They' is only filled in for two or three people. With more people on stage, it may name the wrong ones; if no one fits, the word stays as it is.\n\nOn an empty stage, 'they' means the things named last: 'the two empty chairs are waiting'.\n\nNAME, SHORT LINE, PRONOUN:\nWhen several sentences in a row are about the same subject, the node does not repeat the full name each time. It names the subject, then mostly leaves the name out, uses a pronoun now and then, and names it again every few lines:\n\nThe man in the grey coat.\nReading a letter.\nHe folds the letter.\nPuts the letter in his pocket.\nThe man in the grey coat is walking to the window.\n\nThe name is also said again after 20 seconds, or after more than 6 seconds of silence. 'name again every' sets how many lines that takes.\n\nThis only works while 'speaking' is connected.\n\nWHAT IT DOES NOT DO:\nIt does not report that someone or something has gone. A description leaving something out does not prove that it left.\nIt only knows what the vision model says. A made-up interaction passes at once;\nraise 'confirm' if that happens.\nIt tells people apart by gender and clothing colour, so two men described only as 'a man' are treated as one.\n\nWHAT TO ASK THE VISION MODEL:\nUse vision_describe_mlx in 'describe' mode. Do not ask about performers, drama or emotions: when tested, small models then made up people and musical instruments. Plain questions worked better:\n\nIn one sentence, say what each person you can clearly see is doing.\n\nSYNTAX:\ncontext_novelty\n\nINPUTS and PARAMETERS:\n\ndescription:\nOne description, as a string.\n\nreset:\nForget everything. Send it when the\nscene or the camera changes.\n\nthreshold:\nHow new a fact must be to pass. Lower lets more through.\n\nconfirm:\nHow many mentions it takes to believe a fact. At 1 everything is believed at once. Around 4 is cautious and slower.\n\nfade:\nHow many descriptions it takes for a finished action to be half forgotten. People and things are remembered 12 to 16 times longer.\n\nspeaking:\nWhether the voice is busy. Connecting it turns on the choosing described above.\n\npatience:\nHow many seconds of silence it takes for the bar to drop by half. Lower fills silences sooner.\n\ninterrupt margin:\nHow much more important a fact must be to cut in. 2 never cuts in.\n\nletters per second (option):\nHow fast the voice talks, used to judge how much of a phrase is left.\n\nname again every (option):\nHow many lines in a row about the same subject before its full name is said again. 4 to start with. At 1 the name is said every time.\n\ninteraction weight ... thing weight (options):\nHow much each kind of fact matters. At 0 that kind never passes.\n\nOUTPUTS:\n\nnew:\nThe new facts as one string, the most novel first. Silent when nothing is new.\n\nnovelty:\n0 to 1, for every description, including those that pass nothing. It also shows that descriptions are still arriving.\n\nnew facts:\nThe same facts as a list of [text, kind, novelty].\n\nregistry:\nEverything remembered, as a list of [text, kind, seen, told].\n\nwaiting:\nWith 'speaking' connected: the most important facts not yet said, as a list of [text, kind, importance].\n\nRELATED:\ncontext_tracker does the opposite: it keeps established context going. vision_describe_mlx makes the descriptions."
+        },
+        "3": {
+            "name": "message",
+            "id": 348,
+            "position_x": 30,
+            "position_y": 70,
+            "width": 570,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "A man and a woman stand on a stage.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 540,
+                    "value_type": "int"
+                }
+            }
+        },
+        "4": {
+            "name": "message",
+            "id": 385,
+            "position_x": 30,
+            "position_y": 120,
+            "width": 570,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "A woman stands near a man on a stage.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 540,
+                    "value_type": "int"
+                }
+            }
+        },
+        "5": {
+            "name": "message",
+            "id": 422,
+            "position_x": 30,
+            "position_y": 170,
+            "width": 570,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "The man embraces the woman.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 540,
+                    "value_type": "int"
+                }
+            }
+        },
+        "6": {
+            "name": "message",
+            "id": 459,
+            "position_x": 30,
+            "position_y": 220,
+            "width": 570,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "A man hugs a woman.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 540,
+                    "value_type": "int"
+                }
+            }
+        },
+        "7": {
+            "name": "text_block",
+            "id": 496,
+            "annotation": true,
+            "position_x": 1270,
+            "position_y": 270,
+            "width": 249,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "click from the top down: the second\nand the last say nothing new",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 241,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "click from the top down: the second\nand the last say nothing new"
+        },
+        "8": {
+            "name": "context_novelty",
+            "id": 533,
+            "position_x": 620,
+            "position_y": 70,
+            "width": 191,
+            "height": 196,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {},
+            "highlight": true
+        },
+        "9": {
+            "name": "text_display",
+            "id": 570,
+            "position_x": 910,
+            "position_y": 70,
+            "width": 334,
+            "height": 230,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 320,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 200,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 50,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "10": {
+            "name": "float",
+            "id": 607,
+            "position_x": 910,
+            "position_y": 330,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "11": {
+            "init": "comment novelty of each description",
+            "name": "comment",
+            "id": 644,
+            "position_x": 1270,
+            "position_y": 340,
+            "width": 174,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "novelty of each description",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "novelty of each description"
+        },
+        "12": {
+            "name": "close",
+            "id": 681,
+            "position_x": 24,
+            "position_y": 402,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 348,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 533,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "description"
+        },
+        "1": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 533,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "description"
+        },
+        "2": {
+            "source_node": 422,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 533,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "description"
+        },
+        "3": {
+            "source_node": 459,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 533,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "description"
+        },
+        "4": {
+            "source_node": 533,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "new",
+            "dest_node": 570,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "###text in"
+        },
+        "5": {
+            "source_node": 533,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "novelty",
+            "dest_node": 607,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        }
+    }
+}

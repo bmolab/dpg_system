@@ -86,6 +86,7 @@ optional_import = [
     'nemotron_nodes',
     'cohere_transcribe_nodes',
     'context_tracker_nodes',
+    'context_novelty_nodes',
     'noise_review_node',
     'gemma_4_node',
     'nvx_nodes',

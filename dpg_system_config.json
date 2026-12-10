@@ -38,6 +38,7 @@
  "nemotron_nodes": true,
  "cohere_transcribe_nodes": true,
  "context_tracker_nodes": true,
+ "context_novelty_nodes": true,
  "noise_review_node": true,
  "gemma_4_node": true,
  "default_ip_base": "10.1.1.0",
