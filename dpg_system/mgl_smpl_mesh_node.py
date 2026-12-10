@@ -300,8 +300,10 @@ class MGLSMPLMeshNode(MGLShapeNode):
                 betas = betas[:10]
             bt = torch.zeros(1, 10, dtype=torch.float32)
             bt[0, :len(betas)] = torch.tensor(betas)
-            self.betas_tensor = bt
-            needs_reload = True  # Shape changed, need to rebuild geometry
+            # the same body again (a take reloaded) needs no rebuild
+            if self.betas_tensor is None or not torch.equal(bt, self.betas_tensor):
+                self.betas_tensor = bt
+                needs_reload = True  # Shape changed, need to rebuild geometry
         
         if needs_reload:
             if self._load_model():

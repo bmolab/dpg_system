@@ -26,7 +26,24 @@ messages from one event land in the same image.
 
 Start: 'seed' (an input, so a patch can set it); noise options (spectrum,
 colour, tint, base); 'init' image (shrunk to the start octave, mixed toward
-the noise by 'init noise' x 'mask'); 'start octave'.
+the noise by 'init noise' x 'mask'); 'start octave'. 'init each octave'
+(an amount, 0 = off) brings the init image back in over every later octave:
+the image as it is when the octave starts, at that octave's size, trickled
+in step by step along a curve that rises from nothing and falls back to
+nothing by the octave's end. 'init octave falloff' is how much of the
+amount each octave gets relative to the one before. 'init octave mode' add
+lays it over the growth, blend moves the growth toward it; the mask's white
+areas are left alone. 'init volatility' (0..1, 0 = off) lets the init image
+set where the picture grows instead of what goes into it: each step is
+scaled per pixel by a map of the image ('volatility from': its brightness,
+darkness, edges, or flat = no edges), full where the map is high and down to
+1 - volatility where it is low.
+
+Octave hook: when 'octave' is linked, the worker pauses at the end of each
+octave but the last (after every earlier frame has gone out), sends the raw
+picture (H, W, 3 float32, network scale, plus 'hook offset'), and takes what
+returns to 'octave in' as the new picture (a bang: unchanged); after 'hook
+timeout' seconds without an answer it carries on unchanged.
 
 'direction' takes an activation-atlas direction (from neural_atlas, or a raw
 list with one weight per channel of the current layer) and grows that
@@ -45,12 +62,15 @@ from dpg_system.node import Node
 from dpg_system.conversion_utils import *
 from dpg_system.neural_synth.engine import SynthEngine, default_settings, best_device
 from dpg_system.neural_synth.models import MODEL_NAMES, DEFAULT_EXIT, model_exits
-from dpg_system.neural_synth.atlas import Direction, LAYERS as ATLAS_LAYERS, GRIDS as ATLAS_GRIDS, load_atlas
+from dpg_system.neural_synth.atlas import Direction, LAYERS as ATLAS_LAYERS, GRIDS as ATLAS_GRIDS, load_atlas, \
+    WORD_METHODS, block_channel, channel_words
 
 
 def register_neural_synth_nodes():
     Node.app.register_node('neural_synth', NeuralSynthNode.factory)
     Node.app.register_node('neural_atlas', NeuralAtlasNode.factory)
+    Node.app.register_node('neural_probe', NeuralProbeNode.factory)
+    Node.app.register_node('neural_words', NeuralWordsNode.factory)
 
 
 def _device_list():
@@ -100,6 +120,9 @@ class NeuralSynthNode(Node):
         self._start_after_load = False
         self._tick = 0                    # frame_task count
         self._wake_at = None              # tick at which a held synth starts its next image
+        self._hook_out = None             # picture waiting to go out of 'octave'
+        self._hook_sent_at = None         # when it went out
+        self._hook_reply = None           # what came back to 'octave in'
 
         # worker state
         self._cond = threading.Condition()
@@ -130,10 +153,12 @@ class NeuralSynthNode(Node):
         self.seed_input = self._add_setting_option('seed', 'drag_int', 'seed', None, as_input=True)
         self.init_input = self.add_input('init', callback=self.init_received)
         self.mask_input = self.add_input('mask', callback=self.mask_received)
+        self.octave_in_input = self.add_input('octave in', callback=self.octave_in_received)
         self.status_label = self.add_label('')
 
         self.frame_output = self.add_output('frame')
         self.status_output = self.add_output('status')
+        self.octave_output = self.add_output('octave')
         self.target_output = self.add_output('target')
         self.done_output = self.add_output('done')
 
@@ -146,6 +171,8 @@ class NeuralSynthNode(Node):
         self.device_option.widget.combo_items = _device_list()
         self.frame_every_option = self.add_option('frame every', widget_type='drag_int', default_value=1, min=1)
         self.drop_frames_option = self.add_option('drop frames', widget_type='checkbox', default_value=False)
+        self.hook_timeout_option = self.add_option('hook timeout', widget_type='drag_float', default_value=2.0, min=0.0)
+        self.hook_offset_option = self.add_option('hook offset', widget_type='drag_float', default_value=0.0)
 
         opt = self._add_setting_option
         # image (fixed when an image starts)
@@ -166,6 +193,11 @@ class NeuralSynthNode(Node):
         opt('init blur', 'drag_float', 'init_blur', 0.0)
         opt('init level', 'drag_float', 'init_level', None)
         opt('init centre', 'checkbox', 'init_centre', None)
+        opt('init volatility', 'drag_float', 'init_volatility', 0.0)
+        opt('volatility from', 'combo', 'volatility_from', None, ['brightness', 'darkness', 'edges', 'flat'])
+        opt('init each octave', 'drag_float', 'init_octave', None)
+        opt('init octave falloff', 'drag_float', 'init_octave_falloff', 0.0)
+        opt('init octave mode', 'combo', 'init_octave_mode', None, ['add', 'blend'])
         # gradient
         opt('objective', 'combo', 'objective', None, ['sum', 'square', 'all'])
         opt('direction cossim', 'drag_float', 'direction_cossim', 0.0)
@@ -375,6 +407,56 @@ class NeuralSynthNode(Node):
             if self._idle:
                 self._wake_at = self._tick + 1
 
+    def octave_in_received(self):
+        data = self.octave_in_input()
+        with self._cond:
+            if self._hook_out is None:
+                return                   # not waiting for a picture
+            self._hook_reply = 'bang' if (data is None or isinstance(data, str)) else data
+            self._cond.notify_all()
+
+    def _octave_hook(self, info):
+        """Between octaves, when 'octave' is linked: send the picture out
+        (after every frame before it) and take back what returns to 'octave
+        in' -- a picture replaces it, a bang leaves it -- or carry on
+        unchanged after 'hook timeout' seconds. Returns False to stop."""
+        if not self._wait(lambda: not self._frames or self._restart):
+            return False
+        if self._restart:
+            return True
+        offset = any_to_float(self.hook_offset_option())
+        pic = self.engine.picture()
+        if offset != 0.0:
+            pic = pic + np.float32(offset)
+        timeout = max(0.0, any_to_float(self.hook_timeout_option()))
+        with self._cond:
+            self._hook_reply = None
+            self._hook_sent_at = None
+            self._hook_out = (pic, info)
+
+        def answered():
+            if self._restart or self._hook_reply is not None:
+                return True
+            sent = self._hook_sent_at
+            return sent is not None and time.time() - sent > timeout
+
+        alive = self._wait(answered)
+        with self._cond:
+            reply = self._hook_reply
+            self._hook_reply = self._hook_out = self._hook_sent_at = None
+        if not alive:
+            return False
+        if self._restart or reply is None or (isinstance(reply, str) and reply == 'bang'):
+            return True
+        try:
+            if offset != 0.0:
+                reply = (reply.float() if isinstance(reply, torch.Tensor) else
+                         np.asarray(reply, dtype=np.float32)) - offset
+            self.engine.set_picture(reply)
+        except Exception as e:
+            self._set_status('octave in: %s' % e)
+        return True
+
     def init_received(self):
         self._set_image(self.init_input(), self.engine.set_init, 'init')
 
@@ -454,6 +536,11 @@ class NeuralSynthNode(Node):
                         self._push_frame(frame, info)
                     if info.image_end:
                         completed = True
+                    elif info.octave_end and self.octave_output._children:
+                        if not self._octave_hook(info):
+                            return
+                        if self._restart:
+                            break
             except Exception as e:
                 traceback.print_exc()
                 self._set_status('error: ' + str(e))
@@ -512,6 +599,14 @@ class NeuralSynthNode(Node):
                 item = self._frames.popleft()
                 self._cond.notify_all()
             idle = self._idle
+        hook = None
+        with self._cond:
+            if self._hook_out is not None and self._hook_sent_at is None and not self._frames and item is None:
+                hook = self._hook_out
+                self._hook_sent_at = time.time()
+        if hook is not None:
+            # outside the lock: a patch may answer at once, into 'octave in'
+            self.octave_output.send(hook[0])
         if item is not None:
             frame, info = item
             if isinstance(info.feature, Direction):
@@ -799,3 +894,213 @@ class NeuralAtlasNode(Node):
 
     def execute(self):
         pass
+
+
+class NeuralProbeNode(Node):
+    """neural_probe: which features of a network layer a picture sets off.
+
+    A picture sent to 'image' is run through Inception5h up to 'layer', and
+    the layer's channels are ranked by how strongly they respond: over the
+    whole picture ('measure' mean) or at their strongest spot (peak).
+    'features' sends the 'top' channel numbers, strongest first: the first is
+    a 'feature' for neural_synth, and the whole list is an 'octave schedule'
+    for it. 'strengths' sends their scores, 'map' where in the picture the
+    strongest one responds (a grey image, 0..1), and 'direction' the layer's
+    whole response, for neural_synth's 'direction' input. 'classes' and
+    'class scores' send the network's final answer: its 'class count'
+    likeliest ImageNet classes and their probabilities; 'class mix' the
+    same guesses for biggan's 'class' input, as [class number, weight, ...]
+    in standard ImageNet numbering, weights rescaled to add up to 1
+    (computed only while one of the three is linked).
+    """
+
+    @staticmethod
+    def factory(name, data, args=None):
+        return NeuralProbeNode(name, data, args)
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+        exits, self.exit_counts = model_exits('inception5h')
+        layer = 'mixed4d'
+        if args:
+            for a in args:
+                a = any_to_string(a)
+                if a in self.exit_counts:
+                    layer = a
+        self.probe = None
+        self.image = None
+
+        self.image_input = self.add_input('image', triggers_execution=True)
+        self.layer_input = self.add_input('layer', widget_type='combo', widget_width=220,
+                                          default_value=layer, callback=self.setting_changed)
+        self.layer_input.widget.combo_items = list(exits)
+        self.top_input = self.add_input('top', widget_type='drag_int', default_value=8, min=1,
+                                        callback=self.setting_changed)
+        self.status_label = self.add_label('')
+
+        self.features_output = self.add_output('features')
+        self.strengths_output = self.add_output('strengths')
+        self.map_output = self.add_output('map')
+        self.direction_output = self.add_output('direction')
+        self.classes_output = self.add_output('classes')
+        self.class_scores_output = self.add_output('class scores')
+        self.class_mix_output = self.add_output('class mix')
+
+        self.measure_option = self.add_option('measure', widget_type='combo', default_value='mean',
+                                              callback=self.setting_changed)
+        self.measure_option.widget.combo_items = ['mean', 'peak']
+        self.size_option = self.add_option('size', widget_type='drag_int', default_value=224, min=0,
+                                           callback=self.setting_changed)
+        self.class_count_option = self.add_option('class count', widget_type='drag_int', default_value=5,
+                                                  min=1, max=100, callback=self.setting_changed)
+        self.device_option = self.add_option('device', widget_type='combo', width=80, default_value=best_device(),
+                                             callback=self.setting_changed)
+        self.device_option.widget.combo_items = _device_list()
+
+    def setting_changed(self):
+        if self.in_loading_process:
+            return
+        self._run()
+
+    def execute(self):
+        data = self.image_input()
+        if isinstance(data, (np.ndarray, torch.Tensor)):
+            self.image = data
+        self._run()
+
+    def _run(self):
+        if self.image is None:
+            return
+        layer = any_to_string(self.layer_input())
+        if layer not in self.exit_counts:
+            self.status_label.set('no layer ' + layer)
+            return
+        device = any_to_string(self.device_option()) or 'cpu'
+        try:
+            if self.probe is None or str(self.probe.device) != device:
+                from dpg_system.neural_synth.probe import Probe
+                self.probe = Probe(device)
+            # the class guesses cost the rest of the network: only when used
+            wanted = bool(self.classes_output._children or self.class_scores_output._children
+                          or self.class_mix_output._children)
+            r = self.probe.top(self.image, layer, any_to_int(self.top_input()),
+                               any_to_string(self.measure_option()), max(0, any_to_int(self.size_option())),
+                               max(1, any_to_int(self.class_count_option())) if wanted else 0)
+        except Exception as e:
+            self.status_label.set('probe: %s' % e)
+            return
+        status = '%s #%d  %.3g' % (layer, r['features'][0], r['strengths'][0])
+        if r['classes']:
+            status += '   %s %.2f' % r['classes'][0][:2]
+            from dpg_system.neural_synth.probe import imagenet_mix
+            self.class_mix_output.send(imagenet_mix(r['classes']))
+            self.class_scores_output.send([c[1] for c in r['classes']])
+            self.classes_output.send([c[0] for c in r['classes']])
+        self.status_label.set(status)
+        if r['direction'] is not None:
+            self.direction_output.send(r['direction'])
+        self.map_output.send(r['map'])
+        self.strengths_output.send(r['strengths'])
+        self.features_output.send(r['features'])
+
+
+class NeuralWordsNode(Node):
+    """neural_words: the words (ImageNet classes) associated with one feature.
+
+    'feature' (with 'layer') names a channel the way neural_synth does;
+    'target' takes a list [layer, feature] and sets both (neural_synth's
+    'target' output works: its first layer and feature are used). Branch layers (mixed4d_3x3 and the
+    like) are mapped into their block. 'method' votes for: the classes the
+    channel pushes the classifier toward; found in: the classes of the
+    photographs it fires on (see atlas.channel_words). 'words' sends the
+    'count' class names, strongest first; 'scores' their scores.
+    """
+
+    @staticmethod
+    def factory(name, data, args=None):
+        return NeuralWordsNode(name, data, args)
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+        exits, counts = model_exits('inception5h')
+        self.layers = [e for e in exits if self._maps(e)]
+        layer, feature = 'mixed4c', 0
+        if args:
+            for a in args:
+                s = any_to_string(a)
+                if s in self.layers:
+                    layer = s
+                elif s.lstrip('-').isdigit():
+                    feature = int(s)
+
+        self.target_input = self.add_input('target', triggers_execution=True)
+        self.feature_input = self.add_input('feature', widget_type='drag_int', default_value=feature, min=0,
+                                            triggers_execution=True)
+        self.layer_input = self.add_input('layer', widget_type='combo', widget_width=220,
+                                          default_value=layer, callback=self.setting_changed)
+        self.layer_input.widget.combo_items = self.layers
+        self.count_input = self.add_input('count', widget_type='drag_int', default_value=8, min=1, max=100,
+                                          callback=self.setting_changed)
+        self.status_label = self.add_label('')
+
+        self.words_output = self.add_output('words')
+        self.scores_output = self.add_output('scores')
+
+        self.method_option = self.add_option('method', widget_type='combo', default_value=WORD_METHODS[0],
+                                             callback=self.setting_changed)
+        self.method_option.widget.combo_items = list(WORD_METHODS)
+
+    @staticmethod
+    def _maps(exit_name):
+        try:
+            block_channel(exit_name, 0)
+            return True
+        except ValueError:
+            return False
+
+    def setting_changed(self):
+        if self.in_loading_process:
+            return
+        self._run()
+
+    def post_load_callback(self):
+        self._run()
+
+    def execute(self):
+        if self.active_input is self.target_input:
+            # [layer, feature] (or neural_synth's target: layer, feature, ...)
+            items = any_to_list(self.target_input())
+            feature = None
+            for it in items:
+                s = any_to_string(it)
+                if s in self.layers:
+                    self.layer_input.set(s)
+                elif feature is None:
+                    try:
+                        feature = int(float(s))
+                        break
+                    except ValueError:
+                        pass
+            if feature is None:
+                return
+            self.feature_input.set(feature)
+        self._run()
+
+    def _run(self):
+        layer = any_to_string(self.layer_input())
+        feature = any_to_int(self.feature_input())
+        method = any_to_string(self.method_option()) or WORD_METHODS[0]
+        try:
+            block, ch = block_channel(layer, feature)
+            words = channel_words(block, ch, any_to_int(self.count_input()), method)
+        except FileNotFoundError:
+            self.status_label.set('no atlas for %s: python -m dpg_system.neural_synth.atlas %s'
+                                  % (layer, layer.split('_')[0]))
+            return
+        except Exception as e:
+            self.status_label.set(str(e))
+            return
+        where = '%s #%d' % (layer, feature) if block == layer else '%s #%d (%s #%d)' % (layer, feature, block, ch)
+        self.status_label.set('%s: %s' % (where, ', '.join(w for w, _ in words[:5])))
+        self.scores_output.send([s for _, s in words])
+        self.words_output.send([w for w, _ in words])

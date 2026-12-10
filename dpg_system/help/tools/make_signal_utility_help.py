@@ -231,15 +231,17 @@ print(build('ranger', 'ranger - map a signal into the range you need', body,
 # ------------------------------------------------------------------- register
 body = """The register node holds a value and sends it on when you ask.
 
-It has three inlets and they do three different jobs. 
 Values arriving at "input" are just watched - nothing is stored and nothing 
-comes out. Send anything to "sample" and whatever is currently at the input is 
-copied into the register, quietly. Send anything to "trigger" and the current 
-input is copied AND sent out.
+comes out. The three inlets to its left decide what happens to them. 
+Send anything to "sample" and whatever is currently at the input is copied 
+into the register, quietly. Send anything to "send" and the stored value goes 
+out, unchanged. "sample_and_send" does both at once: it copies the current 
+input and sends it.
 
 The separation is the point. It lets you decide when to look and, separately, 
-when to speak. A stream can run through the input all day; the register only 
-notices when you tell it to.
+when to speak. A stream can run through the input all day, or come and go; 
+the register only notices when you tell it to, and keeps what it saw until 
+you sample again.
 
 SYNTAX:
 register
@@ -249,23 +251,27 @@ register
 
 INPUTS and PARAMETERS:
 
+sample:
+Copies the current input into the register without sending anything. 
+Anything sent here works; only the arrival matters. The button does the same.
+
+send:
+Sends the stored value, without looking at the input. 
+Use sample, then send, to capture a value now and send it later.
+
+sample_and_send:
+Copies the current input into the register AND sends it out. 
+(Called "trigger" in older patches - those links still connect here.)
+
 input:
 The value to be captured. This inlet is passive - data arriving here is held 
 ready but produces no output, and does not update the stored value.
 
-sample:
-Copies the current input into the register without sending anything. 
-Use this to capture a value now and send it later.
-
-trigger:
-Copies the current input into the register AND sends it out. 
-Anything sent here works; only the arrival matters.
-
 OUTPUTS: 
 
 out:
-The stored value, sent when triggered. Before anything has been captured, 
-the register holds 0.
+The stored value, sent by "send" or "sample_and_send". Before anything has 
+been captured, the register holds 0.
 
 RELATED:
 sample_hold does the opposite division of labour - data arriving at its input 
@@ -282,15 +288,18 @@ demo = [
     {'key': 'c0', 'comment': True, 'text': 'a stream of changing numbers', 'pos': (30, 280)},
     {'key': 'i0', 'init': 'int', 'pos': (30, 315), 'w': 127, 'h': 42, 'props': INT},
     {'key': 'btn', 'init': 'button', 'pos': (30, 372), 'w': 88, 'h': 46},
-    {'key': 'c1', 'comment': True, 'text': 'click to grab one value', 'pos': (30, 425)},
-    {'key': 'reg', 'init': 'register', 'pos': (30, 460), 'w': 130, 'h': 100},
-    {'key': 'i1', 'init': 'int', 'pos': (30, 575), 'w': 127, 'h': 42, 'props': INT},
-    {'key': 'c2', 'comment': True, 'text': 'holds still until you click again',
-     'pos': (30, 625)},
+    {'key': 'c1', 'comment': True, 'text': 'grab one value', 'pos': (30, 425)},
+    {'key': 'btn2', 'init': 'button', 'pos': (200, 372), 'w': 88, 'h': 46},
+    {'key': 'c3', 'comment': True, 'text': 'send it, any time later', 'pos': (200, 425)},
+    {'key': 'reg', 'init': 'register', 'pos': (30, 460), 'w': 130, 'h': 130},
+    {'key': 'i1', 'init': 'int', 'pos': (30, 605), 'w': 127, 'h': 42, 'props': INT},
+    {'key': 'c2', 'comment': True, 'text': 'only changes when you send',
+     'pos': (30, 655)},
 ]
 links = [('tog', '', 'met', 'on'), ('met', '', 'rnd', 'trigger'),
          ('rnd', 'out', 'i0', ''), ('rnd', 'out', 'reg', 'input'),
-         ('btn', '', 'reg', 'trigger'), ('reg', 'out', 'i1', '')]
+         ('btn', '', 'reg', 'sample'), ('btn2', '', 'reg', 'send'),
+         ('reg', 'out', 'i1', '')]
 print(build('register', 'register - hold a value, send it when asked', body,
             demo, links, demo_width=400, text_width=780, text_height=640))
 

@@ -854,7 +854,7 @@ fader_out~ exists because almost every patch begins by making a fader~ and an
 audio_out~ and joining them. It is fader~ with its output going straight to
 the device channels named in its arguments ('channels' option), and still
 sending left and right out of its outlets, so a meter or record~ can take the
-same signal. The device itself is engine-wide and is chosen on an audio_out~.
+same signal. Its channels and its device chooser are on its own help page.
 The split between fader~ and audio_out~ is still right when a patch has
 several sources into one socket - this is just the common pair.
 
@@ -982,7 +982,7 @@ scale, 0 dB) - not in dB. Sent each frame the meter moves; nothing is sent
 while it is still. For patch logic: ducking, auto-gain, a warning light.
 
 RELATED:
-fader~ and fader_out~ (on the vca~ help patch) meter what passes through them.
+fader~ (on the vca~ help patch) and fader_out~ meter what passes through them.
 snapshot~ gives the value, peak and RMS of any signal as floats.
 scope~ draws the waveform itself."""
 

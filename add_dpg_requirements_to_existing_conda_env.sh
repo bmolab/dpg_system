@@ -17,6 +17,7 @@ pip install dearpygui
 pip install pyquaternion
 pip install fuzzywuzzy
 pip install python-Levenshtein
+pip install rapidfuzz
 pip install spacy
 python -m spacy download en_core_web_lg
 pip install python-osc
@@ -29,4 +30,5 @@ conda install freetype
 pip install freetype-py
 pip install kornia
 pip install opencv-python
+pip install cv2-enumerate-cameras
 pip install transformers

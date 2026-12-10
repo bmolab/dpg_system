@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_help import build
-from help_common import SIG, PLOT, INT, FLT, starter
+from help_common import SIG, PLOT, INT, FLT, starter, MGL_DISPLAY
 
 # --------------------------------------------------------------- cairo_layout
 body = """cairo_layout sets text as a picture, for a screen or projector rather than the patch.
@@ -135,12 +135,15 @@ print(build('cairo_layout', 'cairo_layout - text as a picture', body,
 body = """llm_layout shows a language model writing, as a picture, token by token.
 
 IT TAKES COMMANDS, NOT TEXT:
-Wire gemma_4's 'layout_out' to its 'input' (qwen_moe and bonsai_2 have the
-same outlet). That outlet does not send text - it sends COMMANDS, and this
+Wire gemma_4's 'layout_out' to its 'input' (qwen_moe, bonsai_2 and inkling_2
+have the same outlet). That outlet does not send text - it sends COMMANDS, and this
 node is what understands them:
 
 add <id> <token> <value>    another token, coloured by the value
-prompt <id> <token>         a token of the prompt, in white
+add <id> <token> <value> thinking
+                            a token of the model's thinking, in its own colour
+prompt <id> <token>         a token of the prompt, in its own colour
+prompt_end                  a blank line between the prompt and the answer
 streaming_prompt / accept_streamed_prompt / backspace_streaming_prompt
                             a prompt being typed in live
 choice_list / choose        the alternatives the model weighed, and which
@@ -203,15 +206,18 @@ temperature, entropy or probability - the scale for each token's value.
 include prompt:
 Show the prompt as well as the answer.
 
+prompt colour / thinking colour (options):
+The colours of the prompt and of the model's thinking.
+
 OUTPUTS:
 
 layout:
 The rendered image.
 
 RELATED:
-gemma_4, qwen_moe and bonsai_2, whose 'layout_out' this is built to receive.
+gemma_4, qwen_moe, bonsai_2 and inkling_2, whose 'layout_out' this is built to receive.
 cairo_layout for plain text as a picture; llm_layout used to share its page.
-mgl_texture or gl nodes to get the image onto a screen."""
+mgl_context and mgl_image to get the image onto a screen, as in the demo."""
 
 demo = [
     {'key': 'tog', 'init': 'toggle', 'pos': (30, 62), 'w': 45, 'h': 42},
@@ -233,13 +239,15 @@ demo = [
     {'key': 'll', 'init': 'llm_layout', 'pos': (420, 330), 'w': 320, 'h': 260},
     {'key': 'c7', 'comment': True, 'text': 'layout_out sends COMMANDS, and this node\nunderstands them: tokens, the alternatives\nweighed, and how sure the model was',
      'pos': (420, 605)},
-    {'key': 'inf', 'init': 'info', 'pos': (420, 690), 'w': 260, 'h': 80},
-    {'key': 'c8', 'comment': True, 'text': 'the layout is an image', 'pos': (420, 785)},
 ]
+# the layout is an image: mgl_context under the model, mgl_image to the right
+# between it and llm_layout, so both cords run left to right
+mgl_demo, mgl_links = MGL_DISPLAY('ll', 'layout', (30, 800), (580, 650))
+demo += mgl_demo
 links = [('tog', '', 'gm', 'on / off'),
          ('pr', 'string out', 'gm', 'prompt'),
          ('gm', 'layout_out', 'll', 'input'),
          ('m1', '', 'll', 'input'), ('m2', '', 'll', 'input'),
-         ('ll', 'layout', 'inf', 'in')]
+         ] + mgl_links
 print(build('llm_layout', 'llm_layout - a language model writing, as a picture', body,
             demo, links, demo_width=800, text_width=800, text_height=1000))

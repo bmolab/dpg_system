@@ -1077,6 +1077,8 @@ class SMPLTakeNode(SMPLNode):
         self.streaming = False
         self.current_frame = 0
         self.root_positions = None
+        self.take_config = None       # gender / betas / framerate from the take file
+        self.config_pending = False   # sent ahead of the first frame after a load
         self.on_off = self.add_input('on/off', widget_type='checkbox', callback=self.start_stop_streaming)
         self.speed = self.add_input('speed', widget_type='drag_float', default_value=speed)
         self.input = self.add_input('frame', widget_type='drag_int', triggers_execution=True, callback=self.frame_widget_changed)
@@ -1084,6 +1086,9 @@ class SMPLTakeNode(SMPLNode):
         self.file_name = self.add_label('')
         self.joint_data_out = self.add_output('joint_data')
         self.root_position_out = self.add_output('root_position')
+        # the performer's body (gender, betas) for a mesh or torque node, so
+        # it draws this dancer and not the average SMPL body
+        self.config_out = self.add_output('config')
         load_path = ''
         self.load_path = self.add_option('path', widget_type='text_input', default_value=load_path, callback=self.load_smpl_callback)
         # self.message_handlers['load'] = self.load_take_message
@@ -1111,6 +1116,11 @@ class SMPLTakeNode(SMPLNode):
             self.send_frame(frame)
 
     def send_frame(self, frame):
+        # Sent with the first frame, not at load time: a patch loads the take
+        # before its links exist, so a send then would reach nobody.
+        if self.config_pending and self.take_config is not None:
+            self.config_pending = False
+            self.config_out.send(self.take_config)
         self.joint_data_out.send(self.joint_data[frame])
         # a poses-only take has no root positions and sends none
         if self.root_positions is not None and frame < len(self.root_positions):
@@ -1123,6 +1133,8 @@ class SMPLTakeNode(SMPLNode):
     def load_smpl(self, in_path):
         if os.path.isfile(in_path):
             self.smpl_data, self.root_positions = self.load_smpl_take_file(in_path)
+            self.take_config = self.load_take_config(in_path)
+            self.config_pending = True
             if self.smpl_data is not None:
                 self.file_name.set(in_path.split('/')[-1])
                 self.load_path.set(in_path)
@@ -1131,6 +1143,28 @@ class SMPLTakeNode(SMPLNode):
                 self.frames = self.joint_data.shape[0]
                 self.current_frame = 0
                 self.start_stop_streaming()
+
+    @staticmethod
+    def load_take_config(in_path):
+        # None when the take carries neither gender nor betas
+        try:
+            data = np.load(in_path, allow_pickle=True)
+            config = {}
+            if 'gender' in data:
+                gender = data['gender']
+                if isinstance(gender, np.ndarray):
+                    gender = gender.item() if gender.shape == () else gender[0]
+                if isinstance(gender, bytes):
+                    gender = gender.decode()
+                config['gender'] = str(gender)
+            if 'betas' in data:
+                config['betas'] = np.array(data['betas'], dtype=np.float32).flatten()
+            if 'mocap_framerate' in data:
+                config['mocap_framerate'] = float(data['mocap_framerate'])
+            return config if ('gender' in config or 'betas' in config) else None
+        except Exception as e:
+            print('smpl_take: could not read the body from', in_path, '-', repr(e))
+            return None
 
     def frame_widget_changed(self):
         data = self.input()

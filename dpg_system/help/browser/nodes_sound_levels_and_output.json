@@ -1,11 +1,11 @@
 {
-    "height": 468,
-    "width": 490,
+    "height": 520,
+    "width": 434,
     "position": [
         100,
         100
     ],
-    "id": 1092,
+    "id": 1166,
     "name": "nodes_sound_levels_and_output",
     "path": "/Users/drokeby/dpg_system/dpg_system/help/browser/nodes_sound_levels_and_output.json",
     "nodes": {
@@ -169,12 +169,12 @@
             "annotation": true,
             "position_x": 182,
             "position_y": 154,
-            "width": 268,
+            "width": 194,
             "height": 40,
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "how loud, and where\n(fader_out~, fader~, mix~, pan~, vca~)",
+                    "value": "how loud, and where\n(fader~, mix~, pan~, vca~)",
                     "value_type": "str"
                 },
                 "1": {
@@ -184,7 +184,7 @@
                 },
                 "2": {
                     "name": "width",
-                    "value": 260,
+                    "value": 186,
                     "value_type": "int"
                 },
                 "3": {
@@ -198,7 +198,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "how loud, and where\n(fader_out~, fader~, mix~, pan~, vca~)",
+            "text": "how loud, and where\n(fader~, mix~, pan~, vca~)",
             "id": 759,
             "visibility": "show_all",
             "draggable": true,
@@ -476,6 +476,75 @@
             },
             "text": "where sound leaves the patch",
             "id": 1055,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "15": {
+            "init": "help_link fader_out~ fader_out~",
+            "name": "help_link",
+            "position_x": 24,
+            "position_y": 410,
+            "width": 144,
+            "height": 44,
+            "properties": {
+                "0": {
+                    "name": "fader_out~",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 128,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "colour",
+                    "value": "green",
+                    "value_type": "str"
+                }
+            },
+            "id": 1092,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "16": {
+            "name": "text_block",
+            "annotation": true,
+            "position_x": 182,
+            "position_y": 414,
+            "width": 212,
+            "height": 28,
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "a fader and the socket in one",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 204,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 12,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "a fader and the socket in one",
+            "id": 1129,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all"

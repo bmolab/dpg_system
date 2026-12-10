@@ -1,11 +1,11 @@
 {
-    "height": 312,
+    "height": 364,
     "width": 804,
     "position": [
         100,
         100
     ],
-    "id": 870,
+    "id": 944,
     "name": "nodes_video_understanding",
     "path": "/Users/drokeby/dpg_system/dpg_system/help/browser/nodes_video_understanding.json",
     "nodes": {
@@ -205,7 +205,7 @@
             "presentation_state": "show_all"
         },
         "7": {
-            "init": "help_link depth_anything depth_anything",
+            "init": "help_link vision_describe_mlx vision_describe_mlx",
             "name": "help_link",
             "position_x": 24,
             "position_y": 202,
@@ -213,7 +213,7 @@
             "height": 44,
             "properties": {
                 "0": {
-                    "name": "depth_anything",
+                    "name": "vision_describe_mlx",
                     "value": null,
                     "value_type": "NoneType"
                 },
@@ -238,6 +238,75 @@
             "annotation": true,
             "position_x": 213,
             "position_y": 206,
+            "width": 218,
+            "height": 28,
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "fast captions on Apple silicon",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 210,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 12,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "fast captions on Apple silicon",
+            "id": 833,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "9": {
+            "init": "help_link depth_anything depth_anything",
+            "name": "help_link",
+            "position_x": 24,
+            "position_y": 254,
+            "width": 175,
+            "height": 44,
+            "properties": {
+                "0": {
+                    "name": "depth_anything",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 159,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "colour",
+                    "value": "green",
+                    "value_type": "str"
+                }
+            },
+            "id": 870,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all"
+        },
+        "10": {
+            "name": "text_block",
+            "annotation": true,
+            "position_x": 213,
+            "position_y": 258,
             "width": 169,
             "height": 28,
             "properties": {
@@ -268,7 +337,7 @@
                 }
             },
             "text": "depth from one picture",
-            "id": 833,
+            "id": 907,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all"

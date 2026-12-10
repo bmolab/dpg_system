@@ -131,6 +131,12 @@
   "var": [
     "var"
   ],
+  "_biggan_nodes": [
+    "--- biggan_nodes.py ---"
+  ],
+  "biggan": [
+    "biggan"
+  ],
   "_clip_nodes": [
     "--- clip_nodes.py ---"
   ],
@@ -202,6 +208,13 @@
     "torque_gang",
     "gang",
     "torque_residual"
+  ],
+  "_bonsai_2_node": [
+    "--- bonsai_2_node.py ---"
+  ],
+  "bonsai_2": [
+    "bonsai_2",
+    "bonsai_2.5"
   ],
   "_gemma_4_node": [
     "--- gemma_4_node.py ---"
@@ -579,6 +592,12 @@
   "mpe_in": [
     "mpe_in"
   ],
+  "_mindrove_nodes": [
+    "--- mindrove_nodes.py ---"
+  ],
+  "mindrove": [
+    "mindrove"
+  ],
   "_moderngl_nodes": [
     "--- moderngl_nodes.py ---"
   ],
@@ -782,8 +801,14 @@
   "neural_atlas": [
     "neural_atlas"
   ],
+  "neural_probe": [
+    "neural_probe"
+  ],
   "neural_synth": [
     "neural_synth"
+  ],
+  "neural_words": [
+    "neural_words"
   ],
   "_neuronpedia_node": [
     "--- neuronpedia_node.py ---"
@@ -1502,7 +1527,6 @@
     "stream~"
   ],
   "vca~": [
-    "fader_out~",
     "fader~",
     "mix~",
     "pan~",
@@ -2366,6 +2390,9 @@
     "vision_describe_smol",
     "vision_describe_qwen",
     "vision_describe_gemma"
+  ],
+  "vision_describe_mlx": [
+    "vision_describe_mlx"
   ],
   "_vive_tracker_nodes": [
     "--- vive_tracker_nodes.py ---"

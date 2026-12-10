@@ -5,10 +5,11 @@ import numpy as np
 from dpg_system.conversion_utils import *
 import json
 from typing import List, Any, Callable, Union, Tuple, Optional, Dict, Set, Type, TypeVar, cast
-from fuzzywuzzy import fuzz
+from rapidfuzz import fuzz, process as fuzz_process
 import sys
 import os
 import threading
+import time
 import textwrap
 from pathlib import Path
 
@@ -313,25 +314,18 @@ class NodeOutput:
         if self.output_always or self.new_output:
             if Node.app.show_active_pins and self.node.visibility == 'show_all' and not self.node.presenting() and dpg.does_item_exist(self.uuid):
                 try:
+                    theme = _get_pin_active_theme()
                     if Node.app.color_code_pins:
                         t = self.sent_type
-
                         if t is np.ndarray:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_array_theme())
+                            theme = _get_pin_active_array_theme()
                         elif torch_available and t is torch.Tensor:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_tensor_theme())
+                            theme = _get_pin_active_tensor_theme()
                         elif t is list:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_list_theme())
+                            theme = _get_pin_active_list_theme()
                         elif t is str:
-                            if self.sent_bang:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_bang_theme())
-                            else:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_string_theme())
-                        else:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                    else:
-                        dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                    Node.app.get_current_editor().add_active_pin(self.uuid)
+                            theme = _get_pin_active_bang_theme() if self.sent_bang else _get_pin_active_string_theme()
+                    Node.app.get_current_editor().flash_pin(self.uuid, theme)
                 except Exception as e:
                     print(f"NodeOutput pin theme error (node='{self.node.label}'): {e}")
             if not no_trigger:
@@ -1488,6 +1482,36 @@ class TextInput(StringWidget):
                            user_data=self.node, default_value=self.default_value, on_enter=True,
                            callback=self.clickable_changed)
 
+    # Enter fires the on_enter callback AND deactivates the field, and the
+    # deactivated-after-edit handler sends again: one Enter, two sends (a
+    # prompt typed into a 'string' node reached qwen_moe twice). Whichever
+    # path comes first sends; the other, carrying the same text within a
+    # moment, is the same keystroke and is dropped.
+    _PAIR_WINDOW = 0.5
+
+    def _is_echo(self, path):
+        text = dpg.get_value(self.uuid) if dpg.does_item_exist(self.uuid) else None
+        now = time.time()
+        last = getattr(self, '_last_send', None)
+        self._last_send = (path, text, now)
+        if last is None:
+            return False
+        last_path, last_text, last_time = last
+        if last_path != path and last_text == text and now - last_time < self._PAIR_WINDOW:
+            self._last_send = None   # the pair is consumed
+            return True
+        return False
+
+    def clickable_changed(self) -> None:
+        if self._is_echo('enter'):
+            return
+        super().clickable_changed()
+
+    def value_changed(self, uuid: int = -1, force: bool = False) -> None:
+        if force and self._is_echo('deactivate'):
+            return
+        super().value_changed(uuid, force)
+
     def _convert_and_set(self, data):
         super()._convert_and_set(data, strip=True)
 
@@ -2617,23 +2641,18 @@ class NodeInput:
                 self.fresh_input = True
                 if Node.app.show_active_pins and self.node.visibility == 'show_all' and not self.node.presenting() and dpg.does_item_exist(self.uuid):
                     try:
+                        theme = _get_pin_active_theme()
                         if Node.app.color_code_pins:
-                            if self.received_type is list:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_list_theme())
-                            elif self.received_type is np.ndarray:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_array_theme())
-                            elif torch_available and self.received_type is torch.Tensor:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_tensor_theme())
-                            elif self.received_type is str:
-                                if self.received_bang:
-                                    dpg.bind_item_theme(self.uuid, _get_pin_active_bang_theme())
-                                else:
-                                    dpg.bind_item_theme(self.uuid, _get_pin_active_string_theme())
-                            else:
-                                dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                        else:
-                            dpg.bind_item_theme(self.uuid, _get_pin_active_theme())
-                        Node.app.get_current_editor().add_active_pin(self.uuid)
+                            t = self.received_type
+                            if t is list:
+                                theme = _get_pin_active_list_theme()
+                            elif t is np.ndarray:
+                                theme = _get_pin_active_array_theme()
+                            elif torch_available and t is torch.Tensor:
+                                theme = _get_pin_active_tensor_theme()
+                            elif t is str:
+                                theme = _get_pin_active_bang_theme() if self.received_bang else _get_pin_active_string_theme()
+                        Node.app.get_current_editor().flash_pin(self.uuid, theme)
                     except Exception as e:
                         print(f"NodeInput pin theme error (node='{self.node.label}'): {e}")
                 if self.accepted_types:
@@ -3951,12 +3970,38 @@ class Node:
         property = self.property_registery.get(message)
         if property is None:
             return
+        # A message to a button is the press itself, with or without
+        # arguments. It does exactly what a click does, which includes
+        # executing the node when its input triggers execution. Arguments
+        # ride along for that one press ('save /path/take.npz', 'clear_sound 3'):
+        # the callback reads them from the button, which otherwise holds
+        # nothing, so a later plain click does not see them.
+        if property.widget is not None and property.widget.widget == 'button':
+            widget = property.widget
+            if len(args) == 0:
+                widget._propagate_changes(self.active_input)
+                return
+            data = args[0] if len(args) == 1 else list(args)
+            is_input = isinstance(property, NodeInput)
+            held_value = widget.value
+            if is_input:
+                held_data = property._data
+                property._data = data
+                property.fresh_input = True
+            else:
+                widget.value = data
+            try:
+                widget._propagate_changes(self.active_input)
+            finally:
+                widget.value = held_value
+                if is_input:
+                    property._data = held_data
+                    property.fresh_input = False
+            return
         if len(args) == 1:
             property.set(args[0])
         elif len(args) > 0:
             property.set(args)
-        # A bare message carries no value -- 'reset' to a button property is
-        # the press itself -- so there is nothing to set, only the callback.
         if property.widget is not None:
             if property.widget.callback is not None:
                 property.widget.edited = True
@@ -4670,59 +4715,48 @@ class PlaceholderNameNode(Node):
             best = max(best, score)
         return best
 
-    def calc_fuzz(self, test: str, node_name: str) -> float:
-        test = test.lower()
-        node_name = node_name.lower()
-        if test == node_name:
-            return 100
-        return max(self.edit_score(test, node_name), self.word_score(test, node_name))
-
-    def edit_score(self, test: str, node_name: str) -> float:
-        ratio = fuzz.partial_ratio(node_name.lower(), test.lower())
-        full_ratio = fuzz.ratio(node_name.lower(), test.lower())
-
-        if ratio == 100:
-            test_len = len(test)
-            node_len = len(node_name)
-            if test_len > node_len:
-                if node_name[:node_len] != test[:node_len]:
-                    ratio = (full_ratio * 2 + ratio) / 3
-            else:
-                if node_name[:test_len] != test[:test_len]:
-                    ratio = (full_ratio * 2 + ratio) / 3
-        len_ratio = len(test) / len(node_name)
-
-        if len_ratio < 1:
-            len_ratio = pow(len_ratio, 4)
-        len_ratio = len_ratio * .5 + 0.5
-        final_ratio = (ratio * (1 - len_ratio) + full_ratio * len_ratio)
-        return final_ratio
-
     def fuzzy_score(self, test: str) -> None:
-        scores: Dict[str, float] = {}
-        for index, node_name in enumerate(self.node_list):
-            final_ratio = self.calc_fuzz(test, node_name)
-            scores[node_name] = final_ratio
+        # Runs on every keystroke. The edit-distance part goes through
+        # rapidfuzz's cdist, which scores every name in C with the GIL
+        # released; scoring name by name in Python (fuzzywuzzy) held the GIL
+        # ~16 ms per key and stretched the Python audio callback past its
+        # block period -> clicks while typing into a placeholder.
+        test = test.lower()
+        names = list(dict.fromkeys(list(self.node_list) + list(self.variable_list)
+                                   + list(self.patcher_list) + list(self.action_list)))
+        if len(names) == 0 or len(test) == 0:
+            self.filtered_list = []
+            return
+        lowered = [n.lower() for n in names]
+        partial = np.round(fuzz_process.cdist(lowered, [test], scorer=fuzz.partial_ratio, workers=1)[:, 0])
+        full = np.round(fuzz_process.cdist(lowered, [test], scorer=fuzz.ratio, workers=1)[:, 0])
 
-        for index, variable_name in enumerate(self.variable_list):
-            final_ratio = self.calc_fuzz(test, variable_name)
-            scores[variable_name] = final_ratio
+        # a substring match that is not at the start of the name counts less
+        test_len = len(test)
+        for i in np.nonzero(partial == 100)[0]:
+            name = lowered[i]
+            n = min(test_len, len(name))
+            if name[:n] != test[:n]:
+                partial[i] = (full[i] * 2 + partial[i]) / 3
 
-        for index, patcher_name in enumerate(self.patcher_list):
-            final_ratio = self.calc_fuzz(test, patcher_name)
-            scores[patcher_name] = final_ratio
+        name_lens = np.array([len(n) for n in lowered], dtype=np.float64)
+        len_ratio = test_len / np.maximum(name_lens, 1)
+        len_ratio = np.where(len_ratio < 1, len_ratio ** 4, len_ratio) * .5 + .5
+        scores = partial * (1 - len_ratio) + full * len_ratio
 
-        for index, action_name in enumerate(self.action_list):
-            final_ratio = self.calc_fuzz(test, action_name)
-            scores[action_name] = final_ratio
+        for i, name in enumerate(lowered):
+            if name == test:
+                scores[i] = 100
+            elif test in name:  # word_score needs test as a substring
+                scores[i] = max(scores[i], self.word_score(test, name))
 
-        sorted_scores = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+        order = sorted(range(len(names)), key=lambda i: scores[i], reverse=True)
         self.filtered_list = []
-        for index, item in enumerate(sorted_scores):
-            if item[1] == 100:
-                self.filtered_list.append(item[0])
-            elif item[1] > 20 and len(self.filtered_list) < 10:
-                self.filtered_list.append(item[0])
+        for i in order:
+            if scores[i] == 100:
+                self.filtered_list.append(names[i])
+            elif scores[i] > 20 and len(self.filtered_list) < 10:
+                self.filtered_list.append(names[i])
 
     def increment_widget(self, widget: PropertyWidget) -> None:
         filter_name = dpg.get_value(self.node_list_box.widget.uuid)

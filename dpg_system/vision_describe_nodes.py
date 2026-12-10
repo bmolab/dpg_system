@@ -16,6 +16,7 @@ def register_vision_describe_nodes():
     Node.app.register_node('vision_describe_smol', SmolVLMDescribeNode.factory)
     Node.app.register_node('vision_describe_qwen', QwenVLDescribeNode.factory)
     Node.app.register_node('vision_describe_gemma', GemmaVLDescribeNode.factory)
+    Node.app.register_node('vision_describe_mlx', MLXVisionDescribeNode.factory)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -605,3 +606,331 @@ class GemmaVLDescribeNode(VisionDescribeBase):
         # Decode only the generated portion
         answer = cls._processor.decode(generated_ids[0][input_len:], skip_special_tokens=True)
         return answer.strip()
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  MLX — mlx-vlm models on Apple Silicon (Qwen3.5, LFM2.5-VL, Qwen3-VL, Gemma 4)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class MLXVisionThread:
+    """Every MLX call this node family makes happens on this one thread.
+
+    MLX streams are per-thread (mlx-vlm creates its generation stream with
+    new_thread_local_stream), so a model loaded on one thread cannot safely be
+    run from another; qwen_moe hit "There is no Stream(gpu, 1) in current thread"
+    the same way.  Loaded models are shared by every vision_describe_mlx node
+    that names the same repo.
+
+    Nodes are queued, not frames: each node holds only its latest frame, so a
+    30 fps camera never builds a backlog — a frame that arrives while the
+    previous caption is running replaces any frame still waiting.
+    """
+
+    lock = threading.Lock()
+    wake = threading.Event()
+    waiting = []            # nodes with a pending frame, in arrival order
+    thread = None
+    models = {}             # repo -> (model, processor, config)
+
+    @classmethod
+    def request(cls, node):
+        with cls.lock:
+            if node not in cls.waiting:
+                cls.waiting.append(node)
+            if cls.thread is None:
+                cls.thread = threading.Thread(target=cls.run, daemon=True,
+                                              name='vision_describe_mlx')
+                cls.thread.start()
+        cls.wake.set()
+
+    @classmethod
+    def forget(cls, node):
+        with cls.lock:
+            if node in cls.waiting:
+                cls.waiting.remove(node)
+
+    @classmethod
+    def run(cls):
+        while True:
+            cls.wake.wait()
+            with cls.lock:
+                node = cls.waiting.pop(0) if cls.waiting else None
+                if not cls.waiting:
+                    cls.wake.clear()
+            if node is not None:
+                node._process_pending()
+
+    @classmethod
+    def get_model(cls, repo):
+        """Called on the MLX thread only."""
+        entry = cls.models.get(repo)
+        if entry is None:
+            from mlx_vlm import load
+            import time
+            print(f'[vision_describe_mlx] loading {repo} (downloaded on first use) …')
+            t0 = time.perf_counter()
+            model, processor = load(repo)
+            entry = (model, processor, model.config)
+            cls.models[repo] = entry
+            print(f'[vision_describe_mlx] {repo} ready in {time.perf_counter() - t0:.1f} s')
+        return entry
+
+    @classmethod
+    def release_unused(cls, in_use):
+        """Drop models no live node names any more.  MLX thread only."""
+        for repo in [r for r in cls.models if r not in in_use]:
+            del cls.models[repo]
+            print(f'[vision_describe_mlx] unloaded {repo}')
+        try:
+            import mlx.core as mx
+            mx.clear_cache()
+        except Exception:
+            pass
+
+
+class MLXVisionDescribeNode(Node):
+    """Image captioning with small vision-language models on MLX.
+
+    Benchmarked on webcam frames (M1 Max, 384 px, ~25-word captions), median per
+    caption: lfm2.5-vl-450m 0.11 s, qwen3.5-0.8b 0.17 s, qwen3.5-2b 0.32 s,
+    gemma4-e2b 0.59 s, qwen3.5-4b 0.66 s — 4-9x faster than the same models
+    through transformers.  See vlm_benchmark/bench_vlm.py.
+    """
+
+    MODELS = {
+        'lfm2.5-vl-450m': 'LiquidAI/LFM2.5-VL-450M-MLX-4bit',
+        'qwen3.5-0.8b': 'mlx-community/Qwen3.5-0.8B-4bit',
+        'qwen3.5-2b': 'mlx-community/Qwen3.5-2B-4bit',
+        'qwen3.5-4b': 'mlx-community/Qwen3.5-4B-4bit',
+        'qwen3-vl-2b': 'mlx-community/Qwen3-VL-2B-Instruct-4bit',
+        'qwen3-vl-4b': 'mlx-community/Qwen3-VL-4B-Instruct-4bit',
+        'gemma4-e2b': 'mlx-community/gemma-4-e2b-it-4bit',
+    }
+    DEFAULT_MODEL = 'qwen3.5-2b'
+    live_nodes = set()
+
+    @staticmethod
+    def factory(name, data, args=None):
+        return MLXVisionDescribeNode(name, data, args)
+
+    DESCRIBE_PROMPT = 'Describe this scene in one sentence.'
+    CHANGE_PROMPT = (
+        'The first image is earlier, the second is now, from the same camera. Describe '
+        'the second image in one sentence, mentioning only what is different from the '
+        'first. If nothing is different, answer exactly: no change')
+    # models that cannot compare two images (tested: answers ignore the first image)
+    SINGLE_IMAGE_ONLY = {'LiquidAI/LFM2.5-VL-450M-MLX-4bit'}
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+
+        model_name = self.DEFAULT_MODEL
+        if args:
+            # a known short name, or any mlx-vlm repo id ('org/name')
+            if args[0] in self.MODELS or '/' in args[0]:
+                model_name = args[0]
+
+        # internal state first: widget callbacks can fire during patch load
+        self._pending = None
+        self._pending_lock = threading.Lock()
+        self._results = []                  # (outlet name, value), sent in order
+        self._results_lock = threading.Lock()
+        # 'changes' mode state, touched only on the MLX thread (except the flag)
+        self._key_image = None              # frame the last report was about
+        self._key_setting = None            # (repo, mode) the key belongs to
+        self._reset_requested = False
+        self._warned_single_image = False
+
+        self.image_input = self.add_input('image', triggers_execution=True)
+        self.prompt_input = self.add_input(
+            'prompt', widget_type='text_input', default_value=self.DESCRIBE_PROMPT)
+        self.max_tokens_input = self.add_input(
+            'max_tokens', widget_type='drag_int', default_value=60, min=8, max=1024)
+        self.max_image_dim_input = self.add_input(
+            'max_image_dim', widget_type='drag_int', default_value=384, min=128, max=1024)
+        self.reset_input = self.add_input('reset', widget_type='button', widget_width=0,
+                                          callback=self.reset)
+
+        self.description_output = self.add_output('description')
+        self.seconds_output = self.add_output('seconds')
+        self.image_change_output = self.add_output('image change')
+
+        self.model_option = self.add_option('model', widget_type='combo',
+                                            default_value=model_name)
+        self.model_option.widget.combo_items = list(self.MODELS.keys())
+        self.mode_option = self.add_option('mode', widget_type='combo',
+                                           default_value='describe')
+        self.mode_option.widget.combo_items = ['describe', 'changes']
+        self.change_prompt_option = self.add_option(
+            'change_prompt', widget_type='text_input', default_value=self.CHANGE_PROMPT)
+        self.min_image_change_option = self.add_option(
+            'min_image_change', widget_type='drag_float', default_value=0.0,
+            min=0.0, max=1.0)
+
+        MLXVisionDescribeNode.live_nodes.add(self)
+        self.add_frame_task()
+
+    def _repo(self):
+        name = self.model_option()
+        if not isinstance(name, str) or not name:
+            name = self.DEFAULT_MODEL
+        return self.MODELS.get(name, name)
+
+    def _mode(self):
+        mode = self.mode_option()
+        return mode if mode in ('describe', 'changes') else 'describe'
+
+    # ------------------------------------------------------- UI thread
+    def reset(self, *args):
+        """Forget what has been said: the next frame gets a full description."""
+        self._reset_requested = True
+
+    def execute(self):
+        image = self.image_input()
+        if not isinstance(image, np.ndarray):
+            return
+        prompt = self.prompt_input()
+        if not isinstance(prompt, str) or not prompt.strip():
+            prompt = self.DESCRIBE_PROMPT
+        change_prompt = self.change_prompt_option()
+        if not isinstance(change_prompt, str) or not change_prompt.strip():
+            change_prompt = self.CHANGE_PROMPT
+        try:
+            min_change = float(self.min_image_change_option() or 0.0)
+        except (TypeError, ValueError):
+            min_change = 0.0
+        job = dict(image=image.copy(), prompt=prompt, change_prompt=change_prompt,
+                   max_tokens=int(self.max_tokens_input()),
+                   max_dim=int(self.max_image_dim_input()),
+                   repo=self._repo(), mode=self._mode(), min_change=min_change)
+        with self._pending_lock:
+            self._pending = job
+        MLXVisionThread.request(self)
+
+    def frame_task(self):
+        # outputs go out on the main thread, never from the MLX thread
+        with self._results_lock:
+            results, self._results = self._results, []
+        outlets = {'image change': self.image_change_output,
+                   'seconds': self.seconds_output,
+                   'description': self.description_output}
+        for name, value in results:
+            outlets[name].send(value)
+
+    # ------------------------------------------------------- MLX thread
+    @staticmethod
+    def _image_change(a, b):
+        """How much the most-changed part of the picture differs, 0..1.
+
+        Grey 60x36 thumbnails are compared in 6x6 blocks and the largest block
+        average is the score.  A whole-picture average hides small things: a cup
+        appearing scored 0.004 that way and 0.14 this way.  The median difference
+        is removed first, which reduces the effect of overall brightness.
+        Measured: camera noise 0.004, brightness change 0.04, near-identical
+        frames 0.05, small object 0.09-0.25, a person moving 0.35-0.65."""
+        def grey(im):
+            return np.asarray(im.convert('L').resize((60, 36)), np.float32) / 255.0
+        d = grey(b) - grey(a)
+        d = np.abs(d - np.median(d))
+        return float(d.reshape(6, 6, 10, 6).mean(axis=(1, 3)).max())
+
+    @staticmethod
+    def _is_no_change(text):
+        t = text.lower().strip().strip('.!"\' ')
+        return t.startswith('no change') or t.startswith('nothing has changed') \
+            or t.startswith('nothing changed') or 'identical to the first' in t
+
+    @staticmethod
+    def _is_echo(text, prompt):
+        # small models sometimes repeat the question instead of answering it:
+        # true when most of the answer's three-word runs come from the prompt
+        def runs(s):
+            w = ''.join(c if c.isalnum() else ' ' for c in s.lower()).split()
+            return list(zip(w, w[1:], w[2:]))
+        if 'no change' in text.lower():
+            return False    # the answer the prompt asks for
+        answer = runs(text)
+        if len(answer) < 3:
+            return False
+        asked = set(runs(prompt))
+        return sum(r in asked for r in answer) / len(answer) > 0.5
+
+    def _generate(self, repo, prompt, images, max_tokens):
+        import time
+        model, processor, config = MLXVisionThread.get_model(repo)
+        from mlx_vlm import stream_generate
+        from mlx_vlm.prompt_utils import apply_chat_template
+        try:
+            formatted = apply_chat_template(processor, config, prompt,
+                                            num_images=len(images), enable_thinking=False)
+        except TypeError:
+            formatted = apply_chat_template(processor, config, prompt, num_images=len(images))
+        t0 = time.perf_counter()
+        text = ''.join(r.text for r in stream_generate(
+            model, processor, formatted, image=images,
+            max_tokens=max_tokens, temperature=0.0))
+        seconds = time.perf_counter() - t0
+        if '</think>' in text:
+            text = text.split('</think>', 1)[1]
+        return text.strip(), seconds
+
+    def _process_pending(self):
+        with self._pending_lock:
+            job, self._pending = self._pending, None
+        if job is None:
+            return
+        repo, mode = job['repo'], job['mode']
+        try:
+            pil_image = VisionDescribeBase._prepare_image(job['image'], job['max_dim'])
+            if pil_image is None:
+                return
+            MLXVisionThread.release_unused({n._repo() for n in MLXVisionDescribeNode.live_nodes})
+            out = []
+
+            if mode == 'describe':
+                text, seconds = self._generate(repo, job['prompt'], [pil_image], job['max_tokens'])
+                out += [('seconds', seconds), ('description', text)]
+
+            else:
+                # changes: compare with the frame the last report was about, so
+                # slow drift accumulates into a reportable change instead of
+                # being narrated frame by frame
+                if (self._reset_requested or self._key_image is None
+                        or self._key_setting != (repo, mode)):
+                    self._reset_requested = False
+                    text, seconds = self._generate(repo, job['prompt'], [pil_image],
+                                                   job['max_tokens'])
+                    self._key_image, self._key_setting = pil_image, (repo, mode)
+                    out += [('image change', 0.0), ('seconds', seconds), ('description', text)]
+                else:
+                    if repo in self.SINGLE_IMAGE_ONLY and not self._warned_single_image:
+                        self._warned_single_image = True
+                        print(f'[vision_describe_mlx] {repo} cannot compare two images; '
+                              'changes mode needs a qwen or gemma model')
+                    change = self._image_change(self._key_image, pil_image)
+                    out.append(('image change', change))
+                    if change >= job['min_change']:
+                        text, seconds = self._generate(
+                            repo, job['change_prompt'], [self._key_image, pil_image],
+                            job['max_tokens'])
+                        # seconds goes out after EVERY model call, change or not:
+                        # it is the sign the model is still running
+                        out.append(('seconds', seconds))
+                        # models sometimes hedge: 'he moved left.\n\nno change'.
+                        # The first line is the answer.
+                        # first line that is not the question repeated back
+                        text = next((l.strip() for l in text.splitlines()
+                                     if l.strip() and not self._is_echo(l, job['change_prompt'])), '')
+                        if text and not self._is_no_change(text):
+                            out.append(('description', text))
+                            self._key_image = pil_image
+
+            with self._results_lock:
+                self._results += out
+        except Exception as e:
+            print(f'[vision_describe_mlx] {repo}: {type(e).__name__}: {e}')
+            traceback.print_exc()
+
+    def custom_cleanup(self):
+        MLXVisionDescribeNode.live_nodes.discard(self)
+        MLXVisionThread.forget(self)

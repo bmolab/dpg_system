@@ -135,15 +135,13 @@ class Gemma4ChatNode(Node):
 
         self.show_probs = self.add_input('show_probs', widget_type='checkbox', default_value=False, callback=self.show_probs_changed)
         self.save_button = self.add_input('save', widget_type='button', callback=self.save_text)
+        self.thinking = self.add_input('thinking', widget_type='checkbox', default_value=False,
+                                       callback=self.thinking_changed)
+        self.thinking_in_layout = self.add_input('thinking in layout', widget_type='checkbox', default_value=True)
 
         default_ctx = gemma_4_models[self.model_key][2] if self.model_path is None else 8192
         self.n_ctx = self.add_option('n_ctx', widget_type='drag_int', default_value=default_ctx)
         self.n_gpu_layers = self.add_option('n_gpu_layers', widget_type='drag_int', default_value=-1)
-        self.thinking = self.add_option('thinking', widget_type='checkbox', default_value=False,
-                                        callback=self.thinking_changed)
-        # off: layout token list stays aligned with context tokens only for the
-        # visible text, so back-stepping will pass through invisible thought tokens
-        self.thinking_in_layout = self.add_option('thinking in layout', widget_type='checkbox', default_value=True)
 
         self.output = self.add_output('output')
         self.thinking_out = self.add_output('thinking')
@@ -164,6 +162,10 @@ class Gemma4ChatNode(Node):
         self.suppress_prompt_layout = False
         self.in_thinking = False
         self.thinking_header = False
+        # context position -> (kind, layout elements sent) for thinking-channel
+        # markers and header: in the context but never shown, so back-stepping
+        # must skip them and not count them as layout elements
+        self.hidden_tokens = {}
         self.pending_utf8 = b''
         self.take_step = 0
         self.stopping = False
@@ -178,6 +180,8 @@ class Gemma4ChatNode(Node):
         self.choices = []
         self.scores = None
         self.poss_dict = []
+        # where in the context the candidate list belongs
+        self.poss_position = -1
         self.chosen_index = 0
         self.entropy = 0.1
         self.probability = 0.0
@@ -295,35 +299,43 @@ class Gemma4ChatNode(Node):
                             self.back_step(1)
 
     def choose_possibility(self, poss_index):
-        self.chosen_index = poss_index
-        if self.chosen_index < 0:
-            self.chosen_index = 0
         max_choice = len(self.poss_dict)
         if max_choice == 0:
             return
-        if self.chosen_index >= max_choice:
-            self.chosen_index = max_choice - 1
+        if self.active and self.poss_position != self.llm.n_tokens:
+            return      # the list belongs to an earlier token
+        self.chosen_index = min(max(poss_index, 0), max_choice - 1)
         self.layout_out.send(['choose', self.chosen_index])
-        self.output.send('<backspace>')
-        self.output.send(self.poss_dict[self.chosen_index][0])
-        self.last_generated_token = self.poss_dict[self.chosen_index][2]
+        self.commit_choice(self.poss_dict[self.chosen_index])
 
     def choose_from_possibilities(self):
         chooser = self.choice_input()
-        if chooser == 0 or len(self.poss_dict) == 0:
-            return
         if chooser > 0:
-            self.chosen_index += 1
-            if self.chosen_index >= len(self.poss_dict):
-                self.chosen_index = len(self.poss_dict) - 1
+            self.choose_possibility(self.chosen_index + 1)
         elif chooser < 0:
-            self.chosen_index -= 1
-            if self.chosen_index < 0:
-                self.chosen_index = 0
-        self.layout_out.send(['choose', self.chosen_index])
-        self.output.send('<backspace>')
-        self.output.send(self.poss_dict[self.chosen_index][0])
-        self.last_generated_token = self.poss_dict[self.chosen_index][2]
+            self.choose_possibility(self.chosen_index - 1)
+
+    def commit_choice(self, entry):
+        word, token = entry[0], entry[2]
+        position = self.llm.n_tokens    # the shown token is not yet eval'd
+        was_tag = self.hidden_tokens.get(position, ('', 0))[0] == 'close'
+        if not (self.in_thinking or was_tag):
+            # thoughts and tags never went to the text output
+            self.output.send('<backspace>')
+            self.output.send(word)
+        if token == self.channel_close_token:
+            # same as the model ending its own thought; the gap is one element
+            self.in_thinking = False
+            self.logits_processor.thinking = False
+            if not was_tag:
+                self.logits_processor.set_new_response()
+            self.hidden_tokens[position] = ('close', 1)
+        elif was_tag:
+            # changed to an ordinary word: the thought goes on
+            del self.hidden_tokens[position]
+            self.in_thinking = True
+            self.logits_processor.thinking = True
+        self.last_generated_token = token
 
     # ------------------------------------------------------------ execution
 
@@ -372,7 +384,10 @@ class Gemma4ChatNode(Node):
         self.pending_utf8 = b''
         try:
             llm = self.ensure_model()
+            if llm.n_tokens == 0:
+                self.hidden_tokens.clear()
             self.logits_processor.set_new_response()
+            self.logits_processor.thinking = False
             self.logits_processor.set_max_length(max(any_to_int(self.target_length()), 2))
 
             self.format_and_tokenize_prompt()
@@ -385,34 +400,53 @@ class Gemma4ChatNode(Node):
                 llm.eval(self.prompt_tokens[:start])
                 self.eval_and_score(self.prompt_tokens[start:end])
                 tokens = self.prompt_tokens[end:]
+            # llm_layout sets the response off from the prompt by a blank line
+            self.layout_out.send(['prompt_end'])
             token_string = ''
             while token_string is not None:
                 if self.active == False or self.do_reset:
                     break
                 token_string, token_id = self.sample_token(tokens, preferred_id)
                 preferred_id = None
+                hidden = False
                 if token_string is not None:
                     self.token_out.send(token_id)
+                    # not yet eval'd: this is where the token will land
+                    position = llm.n_tokens
 
                     if token_id == self.channel_open_token:
                         # model is opening its thinking channel
                         self.in_thinking = True
                         self.thinking_header = True
-                        if self.thinking_in_layout():
-                            self.send_to_layout(token_id, token_string)
+                        # target_length budgets the answer, not the thought
+                        self.logits_processor.thinking = True
+                        hidden = True
+                        self.hidden_tokens[position] = ('open', 0)
                     elif token_id == self.channel_close_token:
                         self.in_thinking = False
-                        if self.thinking_in_layout():
-                            self.send_to_layout(token_id, token_string)
+                        # start the length budget at the first answer token
+                        self.logits_processor.thinking = False
+                        self.logits_processor.set_new_response()
+                        hidden = True
+                        elements = 0
+                        if self.thinking_in_layout() and not self.thinking_header:
+                            # a gap in place of the marker, so the answer
+                            # doesn't run on from the thought
+                            self.layout_out.send(['add', int(token_id), '\n\n'])
+                            elements = 1
+                        self.thinking_header = False
+                        self.hidden_tokens[position] = ('close', elements)
                     elif self.in_thinking:
                         if self.thinking_header:
                             # swallow the channel name line ('thought\n')
                             if '\n' in token_string:
                                 self.thinking_header = False
+                            hidden = True
+                            self.hidden_tokens[position] = ('header', 0)
                         else:
                             self.thinking_out.send(token_string)
-                        if self.thinking_in_layout():
-                            self.send_to_layout(token_id, token_string)
+                            if self.thinking_in_layout():
+                                self.send_to_layout(token_id, token_string)
                     else:
                         if '*' in token_string:
                             if not in_action:
@@ -435,6 +469,9 @@ class Gemma4ChatNode(Node):
                     start_of_action = False
 
                 if not self.on_off():
+                    if self.stepping and hidden:
+                        # nothing on show to step onto: carry on to the next token
+                        continue
                     if self.stepping:
                         while self.take_step == 0 and not self.on_off() and not self.do_reset:
                             self.in_step = True
@@ -480,6 +517,7 @@ class Gemma4ChatNode(Node):
     def send_to_layout(self, token_id, token_string):
         if self.show_probs():
             self.chosen_index = self.build_poss_dict(token_id)
+            self.poss_position = self.llm.n_tokens
             self.layout_out.send(['choice_list', self.poss_dict, self.chosen_index])
         mode = self.display_mode()
         toner = 255
@@ -491,7 +529,10 @@ class Gemma4ChatNode(Node):
             toner = self.probability
         elif mode == 'unnormed_probability':
             toner = self.unnormed_probability
-        self.layout_out.send(['add', int(token_id), token_string, toner])
+        message = ['add', int(token_id), token_string, toner]
+        if self.in_thinking:
+            message.append('thinking')      # llm_layout gives thoughts their own colour
+        self.layout_out.send(message)
 
     # ----------------------------------------------------------- token ops
 
@@ -581,7 +622,7 @@ class Gemma4ChatNode(Node):
         self.new_response = False
         out_string = self.decode_stream_token(out_token)
 
-        if out_string in ['.', '?', '!']:
+        if out_string in ['.', '?', '!'] and not self.in_thinking:
             self.logits_processor.set_possible_stop()
 
         if self.logits_processor.logits is not None:
@@ -671,14 +712,36 @@ class Gemma4ChatNode(Node):
             return -1
         n_tokens = llm.n_tokens
         if n_tokens >= count:
+            # don't land on a hidden marker: step on past it
+            while n_tokens > count and (n_tokens - count + 1) in self.hidden_tokens:
+                count += 1
+            visible = count
+            layout_count = count
+            for position in range(n_tokens, n_tokens - count, -1):
+                if position in self.hidden_tokens:
+                    kind, elements = self.hidden_tokens.pop(position)
+                    visible -= 1
+                    layout_count -= 1 - elements
+                    if kind == 'close':
+                        self.in_thinking = True
+                    elif kind == 'open':
+                        self.in_thinking = False
+                    self.thinking_header = False
+                    self.logits_processor.thinking = self.in_thinking
+                elif self.in_thinking:
+                    # a thought was never in the text output
+                    visible -= 1
+                    if not self.thinking_in_layout():
+                        layout_count -= 1
             self.last_generated_token = llm._input_ids[n_tokens - count]
             if count == 1:
                 preferred_choice = llm._input_ids[n_tokens - count]
             else:
                 preferred_choice = llm._input_ids[n_tokens - count + 1]
             self.trim_context_tail(count)
-            self.layout_out.send(['step_back', count])
-            for i in range(count):
+            if layout_count > 0:
+                self.layout_out.send(['step_back', layout_count])
+            for i in range(visible):
                 self.output.send('<backspace>')
             return preferred_choice
         return -1
@@ -692,6 +755,19 @@ class Gemma4ChatNode(Node):
         llm._ctx.kv_cache_seq_rm(-1, n_keep, -1)
         llm.input_ids[n_keep:n_tokens] = 0
         llm.n_tokens = n_keep
+
+    def without_hidden_tags(self, entries, chosen_token):
+        """Tags are not words. Ending the thought is a real choice while inside
+        one, so it is offered by name, with a blank line to show in the layout
+        (4th item) if picked; the rest are dropped from the list."""
+        kept = []
+        for entry in entries:
+            if entry[2] == self.channel_close_token:
+                if self.in_thinking:
+                    kept.append(['<end thinking>', entry[1], entry[2], '\n\n'])
+            elif entry[2] != self.channel_open_token:
+                kept.append(entry)
+        return kept
 
     def build_poss_dict(self, chosen_token):
         chosen_index = -1
@@ -713,6 +789,7 @@ class Gemma4ChatNode(Node):
                                              float(self.top_p()), float(self.min_p()))
             # values stay raw logits: llm_layout applies temperature scaling itself,
             # driven by the ['temperature', value] message sent from temp_changed
+            entries = self.without_hidden_tags(entries, chosen_token)
             self.poss_dict = sorted(entries, key=lambda x: x[1])
             for i, entry in enumerate(self.poss_dict):
                 if entry[2] == chosen_token:
@@ -895,8 +972,12 @@ class EosTokenRewardLogitsProcessor(LogitsProcessor):
         self.probabilities = None
         self.logits = None
         self.suppress_token = -1
+        # while the model is thinking the length ramp is held off, so a long
+        # thought can't be cut short by an end-of-turn before any answer
+        self.thinking = False
 
     def reset(self):
+        self.thinking = False
         self.current_start = 0
         self.set_start = False
         self.force_stop = False
@@ -955,6 +1036,8 @@ class EosTokenRewardLogitsProcessor(LogitsProcessor):
 
         if self.force_stop:
             scores[self.eos_token_id] = scores[self.eos_token_id] + max_score * 10
+        elif self.thinking:
+            self.possible_stop = False
         elif self.possible_stop:
             if self.force_stop_at_next:
                 scores[self.eos_token_id] = scores[self.eos_token_id] + max_score * 10

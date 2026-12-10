@@ -91,6 +91,7 @@ dependencies:
     - numpy
     - numpy-quaternion
     - opencv-python
+    - cv2-enumerate-cameras
     - packaging
     - pathy
     - pillow

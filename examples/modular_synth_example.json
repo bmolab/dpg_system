@@ -1,0 +1,720 @@
+{
+    "height": 800,
+    "width": 1280,
+    "position": [
+        100,
+        100
+    ],
+    "id": 256,
+    "name": "modular_synth_example",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 288,
+            "sid": 1,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "hidden",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "name": "vco~",
+            "id": 400,
+            "sid": 3,
+            "position_x": 178,
+            "position_y": 257,
+            "width": 206,
+            "height": 182,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "frequency",
+                    "value": 55.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "pitch",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "linear fm",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 0.5,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "phase mod",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "detune",
+                    "value": 10.0,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "shape",
+                    "value": "saw",
+                    "value_type": "string"
+                },
+                "7": {
+                    "name": "enable",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "8": {
+                    "name": "frequency depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "pitch depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "linear fm depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "width depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "12": {
+                    "name": "phase mod depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "13": {
+                    "name": "voices",
+                    "value": 1,
+                    "value_type": "int"
+                },
+                "14": {
+                    "name": "spread",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "15": {
+                    "name": "drift",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "16": {
+                    "name": "start phase",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "17": {
+                    "name": "reset phase",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "2": {
+            "name": "vca~",
+            "id": 504,
+            "sid": 5,
+            "position_x": 748,
+            "position_y": 311,
+            "width": 175,
+            "height": 126,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "gain",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "response",
+                    "value": "linear",
+                    "value_type": "string"
+                },
+                "2": {
+                    "name": "bypass",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "3": {
+                    "name": "gain depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                }
+            }
+        },
+        "3": {
+            "name": "vcf~",
+            "id": 548,
+            "sid": 7,
+            "position_x": 482,
+            "position_y": 267,
+            "width": 206,
+            "height": 168,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "cutoff",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "tracking",
+                    "value": 0.009999999776482582,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "resonance",
+                    "value": 0.7570000290870667,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "drive",
+                    "value": 4.679999828338623,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "mode",
+                    "value": "lowpass",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "bypass",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "6": {
+                    "name": "cutoff depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "7": {
+                    "name": "tracking depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "resonance depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "drive depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                }
+            }
+        },
+        "4": {
+            "name": "fader_out~",
+            "id": 626,
+            "sid": 9,
+            "position_x": 1036,
+            "position_y": 129,
+            "width": 70,
+            "height": 308,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "fader",
+                    "value": 0.210999995470047,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "pan",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "mute",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "3": {
+                    "name": "dB",
+                    "value": "-46.2 dB",
+                    "value_type": "string"
+                },
+                "4": {
+                    "name": "channels",
+                    "value": "1 2",
+                    "value_type": "string"
+                }
+            }
+        },
+        "5": {
+            "name": "adsr~",
+            "id": 908,
+            "sid": 17,
+            "position_x": 387,
+            "position_y": 67,
+            "width": 194,
+            "height": 154,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "gate",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "trigger",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "2": {
+                    "name": "attack",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "decay",
+                    "value": 0.5,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "sustain",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "release",
+                    "value": 0.30000001192092896,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "enable",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "7": {
+                    "name": "attack depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "decay depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "sustain depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "release depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "retrigger",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "12": {
+                    "name": "legato",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "13": {
+                    "name": "gate threshold",
+                    "value": 0.5,
+                    "value_type": "float"
+                }
+            }
+        },
+        "6": {
+            "name": "*~",
+            "id": 1056,
+            "sid": 23,
+            "position_x": 609,
+            "position_y": 169,
+            "width": 117,
+            "height": 70,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "in 1",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "in 2",
+                    "value": 1000.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "bypass",
+                    "value": false,
+                    "value_type": "bool"
+                }
+            }
+        },
+        "7": {
+            "name": "adsr~",
+            "id": 1103,
+            "sid": 25,
+            "position_x": 755,
+            "position_y": 60,
+            "width": 194,
+            "height": 154,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "gate",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "trigger",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "2": {
+                    "name": "attack",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "decay",
+                    "value": 2.0,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "sustain",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "5": {
+                    "name": "release",
+                    "value": 0.30000001192092896,
+                    "value_type": "float"
+                },
+                "6": {
+                    "name": "enable",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "7": {
+                    "name": "attack depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "decay depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "sustain depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "release depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "11": {
+                    "name": "retrigger",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "12": {
+                    "name": "legato",
+                    "value": false,
+                    "value_type": "bool"
+                },
+                "13": {
+                    "name": "gate threshold",
+                    "value": 0.5,
+                    "value_type": "float"
+                }
+            }
+        },
+        "8": {
+            "name": "metro~",
+            "id": 1287,
+            "sid": 31,
+            "position_x": 105,
+            "position_y": 49,
+            "width": 164,
+            "height": 126,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "run",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "rate",
+                    "value": 5.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "pulse width",
+                    "value": 0.5,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "reset",
+                    "value": null,
+                    "value_type": "NoneType"
+                },
+                "4": {
+                    "name": "enable",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "5": {
+                    "name": "units",
+                    "value": "hz",
+                    "value_type": "string"
+                },
+                "6": {
+                    "name": "rate depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                }
+            }
+        },
+        "9": {
+            "name": "lfo~",
+            "id": 1333,
+            "sid": 33,
+            "position_x": 176,
+            "position_y": 512,
+            "width": 187,
+            "height": 140,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "rate",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "depth",
+                    "value": 100.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "offset",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 0.5,
+                    "value_type": "float"
+                },
+                "4": {
+                    "name": "shape",
+                    "value": "sine",
+                    "value_type": "string"
+                },
+                "5": {
+                    "name": "enable",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "6": {
+                    "name": "rate depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "7": {
+                    "name": "depth depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "8": {
+                    "name": "offset depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "9": {
+                    "name": "width depth",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "10": {
+                    "name": "bipolar",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "11": {
+                    "name": "start phase",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "12": {
+                    "name": "reset now",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 400,
+            "source_node_name": "vco~",
+            "source_output_index": 0,
+            "source_output_name": "left out",
+            "dest_node": 548,
+            "dest_node_name": "vcf~",
+            "dest_input_index": 0,
+            "dest_input_name": "left in"
+        },
+        "1": {
+            "source_node": 400,
+            "source_node_name": "vco~",
+            "source_output_index": 1,
+            "source_output_name": "right out",
+            "dest_node": 548,
+            "dest_node_name": "vcf~",
+            "dest_input_index": 1,
+            "dest_input_name": "right in"
+        },
+        "2": {
+            "source_node": 504,
+            "source_node_name": "vca~",
+            "source_output_index": 0,
+            "source_output_name": "left out",
+            "dest_node": 626,
+            "dest_node_name": "fader_out~",
+            "dest_input_index": 0,
+            "dest_input_name": "left"
+        },
+        "3": {
+            "source_node": 504,
+            "source_node_name": "vca~",
+            "source_output_index": 1,
+            "source_output_name": "right out",
+            "dest_node": 626,
+            "dest_node_name": "fader_out~",
+            "dest_input_index": 1,
+            "dest_input_name": "right"
+        },
+        "4": {
+            "source_node": 548,
+            "source_node_name": "vcf~",
+            "source_output_index": 0,
+            "source_output_name": "left out",
+            "dest_node": 504,
+            "dest_node_name": "vca~",
+            "dest_input_index": 0,
+            "dest_input_name": "left in"
+        },
+        "5": {
+            "source_node": 548,
+            "source_node_name": "vcf~",
+            "source_output_index": 1,
+            "source_output_name": "right out",
+            "dest_node": 504,
+            "dest_node_name": "vca~",
+            "dest_input_index": 1,
+            "dest_input_name": "right in"
+        },
+        "6": {
+            "source_node": 908,
+            "source_node_name": "adsr~",
+            "source_output_index": 0,
+            "source_output_name": "signal",
+            "dest_node": 1056,
+            "dest_node_name": "*~",
+            "dest_input_index": 0,
+            "dest_input_name": "in 1"
+        },
+        "7": {
+            "source_node": 1056,
+            "source_node_name": "*~",
+            "source_output_index": 0,
+            "source_output_name": "signal",
+            "dest_node": 548,
+            "dest_node_name": "vcf~",
+            "dest_input_index": 2,
+            "dest_input_name": "cutoff"
+        },
+        "8": {
+            "source_node": 1103,
+            "source_node_name": "adsr~",
+            "source_output_index": 0,
+            "source_output_name": "signal",
+            "dest_node": 504,
+            "dest_node_name": "vca~",
+            "dest_input_index": 2,
+            "dest_input_name": "gain"
+        },
+        "9": {
+            "source_node": 1287,
+            "source_node_name": "metro~",
+            "source_output_index": 0,
+            "source_output_name": "trigger",
+            "dest_node": 908,
+            "dest_node_name": "adsr~",
+            "dest_input_index": 1,
+            "dest_input_name": "trigger"
+        },
+        "10": {
+            "source_node": 1287,
+            "source_node_name": "metro~",
+            "source_output_index": 0,
+            "source_output_name": "trigger",
+            "dest_node": 1103,
+            "dest_node_name": "adsr~",
+            "dest_input_index": 1,
+            "dest_input_name": "trigger"
+        },
+        "11": {
+            "source_node": 1333,
+            "source_node_name": "lfo~",
+            "source_output_index": 0,
+            "source_output_name": "signal",
+            "dest_node": 400,
+            "dest_node_name": "vco~",
+            "dest_input_index": 0,
+            "dest_input_name": "frequency"
+        }
+    }
+}

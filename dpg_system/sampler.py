@@ -96,6 +96,10 @@ class Voice:
         # synth graph: the graph renders this voice (VoiceTapUnit) and the
         # engine's own mix leaves it out.
         self.routed = False
+        # The VoiceTapUnit of the sampler node that last claimed this voice
+        # (None if unclaimed). Sampler nodes' default voice ranges overlap,
+        # so a tap only routes and renders the voices it owns.
+        self.owner = None
         self.sample = None
         self.position = 0.0
         self.looping = False
@@ -363,7 +367,14 @@ class Voice:
                 self.grain_jitter_dur = cmd["j_dur"]
                 
             elif t == "set_grain_pos":
-                self.grain_pos = cmd["pos"]
+                # A NaN or inf would make every grain's start index unusable
+                # and throw in the audio thread; keep the last good position.
+                try:
+                    pos = float(cmd["pos"])
+                except (TypeError, ValueError):
+                    pos = float('nan')
+                if np.isfinite(pos):
+                    self.grain_pos = pos
 
             elif t == "set_scratch_target":
                 self.scratch_target = cmd["pos"]
@@ -464,23 +475,17 @@ class Voice:
                 if self.grain_jitter_pos > 0.0001:
                     pos_jit = (np.random.random() - 0.5) * 2.0 * self.grain_jitter_pos
                 
-                # Wrap position to 0..1 to handle inputs > 1.0 or < 0.0
-                raw_pos = self.grain_pos + pos_jit
-                actual_pos = raw_pos - np.floor(raw_pos)
-                
-                # Map actual_pos (0..1) to play_start..play_end
-                p_start = self.play_start
-                p_end = self.play_end
-                # Safety checks
-                if p_end < 0 or p_end > len(self.sample.data): p_end = len(self.sample.data)
-                if p_start < 0: p_start = 0
-                if p_start >= p_end: 
-                     p_start = 0
-                     p_end = len(self.sample.data)
+                # Contain the position: the centre is held to 0..1 (never
+                # wrapped -- wrapping sent 1.0 to the START of the sample and
+                # made overshoots sweep through it again), and jitter that
+                # would cross an end is reflected back inside.
+                raw_pos = min(max(self.grain_pos, 0.0), 1.0) + pos_jit
+                if raw_pos < 0.0:
+                    raw_pos = -raw_pos
+                if raw_pos > 1.0:
+                    raw_pos = 2.0 - raw_pos
+                actual_pos = min(max(raw_pos, 0.0), 1.0)
 
-                play_len = p_end - p_start
-                start_idx = p_start + int(actual_pos * play_len)
-                
                 # Pitch Jitter
                 actual_pitch = self.target_pitch * self.grain_pitch
                 if self.grain_jitter_pitch > 0.0001:
@@ -495,7 +500,23 @@ class Voice:
                     actual_dur_s = max(0.001, self.grain_dur + dur_jit)
                 
                 dur_samples = int(actual_dur_s * self.sample_rate)
-                
+
+                # Map actual_pos (0..1) into play_start..play_end so the whole
+                # grain fits: 1.0 is the last grain-length of the range, not a
+                # grain starting at the very end and reading off into silence.
+                p_start = self.play_start
+                p_end = self.play_end
+                # Safety checks
+                if p_end < 0 or p_end > len(self.sample.data): p_end = len(self.sample.data)
+                if p_start < 0: p_start = 0
+                if p_start >= p_end:
+                     p_start = 0
+                     p_end = len(self.sample.data)
+
+                grain_span = int(np.ceil(dur_samples * actual_pitch)) + 1
+                usable = max(0, (p_end - p_start) - grain_span)
+                start_idx = p_start + int(actual_pos * usable)
+
                 # Amp (inherited from Voice target gain for now)
                 # We apply master gain to grains? 
                 # Or do we apply envelope to the OUTPUT?
@@ -1082,7 +1103,7 @@ class SamplerEngine:
                 samplerate=self.sample_rate,
                 channels=self.channels,
                 device=self.device,
-                callback=self.audio_callback,
+                callback=self._stream_callback(),
                 blocksize=512
             )
             # The callback is Python, so it needs the GIL, and a thread that
@@ -1164,6 +1185,19 @@ class SamplerEngine:
         except (ValueError, TypeError):
             pass
 
+    def claim_voice(self, voice_index, owner, routed=False):
+        """Record which sampler node's tap a voice now belongs to.
+
+        Main thread, before the trigger is queued. `owner` is the claiming
+        node's VoiceTapUnit (or None for nodes without signal outlets), and
+        `routed` whether that tap is patched, so the voice plays through the
+        claimer's patch and not through whichever node last held it.
+        """
+        if 0 <= voice_index < 128:
+            v = self.voices[voice_index]
+            v.owner = owner
+            v.routed = bool(routed)
+
     def play_voice(self, voice_index, sample, volume=None, pitch=None, mode='normal', start_pos=None):
         if 0 <= voice_index < 128:
             # We pass mode directly to trigger to ensure atomic reset
@@ -1228,8 +1262,14 @@ class SamplerEngine:
         for v in self.voices:
             v.release()
 
+    def _stream_callback(self):
+        if not audio_watchdog.ENABLED:
+            return self.audio_callback
+        watched = audio_watchdog.wrap(self.audio_callback)
+        watched.sample_rate = self.sample_rate
+        return watched
+
     def audio_callback(self, outdata, frames, time, status):
-        audio_watchdog.tick(frames, self.sample_rate, status)
         outdata.fill(0)
         mix = np.zeros((frames, self.channels), dtype=np.float32)
 

@@ -1,8 +1,4 @@
 """Gemma 4 chat, running locally."""
-import sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_help import build
-from help_common import SIG, PLOT, INT, FLT, starter
 
 body = """A language model running on this machine, with the generation opened up.
 
@@ -129,6 +125,12 @@ Pace the output for reading.
 score_incoming_text / reset_input_score:
 Measure how predictable incoming text is.
 
+thinking:
+Whether it reasons before answering.
+
+thinking in layout:
+Whether that reasoning is also shown in llm_layout, in its 'thinking colour'.
+
 n_ctx / n_gpu_layers:
 How much context, and how much runs on the GPU.
 
@@ -154,50 +156,5 @@ text_display to read the output in the patch.
 context_tracker and prompt_composer to turn what it says into something else.
 vision_describe if the thing you want described is a picture."""
 
-demo = [
-    {'key': 'tog', 'init': 'toggle', 'pos': (30, 62), 'w': 45, 'h': 42},
-    {'key': 'c0', 'comment': True, 'text': 'switch on and WAIT - the model is loaded\nhere, and downloaded the first time',
-     'pos': (90, 62)},
-
-    {'key': 'sys', 'init': 'string', 'pos': (30, 130), 'w': 560, 'h': 42,
-     'props': {'text in': 'You are a terse, concrete writer.', 'font size': '24',
-               'width': 520}},
-    {'key': 'pr', 'init': 'string', 'pos': (30, 185), 'w': 560, 'h': 42,
-     'props': {'text in': 'Describe a room nobody has entered for a year.',
-               'font size': '24', 'width': 520}},
-
-    {'key': 'gm', 'init': 'gemma_4', 'pos': (30, 250), 'w': 380, 'h': 620,
-     'props': {'n_ctx': 8192}},
-    {'key': 'c2', 'comment': True, 'text': 'target_length nudges it towards a size\nby making the ending more likely - it\ndoes not cut. max_tokens does cut\nslowdown paces it for reading',
-     'pos': (30, 885)},
-
-    {'key': 'td', 'init': 'text_display', 'pos': (460, 250), 'w': 360, 'h': 260,
-     'props': {'width': 340, 'height': 220, 'wrap': True, 'max_lines': 200,
-               'autoscroll': True, 'font size': '24'}},
-    {'key': 'c6', 'comment': True, 'text': 'the answer, arriving token by token',
-     'pos': (460, 525)},
-
-    {'key': 'th', 'init': 'text_display', 'pos': (460, 570), 'w': 360, 'h': 220,
-     'props': {'width': 340, 'height': 180, 'wrap': True, 'max_lines': 200,
-               'autoscroll': True, 'font size': '24'}},
-    {'key': 'c7', 'comment': True, 'text': 'thinking is a SEPARATE channel - often\nthe interesting part, and almost never\nwhat an audience should read',
-     'pos': (460, 805)},
-
-    {'key': 'act', 'init': 'toggle', 'pos': (460, 910), 'w': 45, 'h': 42},
-    {'key': 'c10', 'comment': True, 'text': 'lit while it is generating',
-     'pos': (520, 910)},
-
-    {'key': 'pl', 'init': 'plot', 'pos': (460, 970), 'w': 300, 'h': 180,
-     'props': PLOT(-8.0, 0.0, 200)},
-    {'key': 'c11', 'comment': True, 'text': 'with score_incoming_text on, this is how\nPREDICTABLE your text was to it - low\nmeans unusual, and no generating needed',
-     'pos': (460, 1160)},
-]
-links = [('tog', '', 'gm', 'on / off'),
-         ('sys', 'string out', 'gm', 'system_prompt'),
-         ('pr', 'string out', 'gm', 'prompt'),
-         ('gm', 'output', 'td', '###text in'),
-         ('gm', 'thinking', 'th', '###text in'),
-         ('gm', 'active', 'act', ''),
-         ('gm', 'input_token_score', 'pl', 'y')]
-print(build('gemma_4', 'gemma_4 - a language model you can reach into', body,
-            demo, links, demo_width=880, text_width=810, text_height=800))
+# The page is laid out by hand: this file only holds its prose.
+# derive_llm_help.py puts it on the page, so nothing is built here.

@@ -1208,8 +1208,8 @@ class ToggleNode(Node):
         self.variable = None
         if self.label == 'set_reset':
             self.set_reset = True
-            self.input = self.add_input('set', triggers_execution=True)
-            self.reset_input = self.add_input('reset', triggers_execution=True)
+            self.input = self.add_input('set', widget_type='button', widget_width=0, triggers_execution=True)
+            self.reset_input = self.add_input('reset', widget_type='button', widget_width=0, triggers_execution=True)
         else:
             self.input = self.add_input('', triggers_execution=True, widget_type='checkbox', callback=self.call_execute)
             # A name column to the left of the box, hidden until a prefix is set.
@@ -1251,11 +1251,19 @@ class ToggleNode(Node):
 
     def get_preset_state(self):
         preset = {}
-        preset['value'] = self.input()
+        # set_reset's inlets are buttons: its state is self.value, not an input.
+        preset['value'] = self.value if self.set_reset else self.input()
         return preset
 
     def set_preset_state(self, preset):
         if 'value' in preset:
+            if self.set_reset:
+                self.value = 1 if any_to_int(preset['value']) else 0
+                self.output.set_label(str(self.value))
+                if self.variable is not None:
+                    self.variable.set(self.value, from_client=self)
+                self.send_value(self.value)
+                return
             self.input.widget.set(preset['value'])
             self.execute()
 
@@ -1526,14 +1534,20 @@ class ValueNode(Node):
             self.input.set_font(self.app.font_48)
             trigger_size = 28
 
-        adjusted_width = self.input.widget.adjust_to_text_width()
-        if self.width_option is not None:
-            # Text is measured in the font as drawn, so at the zoom.
-            self.width_option.widget.set(self.unzoomed(adjusted_width))
+        self._fit_width_to_font()
 
         trigger = self.input.widget.trigger_widget
         if trigger:
             dpg.set_item_width(trigger, trigger_size)
+
+    def _fit_width_to_font(self):
+        # A bigger font may need a wider box; adapt_width says whether it gets
+        # one. Text areas wrap or scroll, so they keep their width.
+        if self.width_option is None or getattr(self, 'widget_type', '') in ['text_editor', 'text_display']:
+            return
+        if self.in_loading_process and self.width_option() != getattr(self, 'widget_width', 100):
+            return      # the patch saved a width of its own
+        self._handle_auto_grow()
 
     def options_changed(self):
         # A knob has no width option -- DPG's knob_float is a fixed size, so
@@ -1644,7 +1658,6 @@ class ValueNode(Node):
             self.variable.set(processed_value, from_client=self)
 
         if getattr(self, 'widget_type', '') == 'text_input':
-            self.input.widget.adjust_to_text_width(max=2048)
             self._handle_auto_grow()
 
         if getattr(self, 'power', None) is not None and self.power() != 1.0:
@@ -1719,6 +1732,8 @@ class ValueNode(Node):
             # Measured in the font as drawn, so at the zoom; the option keeps
             # the width at 100%.
             adjusted_width = self.input.widget.get_text_width()
+            if adjusted_width is None:
+                return      # dpg cannot measure text yet
             current_opt = self.width_option()
             if self.grow_mode == 'grow_to_fit':
                 if self.unzoomed(adjusted_width) > current_opt:

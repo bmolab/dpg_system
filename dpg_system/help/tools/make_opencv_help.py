@@ -11,25 +11,53 @@ THE NAMES:
 cv_camera and cv_capture are the same node.
 
 IT IS A TAP YOU TURN ON:
-Tick 'on/off' and frames start arriving, one per frame of the patch as far as
-the camera keeps up, as RGB arrays. Untick it and the frames stop.
+Tick 'on/off' and frames start arriving as RGB arrays, each one sent once, as
+the camera delivers it. Untick it and the frames stop.
+
+The camera is read in the background, so the patch never waits for it: a patch
+running faster than the camera simply gets a frame on some passes and none on
+others, and a patch running slower gets the newest frame and misses the ones
+between.
 
 Unticking also lets go of the camera: its light goes off and other
-applications can use it. Ticking again reopens it, which takes a moment.
-Choosing a different 'source' while on switches cameras at once; while off it
-just sets which camera the next tick opens.
+applications can use it. Ticking again reopens it, which takes a second or so
+before the first frame; the patch keeps running meanwhile. Choosing a
+different 'source' while on switches cameras; while off it just sets which
+camera the next tick opens.
 
-'source' lists the cameras it found. On a laptop that is usually just the built
-in one; plug in another and press 'refresh' to look again.
+CAMERAS ARE CHOSEN BY NAME:
+'source' lists the cameras present, by name. Plug in another and press
+'refresh' to look again. Listing does not switch any camera on.
 
-REFRESHING PROBES EVERY CAMERA, ONE BY ONE:
-'refresh' finds cameras by trying to OPEN each index in turn, from 0 to 9.
-There is no polite way to ask; that is how it has to be done.
+The NAME is what a patch saves, and it is looked up again each time the camera
+is opened. That matters because the computer's own numbering shifts whenever a
+camera comes or goes - a phone offering itself as a camera is enough. If the
+saved camera is missing, the node says so and waits; plug it in and tick
+'on/off' again.
 
-Two consequences. It takes a moment, and it briefly opens every camera on the
-machine - so an indicator light may flicker on a camera you are not using, and
-another application holding one may see it disturbed. The node refreshes once
-when it is created, and after that only when you press the button.
+A plain number still works as a source (the message 'source 1'), meaning the
+camera at that position in the list. Patches saved before cameras had names
+open the first camera.
+
+If the cv2_enumerate_cameras package is not installed there are no names: the
+list shows numbers, and 'refresh' has to find cameras by opening each one in
+turn, which is slow and makes their lights flicker.
+
+ASKING FOR A SIZE AND RATE:
+The options 'width', 'height' and 'fps' ask the camera for a picture size and
+a frame rate. 0 leaves the camera's own choice alone. A camera only has
+certain modes, and gives the nearest it has, or ignores the request: the node
+prints what it actually got each time the camera opens, with what was asked
+for when the two differ. Many built-in cameras accept a size but keep their
+own frame rate.
+
+Changing an option while on reopens the camera, half a second after the value
+stops changing.
+
+'format' asks for the form the camera sends pictures in before they are
+decoded. It matters for USB cameras on Windows and Linux, where MJPG is often
+the only way to get a large picture at full rate; macOS ignores it. What comes
+out of the node is RGB either way.
 
 WHAT COMES OUT IS RGB, ALREADY CONVERTED:
 OpenCV works in BGR - blue, green, red - a long-standing quirk of the library
@@ -65,10 +93,19 @@ on/off:
 Whether frames are sent. On opens the camera, off releases it.
 
 source:
-Which camera, by index. Choosing one while on switches to it.
+Which camera, by name (or by number). Choosing one while on switches to it.
 
 refresh:
-Look for cameras again. Opens each one to find out.
+List the cameras again.
+
+width, height (options):
+The picture size to ask the camera for. 0 for the camera's own.
+
+fps (option):
+The frame rate to ask the camera for. 0 for the camera's own.
+
+format (option):
+default, MJPG or YUY2: the form the camera sends pictures in.
 
 OUTPUTS:
 
@@ -84,7 +121,7 @@ mgl_texture and the gl nodes to put it on screen."""
 demo = [
     {'key': 'tog', 'init': 'toggle', 'pos': (30, 62), 'w': 45, 'h': 42},
     {'key': 'cam', 'init': 'cv_camera', 'pos': (30, 115), 'w': 240, 'h': 160},
-    {'key': 'c0', 'comment': True, 'text': "tick to start, untick to stop and\nrelease the camera\n'refresh' opens every camera index in\nturn to find them - it is not instant",
+    {'key': 'c0', 'comment': True, 'text': "tick to start, untick to stop and\nrelease the camera\n'source' lists the cameras by name;\n'refresh' after plugging one in",
      'pos': (30, 290)},
 
     {'key': 'inf', 'init': 'info', 'pos': (320, 115), 'w': 260, 'h': 80},

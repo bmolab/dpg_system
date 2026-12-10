@@ -81,6 +81,11 @@ def default_settings():
         init_blur=0.0,                # extra gaussian blur, pixels at the start octave's size
         init_level=1.0,               # source multiplier (after centring)
         init_centre=True,             # subtract the source's mean brightness
+        init_volatility=0.0,          # how far the source holds the growth back where its map is low (0 = even growth)
+        volatility_from='brightness', # the map: 'brightness', 'darkness', 'edges', 'flat' (no edges)
+        init_octave=0.0,              # the source trickled in again over each later octave (0 = off)
+        init_octave_falloff=0.6,      # each later octave gets this much of the one before
+        init_octave_mode='add',       # 'add' to the picture, or 'blend' the picture toward it
         objective='sum',              # 'sum' / 'square' of one channel, 'all' = square of whole layer
         direction_cossim=1.0,         # atlas directions: power of the cosine-similarity factor
         lap_levels=4,
@@ -171,6 +176,34 @@ class SynthEngine:
         self.init_image = None     # (1, 3, H, W) float32 CPU, network pixel scale, or None
         self.init_mask = None      # (1, 1, H, W) float32 CPU 0..1, or None
         self.seed_used = None
+        self._fade_before = None   # display picture before an octave-hook change
+
+    # ---- octave hook ---------------------------------------------------
+    def picture(self):
+        """The picture being grown, (H, W, 3) float32 numpy on the network's
+        pixel scale (it sits around 0)."""
+        with self.lock:
+            x = self.x
+        return x[0].permute(1, 2, 0).float().cpu().numpy()
+
+    def set_picture(self, data):
+        """Replace the picture being grown (between steps: the worker calls
+        this while the generator is paused). Any size is resized to the
+        current one; values are taken as they are, on the network's scale.
+        With dual path the displayed picture gets the same change. The
+        octave fade eases the change into the frames."""
+        new = self._as_nchw(data, 3)
+        with self.lock, torch.no_grad():
+            x = self.x
+            if tuple(new.shape[2:]) != tuple(x.shape[2:]):
+                # on the CPU: antialiased resizing is not on every device
+                new = F.interpolate(new, size=tuple(x.shape[2:]), mode='bilinear', align_corners=False,
+                                    antialias=bool(new.shape[2] > x.shape[2]))
+            new = new.to(x.device)
+            self._fade_before = self._display_source()
+            if self.out is not None:
+                self.out = self.out + (new - x)
+            self.x = new
 
     # ---- start image ---------------------------------------------------
     @staticmethod
@@ -354,7 +387,8 @@ class SynthEngine:
         sd = t.std().clamp_min(1e-12)
         return t * (1.0 / math.sqrt(12.0) / sd) + 0.5
 
-    def _mix_init(self, src, noise, size):
+    def _resize_init(self, src, size):
+        """The source at an octave's size, blurred (CPU, 0..255 scale)."""
         s = self.s
         img = F.interpolate(src, size=size, mode='bilinear', align_corners=False, antialias=True)
         sigma = float(s.init_blur)
@@ -364,9 +398,52 @@ class SynthEngine:
             k = (k / k.sum()).view(1, 1, 1, -1).repeat(3, 1, 1, 1)
             img = F.conv2d(F.pad(img, (r, r, 0, 0), mode='replicate'), k, groups=3)
             img = F.conv2d(F.pad(img, (0, 0, r, r), mode='replicate'), k.transpose(2, 3), groups=3)
+        return img
+
+    def _prepare_init(self, src, size):
+        """The source at an octave's size, blurred, centred and scaled (CPU)."""
+        s = self.s
+        img = self._resize_init(src, size)
         if s.init_centre:
             img = img - img.mean()
-        img = (img * float(s.init_level)).to(noise.device)
+        return img * float(s.init_level)
+
+    def _volatility(self, size):
+        """Per-pixel multiplier on the growth for one octave, from the init
+        image as it is now: (1, 1, H, W) on the device, or None for even
+        growth. A map of the image, 0..1 (its brightness or darkness, or its
+        edges at this octave's size, or their absence), scales the step:
+        1 where the map is 1, down to 1 - init_volatility where it is 0.
+        The mask's white areas, the network's, keep the full step."""
+        s = self.s
+        amount = min(max(float(s.init_volatility), 0.0), 1.0)
+        src = self.init_image
+        if amount == 0.0 or src is None:
+            return None
+        img = self._resize_init(src, size)
+        luma = (img * torch.tensor([0.2126, 0.7152, 0.0722]).view(1, 3, 1, 1)).sum(1, keepdim=True) / 255.0
+        source = s.volatility_from
+        if source in ('edges', 'flat'):
+            p = F.pad(luma, (1, 1, 1, 1), mode='replicate')
+            kx = torch.tensor([[-1., 0., 1.], [-2., 0., 2.], [-1., 0., 1.]]).view(1, 1, 3, 3)
+            gx, gy = F.conv2d(p, kx), F.conv2d(p, kx.transpose(2, 3))
+            v = torch.sqrt(gx * gx + gy * gy)
+            # against the strong edges, not the single strongest
+            v = v / torch.quantile(v.flatten(), 0.98).clamp_min(1e-6)
+        else:
+            v = luma
+        v = v.clamp(0.0, 1.0)
+        if source in ('darkness', 'flat'):
+            v = 1.0 - v
+        m = self.init_mask
+        if m is not None:
+            m = F.interpolate(m, size=size, mode='bilinear', align_corners=False, antialias=True)
+            amount = (1.0 - m) * amount
+        return (1.0 - amount * (1.0 - v)).to(self.device)
+
+    def _mix_init(self, src, noise, size):
+        s = self.s
+        img = self._prepare_init(src, size).to(noise.device)
         amount = float(s.init_noise)
         if amount == 0.0:
             return img
@@ -375,6 +452,40 @@ class SynthEngine:
             m = F.interpolate(m, size=size, mode='bilinear', align_corners=False, antialias=True)
             amount = (m * amount).to(noise.device)
         return img + (noise - img) * amount
+
+    def _capture_init(self, size):
+        """The init image as it is now, prepared at an octave's size for
+        trickling in over that octave: (image, weight), or None. The weight
+        is 1 less the mask: the mask's white areas, the network's, are left
+        alone."""
+        src = self.init_image
+        if src is None or float(self.s.init_octave) == 0.0:
+            return None
+        img = self._prepare_init(src, size).to(self.device)
+        m = self.init_mask
+        if m is None:
+            return img, 1.0
+        m = F.interpolate(m, size=size, mode='bilinear', align_corners=False, antialias=True)
+        return img, (1.0 - m).to(self.device)
+
+    def _trickle(self, captured, later, i, n):
+        """The share of the captured init image that goes into the picture
+        at step i of n of an octave (caller holds the lock). The shares
+        follow a raised-cosine curve, in from nothing at the octave's start
+        and out to nothing at its end, and add up to init_octave x
+        init_octave_falloff ^ (later - 1), `later` counting the octaves since
+        the start one. With dual path the displayed picture gets the same
+        change."""
+        s = self.s
+        amount = float(s.init_octave) * float(s.init_octave_falloff) ** (later - 1)
+        if amount == 0.0:
+            return
+        img, weight = captured
+        a = weight * (amount * (2.0 / n) * math.sin(math.pi * (i + 0.5) / n) ** 2)
+        delta = (img - self.x) * a if s.init_octave_mode == 'blend' else img * a
+        self.x = self.x + delta
+        if self.out is not None:
+            self.out = self.out + delta
 
     def _shapers(self, octave):
         s = self.s
@@ -443,6 +554,7 @@ class SynthEngine:
         used = [None] * octaves
 
         self._fade = None
+        self._fade_before = None
         with torch.no_grad():
             base = self._base_noise(sizes, start)
         with self.lock:
@@ -454,7 +566,10 @@ class SynthEngine:
                 self._take_pending()
             if octave > start:
                 with self.lock, torch.no_grad():
-                    before = self._display_source()
+                    # a change made by the octave hook is eased in together
+                    # with the enlargement
+                    before = self._fade_before if self._fade_before is not None else self._display_source()
+                    self._fade_before = None
                     self.x = F.interpolate(self.x, size=sizes[octave], mode='bilinear', align_corners=True)
                     if self.out is not None:
                         self.out = F.interpolate(self.out, size=sizes[octave], mode='bilinear', align_corners=True)
@@ -463,6 +578,11 @@ class SynthEngine:
                     self._fade = {'octave': octave, 'before': before,
                                   'after': self._display_source(), 'offset': None}
             fb, outs = self._shapers(octave)
+            captured = None
+            with torch.no_grad():
+                vol = self._volatility(sizes[octave])
+                if octave > start:
+                    captured = self._capture_init(sizes[octave])
             for i in range(iters[octave]):
                 if s.apply == 'next step':
                     self._take_pending()
@@ -474,10 +594,16 @@ class SynthEngine:
                     bands = self.splitter.split(g, int(s.lap_levels), s.band_padding)
                     gf = fb.shape(bands)
                     go = outs.shape(bands) if (outs is not None and self.out is not None) else None
+                    if vol is not None:
+                        gf = gf * vol
+                        if go is not None:
+                            go = go * vol
                     with self.lock:
                         self.x = self.x + gf * fb.current_step
                         if go is not None:
                             self.out = self.out + go * outs.current_step
+                        if captured is not None:
+                            self._trickle(captured, octave - start, i, iters[octave])
                 done += 1
                 self.info = StepInfo(self.image_index, octave, octaves, i, iters[octave], done, total,
                                      layer, feature, tuple(sizes[octave]),

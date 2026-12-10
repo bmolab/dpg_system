@@ -103,6 +103,7 @@ dependencies:
     - numpy-quaternion
     - omegaconf
     - opencv-python
+    - cv2-enumerate-cameras
     - packaging
     - pathy
     - pillow

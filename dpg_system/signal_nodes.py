@@ -197,7 +197,7 @@ class RandomGaussNode(Node):
             # makes this node emit the mean forever.
             dev = self.arg_as_number(default_value=1.0, index=1)
 
-        self.trigger_input = self.add_input('trigger', triggers_execution=True)
+        self.trigger_input = self.add_input('trigger', widget_type='button', widget_width=0, triggers_execution=True)
         self.mean = self.add_input(label_1, widget_type='drag_float', default_value=mean)
         self.dev = self.add_input(label_2, widget_type='drag_float', default_value=dev)
         self.mean.widget.speed = 0.01
@@ -231,7 +231,7 @@ class RandomGammaNode(Node):
         if len(args) > 1:
             beta = self.arg_as_number(default_value=beta, index=1)
 
-        self.trigger_input = self.add_input('trigger', triggers_execution=True)
+        self.trigger_input = self.add_input('trigger', widget_type='button', widget_width=0, triggers_execution=True)
         self.alpha = self.add_input('alpha', widget_type='drag_float', default_value=alpha)
         self.beta = self.add_input('beta', widget_type='drag_float', default_value=beta)
         self.alpha.widget.speed = 0.01
@@ -262,7 +262,7 @@ class RandomTriangularNode(Node):
         if len(args) > 2:
             mode = self.arg_as_number(default_value=0.0, index=2)
 
-        self.trigger_input = self.add_input('trigger', triggers_execution=True)
+        self.trigger_input = self.add_input('trigger', widget_type='button', widget_width=0, triggers_execution=True)
         self.low = self.add_input('low', widget_type='drag_float', default_value=low)
         self.high = self.add_input('high', widget_type='drag_float', default_value=high)
         self.mode = self.add_input('mode', widget_type='drag_float', default_value=mode)
@@ -294,7 +294,7 @@ class RandomParetoNode(Node):
         if self.label == 'random.expovariate':
             self.op = random.expovariate
             param_1_name = 'lambda'
-        self.trigger_input = self.add_input('trigger', triggers_execution=True)
+        self.trigger_input = self.add_input('trigger', widget_type='button', widget_width=0, triggers_execution=True)
         self.alpha = self.add_input(param_1_name, widget_type='drag_float', default_value=alpha)
         self.alpha.widget.speed = 0.01
         self.output = self.add_output('out')
@@ -316,7 +316,7 @@ class RandomNode(Node):
         range = self.arg_as_number(default_value=1.0)
         bipolar = False
 
-        self.trigger_input = self.add_input('trigger', triggers_execution=True)
+        self.trigger_input = self.add_input('trigger', widget_type='button', widget_width=0, triggers_execution=True)
         self.range = self.add_input('range', widget_type='drag_float', default_value=range)
         self.range.widget.speed = 0.01
         self.bipolar = self.add_option('bipolar', widget_type='checkbox', default_value=bipolar)
@@ -1299,12 +1299,15 @@ class SampleAndTriggerNode(Node):
         super().__init__(label, data, args)
 
         self.register_value = 0
-        self.sample_input = self.add_input('sample', callback=self.sample)
-        self.trigger_input = self.add_input('trigger', callback=self.trigger)
+        self.sample_input = self.add_input('sample', widget_type='button', widget_width=0, callback=self.sample)
+        self.send_input = self.add_input('send', widget_type='button', widget_width=0, callback=self.execute)
+        # Was 'trigger'; the archived name keeps saved links attached.
+        self.sample_and_send_input = self.add_input('sample_and_send', widget_type='button', widget_width=0, callback=self.sample_and_send)
+        self.sample_and_send_input.name_archive += ['trigger', 'sample + send']
         self.input = self.add_input('input')
         self.output = self.add_output('out')
 
-    def trigger(self):
+    def sample_and_send(self):
         sample = self.input()
         if sample is not None:
             self.register_value = sample

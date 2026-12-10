@@ -305,6 +305,12 @@ their highlight shows too.
 
 ## Hand-made pages taken out of their generators
 
+`gemma_4_help.json` was redesigned by hand (2026-12-02). `qwen_moe`, `bonsai_2`
+and `inkling_2` are copies of its layout made by `derive_llm_help.py`. The four
+`make_*_help.py` files for them now hold only the prose and build nothing; after
+editing prose, run `derive_llm_help.py`. Only ever use `relayout.py --minimal
+--dry-run` on these.
+
 `np.sequence_help.json` is laid out by hand: its picture-making chain lives in
 a `make_roving_circle` subpatcher so the page shows np.sequence itself.
 build_help.py does not write subpatchers, so `make_numpy_b_help.py` no longer
@@ -1569,3 +1575,15 @@ sense:
 
 Validator catches in this batch, both mine: mgl_context's outlet is 'mgl_chain'
 (not 'mgl chain out'), and the take player is `take`, not `open_take`.
+
+`biggan_help.json` is hand-made from 2026-11-21 (David added the mouse feeding
+'category'). Its generator became `seed_biggan_help.py`, which rebuild.py does
+not run and which refuses to overwrite the page without `--force`.
+
+`fader_out~_help.json` (2026-11-30) has its own page now that fader_out~ has a
+device chooser; it left the vca~ family entry in help_index.json. It is seeded
+by `seed_fader_out_help.py` (not run by rebuild.py, refuses to overwrite without
+`--force`): one left-to-right chain with each comment above its node, so use
+`relayout.py --minimal` on it. The close button was moved below the strip by
+hand after seeding. smoke reports 'status' as never sent: it only speaks when a
+device is chosen.

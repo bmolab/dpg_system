@@ -216,9 +216,12 @@ silent. To keep what it says, patch the signal into record~; to analyse it,
 into a speech node or capture~.
 
 IT QUEUES, AND TELLS YOU:
-Sending a second line while the first is still going stacks them up rather than
-interrupting; the line holds sixteen, and text arriving at a full line is
-dropped.
+By default, sending a second line while the first is still going stacks them up
+rather than interrupting; the line holds sixteen, and text arriving at a full
+line is dropped. 'when busy', in the node's options, changes that:
+queue - speak everything, in order.
+latest - finish the current phrase, then speak only the newest text.
+interrupt - cut the voice off and speak the newest text at once.
 
 'speaking' is true from the moment a line is sent off until the last of it has
 played - that is what to gate new text on. 'sounding' is narrower: true only

@@ -443,7 +443,9 @@ class LLMLayout:
         self.chosen_id = new_choice_index
         if len(self.layout) > 0:
             if new_choice_index < len(self.sorted_poss):
-                self.layout[-1][1] = self.sorted_poss[new_choice_index][0]
+                chosen = self.sorted_poss[new_choice_index]
+                # an optional 4th item is what to show instead of the list's name for it
+                self.layout[-1][1] = chosen[3] if len(chosen) > 3 else chosen[0]
                 self.layout[-1][3] = self.sorted_poss[new_choice_index][2]
             self.move_cursor_to_end()
             self.set_choice_item_position_to_chosen_id()

@@ -1,11 +1,11 @@
 {
     "height": 761,
-    "width": 1255,
+    "width": 1310,
     "position": [
         100,
         100
     ],
-    "id": 755,
+    "id": 829,
     "name": "register_help",
     "path": "/Users/drokeby/dpg_system/dpg_system/help/register_help.json",
     "nodes": {
@@ -56,7 +56,7 @@
         "2": {
             "name": "text_block",
             "id": 311,
-            "position_x": 427,
+            "position_x": 482,
             "position_y": 45,
             "width": 788,
             "height": 656,
@@ -66,7 +66,7 @@
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "The register node holds a value and sends it on when you ask.\n\nIt has three inlets and they do three different jobs.  Values arriving at \"input\" are just watched - nothing is stored and nothing  comes out. Send anything to \"sample\" and whatever is currently at the input is  copied into the register, quietly. Send anything to \"trigger\" and the current  input is copied AND sent out.\n\nThe separation is the point. It lets you decide when to look and, separately,  when to speak. A stream can run through the input all day; the register only  notices when you tell it to.\n\nSYNTAX:\nregister\n\nEXAMPLE:\nregister\n\nINPUTS and PARAMETERS:\n\ninput:\nThe value to be captured. This inlet is passive - data arriving here is held  ready but produces no output, and does not update the stored value.\n\nsample:\nCopies the current input into the register without sending anything.  Use this to capture a value now and send it later.\n\ntrigger:\nCopies the current input into the register AND sends it out.  Anything sent here works; only the arrival matters.\n\nOUTPUTS: \n\nout:\nThe stored value, sent when triggered. Before anything has been captured,  the register holds 0.\n\nRELATED:\nsample_hold does the opposite division of labour - data arriving at its input  drives the output continuously, and a switch decides whether the stored value  follows or freezes. Use sample_hold when you want a continuous stream out,  and register when you want one value at a moment of your choosing.",
+                    "value": "The register node holds a value and sends it on when you ask.\n\nValues arriving at \"input\" are just watched - nothing is stored and nothing  comes out. The three inlets to its left decide what happens to them.  Send anything to \"sample\" and whatever is currently at the input is copied  into the register, quietly. Send anything to \"send\" and the stored value goes  out, unchanged. \"sample_and_send\" does both at once: it copies the current  input and sends it.\n\nThe separation is the point. It lets you decide when to look and, separately,  when to speak. A stream can run through the input all day, or come and go; \nthe register only notices when you tell it to, and keeps what it saw until  you sample again.\n\nSYNTAX:\nregister\n\nEXAMPLE:\nregister\n\nINPUTS and PARAMETERS:\n\nsample:\nCopies the current input into the register without sending anything.  Anything sent here works; only the arrival matters. The button does the same.\n\nsend:\nSends the stored value, without looking at the input.  Use sample, then send, to capture a value now and send it later.\n\nsample_and_send:\nCopies the current input into the register AND sends it out.  (Called \"trigger\" in older patches - those links still connect here.)\n\ninput:\nThe value to be captured. This inlet is passive - data arriving here is held  ready but produces no output, and does not update the stored value.\n\nOUTPUTS: \n\nout:\nThe stored value, sent by \"send\" or \"sample_and_send\". Before anything has  been captured, the register holds 0.\n\nRELATED:\nsample_hold does the opposite division of labour - data arriving at its input  drives the output continuously, and a switch decides whether the stored value  follows or freezes. Use sample_hold when you want a continuous stream out,  and register when you want one value at a moment of your choosing.",
                     "value_type": "str"
                 },
                 "1": {
@@ -90,7 +90,7 @@
                     "value_type": "str"
                 }
             },
-            "text": "The register node holds a value and sends it on when you ask.\n\nIt has three inlets and they do three different jobs.  Values arriving at \"input\" are just watched - nothing is stored and nothing  comes out. Send anything to \"sample\" and whatever is currently at the input is  copied into the register, quietly. Send anything to \"trigger\" and the current  input is copied AND sent out.\n\nThe separation is the point. It lets you decide when to look and, separately,  when to speak. A stream can run through the input all day; the register only  notices when you tell it to.\n\nSYNTAX:\nregister\n\nEXAMPLE:\nregister\n\nINPUTS and PARAMETERS:\n\ninput:\nThe value to be captured. This inlet is passive - data arriving here is held  ready but produces no output, and does not update the stored value.\n\nsample:\nCopies the current input into the register without sending anything.  Use this to capture a value now and send it later.\n\ntrigger:\nCopies the current input into the register AND sends it out.  Anything sent here works; only the arrival matters.\n\nOUTPUTS: \n\nout:\nThe stored value, sent when triggered. Before anything has been captured,  the register holds 0.\n\nRELATED:\nsample_hold does the opposite division of labour - data arriving at its input  drives the output continuously, and a switch decides whether the stored value  follows or freezes. Use sample_hold when you want a continuous stream out,  and register when you want one value at a moment of your choosing."
+            "text": "The register node holds a value and sends it on when you ask.\n\nValues arriving at \"input\" are just watched - nothing is stored and nothing  comes out. The three inlets to its left decide what happens to them.  Send anything to \"sample\" and whatever is currently at the input is copied  into the register, quietly. Send anything to \"send\" and the stored value goes  out, unchanged. \"sample_and_send\" does both at once: it copies the current  input and sends it.\n\nThe separation is the point. It lets you decide when to look and, separately,  when to speak. A stream can run through the input all day, or come and go; \nthe register only notices when you tell it to, and keeps what it saw until  you sample again.\n\nSYNTAX:\nregister\n\nEXAMPLE:\nregister\n\nINPUTS and PARAMETERS:\n\nsample:\nCopies the current input into the register without sending anything.  Anything sent here works; only the arrival matters. The button does the same.\n\nsend:\nSends the stored value, without looking at the input.  Use sample, then send, to capture a value now and send it later.\n\nsample_and_send:\nCopies the current input into the register AND sends it out.  (Called \"trigger\" in older patches - those links still connect here.)\n\ninput:\nThe value to be captured. This inlet is passive - data arriving here is held  ready but produces no output, and does not update the stored value.\n\nOUTPUTS: \n\nout:\nThe stored value, sent by \"send\" or \"sample_and_send\". Before anything has  been captured, the register holds 0.\n\nRELATED:\nsample_hold does the opposite division of labour - data arriving at its input  drives the output continuously, and a switch decides whether the stored value  follows or freezes. Use sample_hold when you want a continuous stream out,  and register when you want one value at a moment of your choosing."
         },
         "3": {
             "name": "metro",
@@ -149,7 +149,7 @@
             "init": "comment a stream of changing numbers",
             "name": "comment",
             "id": 459,
-            "position_x": 186,
+            "position_x": 271,
             "position_y": 220,
             "width": 181,
             "height": 30,
@@ -211,12 +211,12 @@
             "properties": {}
         },
         "8": {
-            "init": "comment click to grab one value",
+            "init": "comment grab one value",
             "name": "comment",
             "id": 570,
-            "position_x": 186,
+            "position_x": 271,
             "position_y": 365,
-            "width": 150,
+            "width": 95,
             "height": 30,
             "visibility": "show_all",
             "draggable": true,
@@ -224,7 +224,7 @@
             "properties": {
                 "0": {
                     "name": "text",
-                    "value": "click to grab one value",
+                    "value": "grab one value",
                     "value_type": "str"
                 },
                 "1": {
@@ -233,26 +233,63 @@
                     "value_type": "str"
                 }
             },
-            "comment": "click to grab one value"
+            "comment": "grab one value"
         },
         "9": {
-            "name": "register",
+            "name": "button",
             "id": 607,
+            "position_x": 200,
+            "position_y": 312,
+            "width": 45,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "10": {
+            "init": "comment send it, any time later",
+            "name": "comment",
+            "id": 644,
+            "position_x": 271,
+            "position_y": 405,
+            "width": 150,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "send it, any time later",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "send it, any time later"
+        },
+        "11": {
+            "name": "register",
+            "id": 681,
             "position_x": 30,
             "position_y": 400,
-            "width": 58,
-            "height": 70,
+            "width": 96,
+            "height": 84,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {},
             "highlight": true
         },
-        "10": {
+        "12": {
             "name": "int",
-            "id": 644,
+            "id": 718,
             "position_x": 30,
-            "position_y": 515,
+            "position_y": 545,
             "width": 130,
             "height": 42,
             "visibility": "show_all",
@@ -276,13 +313,13 @@
                 }
             }
         },
-        "11": {
-            "init": "comment holds still until you click again",
+        "13": {
+            "init": "comment only changes when you send",
             "name": "comment",
-            "id": 681,
-            "position_x": 186,
-            "position_y": 565,
-            "width": 211,
+            "id": 755,
+            "position_x": 271,
+            "position_y": 595,
+            "width": 168,
             "height": 30,
             "visibility": "show_all",
             "draggable": true,
@@ -290,7 +327,7 @@
             "properties": {
                 "0": {
                     "name": "text",
-                    "value": "holds still until you click again",
+                    "value": "only changes when you send",
                     "value_type": "str"
                 },
                 "1": {
@@ -299,13 +336,13 @@
                     "value_type": "str"
                 }
             },
-            "comment": "holds still until you click again"
+            "comment": "only changes when you send"
         },
-        "12": {
+        "14": {
             "name": "close",
-            "id": 718,
+            "id": 792,
             "position_x": 24,
-            "position_y": 587,
+            "position_y": 617,
             "width": 88,
             "height": 44,
             "visibility": "show_all",
@@ -346,7 +383,7 @@
             "source_node_name": "",
             "source_output_index": 0,
             "source_output_name": "out",
-            "dest_node": 607,
+            "dest_node": 681,
             "dest_node_name": "",
             "dest_input_index": 0,
             "dest_input_name": "input"
@@ -356,17 +393,27 @@
             "source_node_name": "",
             "source_output_index": 0,
             "source_output_name": "",
-            "dest_node": 607,
+            "dest_node": 681,
             "dest_node_name": "",
             "dest_input_index": 0,
-            "dest_input_name": "trigger"
+            "dest_input_name": "sample"
         },
         "4": {
             "source_node": 607,
             "source_node_name": "",
             "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 681,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "send"
+        },
+        "5": {
+            "source_node": 681,
+            "source_node_name": "",
+            "source_output_index": 0,
             "source_output_name": "out",
-            "dest_node": 644,
+            "dest_node": 718,
             "dest_node_name": "",
             "dest_input_index": 0,
             "dest_input_name": ""

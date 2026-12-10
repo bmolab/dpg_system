@@ -413,7 +413,7 @@ class StringBuilder(Node):
     def __init__(self, label: str, data, args):
         super().__init__(label, data, args)
         self.received_sentence = ''
-        self.trigger_input = self.add_input('issue text', triggers_execution=True, trigger_button=True)
+        self.trigger_input = self.add_input('issue text', widget_type='button', widget_width=0, triggers_execution=True)
         self.input = self.add_input('string in', triggers_execution=True)
         self.sentence_output = self.add_output('text out')
 
