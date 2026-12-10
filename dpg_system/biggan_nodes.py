@@ -49,6 +49,7 @@ from dpg_system.biggan.model import (MODEL_NAMES, DEFAULT_MODEL, LATENT_SIZE, CL
 def register_biggan_nodes():
     Node.app.register_node('biggan', BigGANNode.factory)
     Node.app.register_node('class_inject', ClassInjectNode.factory)
+    Node.app.register_node('latent_walker', LatentWalkerNode.factory)
 
 
 def _device_list():
@@ -683,3 +684,203 @@ class ClassInjectNode(Node):
 
 # ---- latent_walker ----------------------------------------------------------
 _SHELL = float(np.sqrt(LATENT_SIZE))     # the length nearly every normal latent has
+
+
+def _unit(v):
+    n = float(np.linalg.norm(v))
+    return (v / n).astype(np.float32) if n > 1e-12 else None
+
+
+def _rotate(start, tangent, angle):
+    """Move the unit vector 'start' by 'angle' along the unit tangent 'tangent'
+    (a great circle). Returns the new point and the tangent carried along."""
+    c, s = np.cos(angle), np.sin(angle)
+    return ((c * start + s * tangent).astype(np.float32),
+            (c * tangent - s * start).astype(np.float32))
+
+
+class LatentWalkerNode(Node):
+    """latent_walker: latents for biggan that keep the length the network expects.
+
+    A normal latent of 128 numbers almost always has a length close to
+    sqrt(128) = 11.3; its DIRECTION decides the picture. The walker keeps a
+    direction on that sphere and sends direction x 'length' x 11.3 every frame
+    it moves, so the picture changes without drifting toward the bland middle
+    (which averaging or straight-line blending does).
+
+    'seed' (or 'next', a random seed) and 'target' (any 128 numbers, only
+    their direction is used) choose where to go; the latent glides there
+    along the sphere with a time constant of 'glide' seconds. 'wander' sets
+    the target drifting on its own at that many radians a second (1.57, a
+    quarter turn, is an unrelated picture), with 'turn' saying how quickly the
+    drift changes course. 'controls' takes a list of numbers; each one pushes
+    the latent along its own fixed direction, 'reach' radians per unit, and
+    the directions are all at right angles, so the controls do not interfere.
+    'directions' (option) picks another set of those directions.
+    """
+
+    @staticmethod
+    def factory(name, data, args=None):
+        return LatentWalkerNode(name, data, args)
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+        self.target = _unit(np.random.RandomState(0).standard_normal(LATENT_SIZE))
+        self.current = self.target.copy()
+        self._drift = None                 # unit tangent the wander moves along
+        self._controls = None
+        self._basis = None                 # (seed, 128 x 128 orthonormal columns)
+        self._last_sent = None
+        self._last_time = None
+        self._shown_distance = None
+
+        self.target_input = self.add_input('target', callback=self.target_received)
+        self.seed_input = self.add_input('seed', widget_type='drag_int', default_value=0,
+                                         callback=self.seed_changed)
+        self.next_input = self.add_input('next', widget_type='button', widget_width=0, callback=self.next_pressed)
+        self.glide_input = self.add_input('glide', widget_type='drag_float', default_value=2.0, min=0.0)
+        self.glide_input.widget.speed = 0.05
+        self.wander_input = self.add_input('wander', widget_type='drag_float', default_value=0.0, min=0.0)
+        self.wander_input.widget.speed = 0.005
+        self.turn_input = self.add_input('turn', widget_type='drag_float', default_value=1.0, min=0.0)
+        self.turn_input.widget.speed = 0.01
+        self.controls_input = self.add_input('controls', callback=self.controls_received)
+        self.reach_input = self.add_input('reach', widget_type='drag_float', default_value=0.5)
+        self.reach_input.widget.speed = 0.01
+        self.length_input = self.add_input('length', widget_type='drag_float', default_value=1.0, min=0.0)
+        self.length_input.widget.speed = 0.01
+        self.status_label = self.add_label('')
+        self.latent_output = self.add_output('latent')
+        self.directions_option = self.add_option('directions', widget_type='drag_int', default_value=1)
+
+    # ---- lifecycle ------------------------------------------------------
+    def custom_create(self, from_file):
+        self.add_frame_task()
+
+    def post_load_callback(self):
+        # the seed callback is skipped when the saved seed is the default, and
+        # a loaded patch should start AT its seed, not glide to it from seed 0
+        self.seed_changed()
+        self.current = self.target.copy()
+
+    # ---- inputs ---------------------------------------------------------
+    @staticmethod
+    def _vector(data):
+        try:
+            if isinstance(data, torch.Tensor):
+                data = data.detach().cpu().numpy()
+            values = np.asarray(data, dtype=np.float32).reshape(-1)
+        except (ValueError, TypeError):
+            return None
+        if values.size == 0 or not np.all(np.isfinite(values)):
+            return None
+        return values
+
+    def target_received(self):
+        values = self._vector(self.target_input())
+        if values is None:
+            return
+        v = np.zeros(LATENT_SIZE, dtype=np.float32)
+        n = min(LATENT_SIZE, values.size)
+        v[:n] = values[:n]
+        v = _unit(v)
+        if v is not None:
+            self._set_target(v)
+
+    def seed_changed(self):
+        seed = self.seed_input()
+        if seed is None:
+            return
+        rng = np.random.RandomState(any_to_int(seed) % (2 ** 32))
+        self._set_target(_unit(rng.standard_normal(LATENT_SIZE)))
+        if self.in_loading_process:
+            self.current = self.target.copy()
+
+    def next_pressed(self, value=None):
+        self.seed_input.set(random.randrange(1000000))
+        self.seed_changed()
+
+    def _set_target(self, v):
+        self.target = v
+        self._drift = None
+
+    def controls_received(self):
+        self._controls = self._vector(self.controls_input())
+
+    def _float(self, port, default):
+        v = port()
+        return any_to_float(v) if v is not None else default
+
+    # ---- the walk (main thread, once a frame) ---------------------------
+    def _directions(self, k):
+        seed = any_to_int(self.directions_option()) if self.directions_option() is not None else 1
+        if self._basis is None or self._basis[0] != seed:
+            rng = np.random.RandomState(seed % (2 ** 32))
+            q, _ = np.linalg.qr(rng.standard_normal((LATENT_SIZE, LATENT_SIZE)))
+            self._basis = (seed, q.astype(np.float32))
+        return self._basis[1][:, :k]
+
+    def _wander(self, dt):
+        speed = max(self._float(self.wander_input, 0.0), 0.0)
+        if speed <= 0.0 or dt <= 0.0:
+            return
+        t = self.target
+        d = self._drift
+        if d is None:
+            d = np.random.standard_normal(LATENT_SIZE).astype(np.float32)
+        turn = max(self._float(self.turn_input, 1.0), 0.0)
+        # noise of total size turn * sqrt(dt): the course changes by about 'turn' radians a second
+        d = d + np.random.standard_normal(LATENT_SIZE).astype(np.float32) * (turn * np.sqrt(dt / LATENT_SIZE))
+        d = _unit(d - np.dot(d, t) * t)
+        if d is None:
+            return
+        self.target, self._drift = _rotate(t, d, speed * dt)
+
+    def _glide(self, dt):
+        cur, tgt = self.current, self.target
+        angle = float(np.arccos(np.clip(np.dot(cur, tgt), -1.0, 1.0)))
+        glide = max(self._float(self.glide_input, 0.0), 0.0)
+        if angle < 1e-4 or glide <= 0.0:
+            self.current = tgt.copy()
+            return 0.0
+        k = 1.0 - np.exp(-dt / glide)
+        towards = _unit(tgt - np.dot(tgt, cur) * cur)
+        if towards is None:           # exactly opposite: any way round will do
+            towards = _unit(np.random.standard_normal(LATENT_SIZE).astype(np.float32))
+            towards = _unit(towards - np.dot(towards, cur) * cur)
+        self.current = _unit(_rotate(cur, towards, angle * k)[0])
+        return angle * (1.0 - k)
+
+    def _apply_controls(self, base):
+        c = self._controls
+        if c is None or c.size == 0:
+            return base
+        k = min(c.size, LATENT_SIZE - 1)
+        push = self._directions(k) @ c[:k] * self._float(self.reach_input, 0.5)
+        push = push - np.dot(push, base) * base         # along the sphere only
+        angle = float(np.linalg.norm(push))
+        if angle < 1e-9:
+            return base
+        return _unit(_rotate(base, push / angle, angle)[0])
+
+    def frame_task(self):
+        if self.in_loading_process:
+            return
+        now = time.time()
+        dt = 0.0 if self._last_time is None else min(now - self._last_time, 0.25)
+        self._last_time = now
+        self._wander(dt)
+        remaining = self._glide(dt)
+        direction = self._apply_controls(self.current)
+        latent = (direction * (max(self._float(self.length_input, 1.0), 0.0) * _SHELL)).astype(np.float32)
+        if self._last_sent is not None and float(np.abs(latent - self._last_sent).max()) < 1e-5:
+            return
+        self._last_sent = latent
+        shown = round(np.degrees(remaining))
+        if shown != self._shown_distance:
+            self._shown_distance = shown
+            self.status_label.set('to target: %d degrees' % shown if shown > 0 else '')
+        self.latent_output.send(latent)
+
+    def execute(self):
+        pass

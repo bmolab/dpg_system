@@ -1,0 +1,454 @@
+{
+    "height": 1421,
+    "width": 2219,
+    "position": [
+        100,
+        100
+    ],
+    "id": 792,
+    "name": "latent_walker_help",
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/latent_walker_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment latent_walker - moving through biggan without going bland",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 709,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "latent_walker - moving through biggan without going bland",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "latent_walker - moving through biggan without going bland"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 1371,
+            "position_y": 45,
+            "width": 808,
+            "height": 1316,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "Makes latents for biggan: where to go, how fast, and pushes from your own controls, without the picture going bland or strange on the way.\n\nWHY NOT JUST RANDOM NUMBERS:\nBigGAN was trained on latents of 128 numbers, each drawn from the normal distribution. In 128 dimensions almost all of those have nearly the same length, about 11.3 (the square root of 128). They lie on the surface of a sphere, and the network only learned to read that surface.\n\nOn the sphere, the DIRECTION decides the picture. The LENGTH decides how typical or strange it is.\n\nRandom numbers from an even range mix the two up: widening the range makes the picture both different and stranger at once. Averaging or blending two latents in a straight line cuts through the inside of the sphere. The latent gets shorter, and the picture goes bland and generic halfway between.\n\nThis node keeps a direction on the sphere and moves it along the surface. It sends direction x length x 11.3 every frame it moves, and nothing while it is still.\n\nWHERE TO GO:\n'seed' picks a direction; the same seed always gives the same one. 'next' picks a random seed. 'target' takes any 128 numbers, for example a latent that biggan sent from 'latent out', and uses only their direction.\n\nThe latent then glides there along the sphere. 'glide' is the time constant in seconds: after one 'glide' about two thirds of the way is covered. 0 jumps. The label shows how far is left, in degrees. 90 degrees is an unrelated picture.\n\nWANDERING:\n'wander' sets the target drifting by itself, in radians a second. 1.57 (a quarter turn) is an unrelated picture, so 0.05 to 0.2 is a slow dream. 'turn' is how quickly the drift changes course: 0 goes straight round a great circle, 1 curves gently, 5 meanders. While wandering, the latent still glides after the target, which smooths the path further.\n\nCONTROLS:\n'controls' takes a list of numbers, a few or many: sensor values, joint angles, a mouse position. Each number pushes the latent along a direction of its own, 'reach' radians for each unit. The directions are all at right angles to each other, so one control does not undo another. When the controls return to 0, the picture returns to where the walk is.\n\nThe directions are chosen at random and are fixed, so the same gesture always gives the same change. They do not have a meaning of their own; what each one does depends on the class. Try another set with the 'directions' option.\n\nLENGTH AND TRUNCATION:\n'length' 1 is the normal sphere. Leave it there and use biggan's 'truncation' to choose between typical (low) and varied (high). Truncation stops at 1;\npast that, raise 'length' to push further from what the network knows. Below 1 is like lowering truncation.\n\nSYNTAX:\nlatent_walker\n\nINPUTS and PARAMETERS:\n\ntarget:\n128 numbers. Their direction becomes the target.\n\nseed:\nA whole number; its direction becomes the target.\n\nnext:\nPick a random seed.\n\nglide:\nSeconds to cover about two thirds of the way. 0 jumps.\n\nwander:\nHow fast the target drifts by itself, in radians a second. 0 stays.\n\nturn:\nHow quickly the drift changes course.\n\ncontrols:\nA list of numbers, each pushing along its own direction.\n\nreach:\nRadians of push for each unit of a control.\n\nlength:\nHow long the latent is, compared with the usual 11.3.\n\ndirections (option):\nWhich set of directions the controls use.\n\nOUTPUTS:\n\nlatent:\n128 numbers for biggan's 'latent' input, every frame the latent moves.\n\nRELATED:\nbiggan makes the pictures. class_inject disturbs the class side the way this node moves the latent side.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 800,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1300,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "Makes latents for biggan: where to go, how fast, and pushes from your own controls, without the picture going bland or strange on the way.\n\nWHY NOT JUST RANDOM NUMBERS:\nBigGAN was trained on latents of 128 numbers, each drawn from the normal distribution. In 128 dimensions almost all of those have nearly the same length, about 11.3 (the square root of 128). They lie on the surface of a sphere, and the network only learned to read that surface.\n\nOn the sphere, the DIRECTION decides the picture. The LENGTH decides how typical or strange it is.\n\nRandom numbers from an even range mix the two up: widening the range makes the picture both different and stranger at once. Averaging or blending two latents in a straight line cuts through the inside of the sphere. The latent gets shorter, and the picture goes bland and generic halfway between.\n\nThis node keeps a direction on the sphere and moves it along the surface. It sends direction x length x 11.3 every frame it moves, and nothing while it is still.\n\nWHERE TO GO:\n'seed' picks a direction; the same seed always gives the same one. 'next' picks a random seed. 'target' takes any 128 numbers, for example a latent that biggan sent from 'latent out', and uses only their direction.\n\nThe latent then glides there along the sphere. 'glide' is the time constant in seconds: after one 'glide' about two thirds of the way is covered. 0 jumps. The label shows how far is left, in degrees. 90 degrees is an unrelated picture.\n\nWANDERING:\n'wander' sets the target drifting by itself, in radians a second. 1.57 (a quarter turn) is an unrelated picture, so 0.05 to 0.2 is a slow dream. 'turn' is how quickly the drift changes course: 0 goes straight round a great circle, 1 curves gently, 5 meanders. While wandering, the latent still glides after the target, which smooths the path further.\n\nCONTROLS:\n'controls' takes a list of numbers, a few or many: sensor values, joint angles, a mouse position. Each number pushes the latent along a direction of its own, 'reach' radians for each unit. The directions are all at right angles to each other, so one control does not undo another. When the controls return to 0, the picture returns to where the walk is.\n\nThe directions are chosen at random and are fixed, so the same gesture always gives the same change. They do not have a meaning of their own; what each one does depends on the class. Try another set with the 'directions' option.\n\nLENGTH AND TRUNCATION:\n'length' 1 is the normal sphere. Leave it there and use biggan's 'truncation' to choose between typical (low) and varied (high). Truncation stops at 1;\npast that, raise 'length' to push further from what the network knows. Below 1 is like lowering truncation.\n\nSYNTAX:\nlatent_walker\n\nINPUTS and PARAMETERS:\n\ntarget:\n128 numbers. Their direction becomes the target.\n\nseed:\nA whole number; its direction becomes the target.\n\nnext:\nPick a random seed.\n\nglide:\nSeconds to cover about two thirds of the way. 0 jumps.\n\nwander:\nHow fast the target drifts by itself, in radians a second. 0 stays.\n\nturn:\nHow quickly the drift changes course.\n\ncontrols:\nA list of numbers, each pushing along its own direction.\n\nreach:\nRadians of push for each unit of a control.\n\nlength:\nHow long the latent is, compared with the usual 11.3.\n\ndirections (option):\nWhich set of directions the controls use.\n\nOUTPUTS:\n\nlatent:\n128 numbers for biggan's 'latent' input, every frame the latent moves.\n\nRELATED:\nbiggan makes the pictures. class_inject disturbs the class side the way this node moves the latent side."
+        },
+        "3": {
+            "init": "comment a slow wander, with a push from the messages",
+            "name": "comment",
+            "id": 348,
+            "position_x": 1062,
+            "position_y": 62,
+            "width": 279,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "a slow wander, with a push from the messages",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "a slow wander, with a push from the messages"
+        },
+        "4": {
+            "name": "message",
+            "id": 385,
+            "position_x": 30,
+            "position_y": 105,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "1 0",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "5": {
+            "name": "message",
+            "id": 422,
+            "position_x": 170,
+            "position_y": 105,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "0 1",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "6": {
+            "name": "message",
+            "id": 459,
+            "position_x": 310,
+            "position_y": 105,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "0 0",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "7": {
+            "name": "latent_walker",
+            "id": 496,
+            "position_x": 30,
+            "position_y": 170,
+            "width": 129,
+            "height": 168,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "wander",
+                    "value": 0.1,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "glide",
+                    "value": 1.0,
+                    "value_type": "float"
+                }
+            },
+            "highlight": true
+        },
+        "8": {
+            "init": "comment click next to glide to a new seed",
+            "name": "comment",
+            "id": 533,
+            "position_x": 1062,
+            "position_y": 520,
+            "width": 211,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "click next to glide to a new seed",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "click next to glide to a new seed"
+        },
+        "9": {
+            "name": "float",
+            "id": 570,
+            "position_x": 470,
+            "position_y": 105,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "format",
+                    "value": "%.3f",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 100,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                },
+                "3": {
+                    "name": "",
+                    "value": 0.5,
+                    "value_type": "float"
+                }
+            }
+        },
+        "10": {
+            "init": "comment truncation",
+            "name": "comment",
+            "id": 607,
+            "position_x": 1062,
+            "position_y": 112,
+            "width": 70,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "truncation",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "truncation"
+        },
+        "11": {
+            "name": "biggan",
+            "id": 644,
+            "position_x": 330,
+            "position_y": 170,
+            "width": 263,
+            "height": 182,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "12": {
+            "name": "mgl_context",
+            "id": 681,
+            "position_x": 720,
+            "position_y": 105,
+            "width": 316,
+            "height": 384,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "auto_render",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 512,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "height",
+                    "value": 512,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "display_width",
+                    "value": 300,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "display_height",
+                    "value": 300,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "display_mode",
+                    "value": "node",
+                    "value_type": "str"
+                }
+            }
+        },
+        "13": {
+            "name": "mgl_image",
+            "id": 718,
+            "position_x": 720,
+            "position_y": 520,
+            "width": 88,
+            "height": 56,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "14": {
+            "name": "close",
+            "id": 755,
+            "position_x": 24,
+            "position_y": 606,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 496,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "controls"
+        },
+        "1": {
+            "source_node": 422,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 496,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "controls"
+        },
+        "2": {
+            "source_node": 459,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 496,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "controls"
+        },
+        "3": {
+            "source_node": 496,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "latent",
+            "dest_node": 644,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "latent"
+        },
+        "4": {
+            "source_node": 570,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "float out",
+            "dest_node": 644,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "truncation"
+        },
+        "5": {
+            "source_node": 644,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "frame",
+            "dest_node": 718,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "texture"
+        },
+        "6": {
+            "source_node": 681,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "mgl_chain",
+            "dest_node": 718,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "mgl chain in"
+        }
+    }
+}
