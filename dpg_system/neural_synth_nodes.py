@@ -911,7 +911,10 @@ class NeuralProbeNode(Node):
     likeliest ImageNet classes and their probabilities; 'class mix' the
     same guesses for biggan's 'class' input, as [class number, weight, ...]
     in standard ImageNet numbering, weights rescaled to add up to 1
-    (computed only while one of the three is linked).
+    (computed only while one of the three is linked). 'flatten' (0..1)
+    spreads the class mix more evenly over the guesses: 0 keeps the
+    probabilities, 1 weights them all equally; changing it re-sends the mix
+    without re-running the network.
     """
 
     @staticmethod
@@ -929,6 +932,7 @@ class NeuralProbeNode(Node):
                     layer = a
         self.probe = None
         self.image = None
+        self.last_classes = None
 
         self.image_input = self.add_input('image', triggers_execution=True)
         self.layer_input = self.add_input('layer', widget_type='combo', widget_width=220,
@@ -936,6 +940,8 @@ class NeuralProbeNode(Node):
         self.layer_input.widget.combo_items = list(exits)
         self.top_input = self.add_input('top', widget_type='drag_int', default_value=8, min=1,
                                         callback=self.setting_changed)
+        self.flatten_input = self.add_input('flatten', widget_type='drag_float', default_value=0.0,
+                                            min=0.0, max=1.0, callback=self.flatten_changed)
         self.status_label = self.add_label('')
 
         self.features_output = self.add_output('features')
@@ -961,6 +967,15 @@ class NeuralProbeNode(Node):
         if self.in_loading_process:
             return
         self._run()
+
+    def flatten_changed(self):
+        if self.in_loading_process or not self.last_classes:
+            return
+        self._send_mix()
+
+    def _send_mix(self):
+        from dpg_system.neural_synth.probe import imagenet_mix
+        self.class_mix_output.send(imagenet_mix(self.last_classes, any_to_float(self.flatten_input())))
 
     def execute(self):
         data = self.image_input()
@@ -992,8 +1007,8 @@ class NeuralProbeNode(Node):
         status = '%s #%d  %.3g' % (layer, r['features'][0], r['strengths'][0])
         if r['classes']:
             status += '   %s %.2f' % r['classes'][0][:2]
-            from dpg_system.neural_synth.probe import imagenet_mix
-            self.class_mix_output.send(imagenet_mix(r['classes']))
+            self.last_classes = r['classes']
+            self._send_mix()
             self.class_scores_output.send([c[1] for c in r['classes']])
             self.classes_output.send([c[0] for c in r['classes']])
         self.status_label.set(status)

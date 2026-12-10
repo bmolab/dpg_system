@@ -129,11 +129,14 @@ def imagenet_index(inception_index):
     return _imagenet_map.get(int(inception_index))
 
 
-def imagenet_mix(classes):
+def imagenet_mix(classes, flatten=0.0):
     """Class guesses from classify as BigGAN's weighted-mix form:
     [index, weight, index, weight, ...] in standard ImageNet numbers, the
-    probabilities rescaled to add up to 1."""
-    pairs = [(imagenet_index(c[2]), c[1]) for c in classes]
+    probabilities rescaled to add up to 1. 'flatten' (0..1) evens the
+    weights out: each is raised to the power 1 - flatten before rescaling,
+    so 0 keeps the probabilities and 1 weights every guess equally."""
+    exponent = 1.0 - min(1.0, max(0.0, float(flatten)))
+    pairs = [(imagenet_index(c[2]), max(float(c[1]), 0.0) ** exponent) for c in classes]
     pairs = [(i, p) for i, p in pairs if i is not None]
     total = sum(p for _, p in pairs)
     out = []

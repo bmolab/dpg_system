@@ -16,6 +16,8 @@ A picture sent to 'image' (an RGB array, such as a cv_camera frame) is scaled so
 
 'class mix' sends the same guesses ready for biggan's 'class' input: class number, weight, class number, weight, in the standard ImageNet numbering biggan uses (the network's own list is in another order, and the probe translates), with the weights rescaled to add up to 1. A camera into the probe into biggan paints what the network thinks it is looking at; a lower 'class count' keeps the picture to the surest guesses.
 
+'flatten' (0 to 1) spreads the class mix more evenly over the guesses. The network is usually much surer of its first guess than of the rest, so the mix is mostly that one class; flatten raises each weight to the power 1 minus flatten before rescaling, which lifts the weaker guesses. At 0 the weights are the probabilities, at 0.5 a guess of 0.8, 0.15, 0.05 becomes about 0.59, 0.26, 0.15, and at 1 every guess counts the same. It changes only 'class mix', not 'class scores', and moving it sends the mix again from the last picture without running the network.
+
 Changing 'layer', 'top' or 'measure' reports again on the last picture.
 
 GROWING WHAT A PICTURE SETS OFF:
@@ -41,6 +43,9 @@ The layer whose channels are ranked.
 
 top:
 How many features to report.
+
+flatten:
+0 to 1: evens out the class mix weights, from the probabilities as they are (0) to all equal (1).
 
 measure (option):
 mean over the picture, or peak anywhere in it.
