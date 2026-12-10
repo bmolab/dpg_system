@@ -519,6 +519,10 @@ class MGLContextNode(Node):
         # When on, the in-node display captures mouse events (down/drag/up/scroll)
         # and sends them out the ui output — e.g. to drive mgl_orbit_camera. The
         # image becomes an image_button so dragging on it doesn't move the node.
+        # Window mode only: off gives a bare window with no title bar (place
+        # it with win_pos; it can no longer be dragged by its title).
+        self.title_bar_option = self.add_option('title_bar', widget_type='checkbox', default_value=True,
+                                                callback=self._on_title_bar_changed)
         self.node_mouse_events_option = self.add_option('node_mouse_events', widget_type='checkbox', default_value=False)
         
         self.samples_option = self.add_option('samples', widget_type='combo', default_value='4')
@@ -852,6 +856,9 @@ class MGLContextNode(Node):
         self.width = max(1, self.width_option())
         self.height = max(1, self.height_option())
 
+    def _on_title_bar_changed(self):
+        self._render_requested = True  # apply it now even with auto_render off
+
     def _on_display_size_changed(self):
         # The options are the size at 100%; what is drawn in the node follows
         # the zoom. A window picks its size up from the options every frame.
@@ -1007,7 +1014,8 @@ class MGLContextNode(Node):
                 disp_w = max(1, self.display_width_option())
                 disp_h = max(1, self.display_height_option())
                 self._dpg_window_size = (disp_w, disp_h)
-                with dpg.window(label="MGL Output", width=disp_w, height=disp_h) as win:
+                with dpg.window(label="MGL Output", width=disp_w, height=disp_h,
+                                no_title_bar=not self.title_bar_option()) as win:
                     self.external_window = win
                     dpg.add_image(self.texture_tag, parent=win)
             else:
@@ -1024,7 +1032,8 @@ class MGLContextNode(Node):
                     self.display_width_option.set(disp_w)
                     self.display_height_option.set(disp_h)
                 self._dpg_window_size = (disp_w, disp_h)
-                dpg.configure_item(self.external_window, show=True)
+                dpg.configure_item(self.external_window, show=True,
+                                   no_title_bar=not self.title_bar_option())
                 
                 # Check image inside window
                 children = dpg.get_item_children(self.external_window, slot=1)
@@ -1327,7 +1336,8 @@ class MGLContextNode(Node):
 
                     self._native_win.show(win_w, win_h,
                                           title=f'MGL Output ({self.label})',
-                                          fullscreen=(mode == 'fullscreen'))
+                                          fullscreen=(mode == 'fullscreen'),
+                                          title_bar=bool(self.title_bar_option()))
 
                     if mode != 'fullscreen':
                         # Size sync: user-drag of native window

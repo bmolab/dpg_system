@@ -166,6 +166,7 @@ class MGLNativeWindow:
     _GLFW_OPENGL_CORE_PROFILE = 0x00032001
     _GLFW_DOUBLEBUFFER     = 0x00021010
     _GLFW_RESIZABLE        = 0x00020003
+    _GLFW_DECORATED        = 0x00020005
 
     # callback signatures for UI event capture
     _KEY_CB_TYPE = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_int,
@@ -347,12 +348,16 @@ class MGLNativeWindow:
     def available(self):
         return self._win is not None and self._blit_vao is not None
 
-    def show(self, width, height, title='MGL Output', fullscreen=False):
+    def show(self, width, height, title='MGL Output', fullscreen=False, title_bar=True):
         if not self._win:
             return
         gfw = _glfw()
         if gfw is None:
             return
+        if getattr(self, '_title_bar', True) != bool(title_bar):
+            gfw.glfwSetWindowAttrib.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+            gfw.glfwSetWindowAttrib(self._win, self._GLFW_DECORATED, 1 if title_bar else 0)
+            self._title_bar = bool(title_bar)
         gfw.glfwSetWindowSize.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
         gfw.glfwSetWindowTitle.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
         gfw.glfwShowWindow.argtypes = [ctypes.c_void_p]
@@ -789,7 +794,42 @@ class MGLDisplayWindow:
     def available(self):
         return self._win is not None and self._blit_vao is not None
 
-    def show(self, width, height, title='MGL Output', fullscreen=False):
+    def _apply_title_bar(self, title_bar):
+        """Show or hide the title bar of the (windowed) Cocoa window.
+
+        pyglet only takes a style when it builds the window, so change the
+        NSWindow's style mask in place. Going fullscreen and back makes pyglet
+        build a new NSWindow with its own style, so check the window object
+        too, not just the setting. A borderless window keeps the resizable
+        bit, so its edges can still be dragged where macOS allows it.
+        """
+        ns_window = getattr(self._win, '_nswindow', None)
+        if ns_window is None:
+            return  # not Cocoa (Windows): no title bar control here
+        state = (ns_window.ptr.value if hasattr(ns_window, 'ptr') else id(ns_window), bool(title_bar))
+        if getattr(self, '_title_bar_state', None) == state:
+            return
+        from pyglet.libs.darwin import cocoapy
+        if title_bar:
+            mask = self._win._style_masks.get(self._win._style, cocoapy.NSTitledWindowMask
+                                              | cocoapy.NSClosableWindowMask
+                                              | cocoapy.NSMiniaturizableWindowMask)
+        else:
+            mask = cocoapy.NSBorderlessWindowMask
+        mask |= cocoapy.NSResizableWindowMask
+        # Changing the mask keeps the frame, so the content grows or shrinks
+        # by the title bar's height: put the content size and place back.
+        location = self._win.get_location() if self._visible else None
+        ns_window.setStyleMask_(mask)
+        if self.applied_size is not None:
+            self._win.set_size(*self.applied_size)
+        if location is not None:
+            self._win.set_location(*location)
+        if self._visible:
+            ns_window.makeKeyAndOrderFront_(None)
+        self._title_bar_state = state
+
+    def show(self, width, height, title='MGL Output', fullscreen=False, title_bar=True):
         if not self._win:
             return
         try:
@@ -807,6 +847,7 @@ class MGLDisplayWindow:
                 if self.applied_size != (int(width), int(height)):
                     self._win.set_size(int(width), int(height))
                     self.applied_size = (int(width), int(height))
+                self._apply_title_bar(title_bar)
             self._win.set_caption(title if isinstance(title, str) else str(title))
             if not self._visible:
                 self._win.set_visible(True)
