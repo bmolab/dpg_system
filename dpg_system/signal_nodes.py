@@ -77,22 +77,37 @@ class DifferentiateNode(Node):
             return abs(output)
         return output
 
+    @staticmethod
+    def _signed_array(a):
+        # Unsigned integers (uint8 images especially) wrap around on
+        # subtraction: 119 - 120 = 255. Widen to a signed type first
+        # (uint8 -> int16, uint16 -> int32, ...) so differences go negative.
+        if isinstance(a, np.ndarray) and a.dtype.kind == 'u':
+            return a.astype(np.promote_types(a.dtype, np.int8))
+        return a
+
+    @staticmethod
+    def _signed_tensor(a):
+        if isinstance(a, torch.Tensor) and a.dtype in (torch.uint8, torch.uint16, torch.uint32, torch.uint64):
+            return a.to(torch.int16 if a.dtype == torch.uint8 else torch.int64)
+        return a
+
     def array_diff(self, received, absolute):
         if np.ndarray == self.previousType:
-            output = received - self.previous_value
+            prev = self.previous_value
         else:
             prev = any_to_array(self.previous_value)
-            output = received - prev
+        output = self._signed_array(received) - self._signed_array(prev)
         if absolute:
             return np.abs(output)
         return output
 
     def tensor_diff(self, received, absolute):
         if torch.Tensor == self.previousType:
-            output = received - self.previous_value
+            prev = self.previous_value
         else:
             prev = any_to_tensor(self.previous_value)
-            output = received - prev
+        output = self._signed_tensor(received) - self._signed_tensor(prev)
         if absolute:
             return torch.abs(output)
         return output
