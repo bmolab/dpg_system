@@ -124,6 +124,7 @@ class _DriverGLContext:
 def register_orbbec_nodes():
     Node.app.register_node('femto', OrbbecFemtoNode.factory)
     Node.app.register_node('femto_bolt', OrbbecFemtoNode.factory)
+    Node.app.register_node('depth_colorize', DepthColorizeNode.factory)
 
 
 class OrbbecFemtoNode(Node):
@@ -1186,3 +1187,166 @@ class OrbbecFemtoNode(Node):
 
     def custom_cleanup(self):
         self.stop_capture()
+
+
+def _rainbow_lut(n=256):
+    """Hue sweep red -> orange -> yellow -> green -> cyan -> blue -> violet
+    (0..270 deg at full saturation/value), as an (n, 3) uint8 RGB table."""
+    h = np.linspace(0.0, 270.0 / 60.0, n)          # hue in sextants
+    x = 1.0 - np.abs(np.mod(h, 2.0) - 1.0)
+    sector = np.floor(h).astype(np.int32) % 6
+    zeros, ones = np.zeros(n), np.ones(n)
+    r = np.choose(sector, [ones, x, zeros, zeros, x, ones])
+    g = np.choose(sector, [x, ones, ones, x, zeros, zeros])
+    b = np.choose(sector, [zeros, zeros, x, ones, ones, x])
+    return (np.stack([r, g, b], axis=1) * 255.0 + 0.5).astype(np.uint8)
+
+
+def _cv2_lut(cmap_name, n=256):
+    import cv2
+    ramp = np.arange(n, dtype=np.uint8).reshape(n, 1)
+    bgr = cv2.applyColorMap(ramp, getattr(cv2, 'COLORMAP_' + cmap_name.upper()))
+    return np.ascontiguousarray(bgr.reshape(n, 3)[:, ::-1])
+
+
+class DepthColorizeNode(Node):
+    """Colorize depth by distance, for a depth image or a point cloud.
+
+    'min distance' maps to the start of the colormap and 'max distance' to
+    the end, in the same units as the incoming data (femto default: meters).
+    Depths outside the range are either clamped to the end colours or turned
+    black ('out of range').
+
+    Depth image in ((H, W), e.g. femto 'depth'): out is an (H, W, 3) uint8 RGB
+    image, ready for mgl_texture etc. Pixels with no depth (0 / NaN) are black.
+
+    Point cloud in (raw (N, 3), or a cloud-frame dict from pc_crop & co):
+    out is the cloud frame with a 'colors' entry added — (N, 3) float32 RGB
+    0..1, one per point — and all other metadata passed through.
+    mgl_point_cloud draws those colours. 'cloud distance' picks what is
+    measured: range from the camera (the origin), or one coordinate axis.
+    Black points vanish under mgl_point_cloud's additive blend, so
+    'out of range' black hides them there."""
+
+    COLORMAPS = ['rainbow', 'turbo', 'jet', 'viridis', 'inferno', 'magma', 'plasma', 'grey']
+
+    @staticmethod
+    def factory(name, data, args=None):
+        return DepthColorizeNode(name, data, args)
+
+    def __init__(self, label: str, data, args):
+        super().__init__(label, data, args)
+        min_d, max_d = 0.5, 5.0
+        if args is not None and len(args) > 0:
+            min_d = any_to_float(args[0])
+        if args is not None and len(args) > 1:
+            max_d = any_to_float(args[1])
+
+        self.lut = None
+        self.lut_name = None
+
+        self.input = self.add_input('depth in', triggers_execution=True)
+        self.min_input = self.add_input('min distance', widget_type='drag_float',
+                                        default_value=min_d, speed=0.01)
+        self.max_input = self.add_input('max distance', widget_type='drag_float',
+                                        default_value=max_d, speed=0.01)
+        self.output = self.add_output('image out')
+
+        self.cmap_option = self.add_option('colormap', widget_type='combo', default_value='rainbow')
+        self.cmap_option.widget.combo_items = self.COLORMAPS
+        self.reverse_option = self.add_option('reverse', widget_type='checkbox', default_value=False)
+        self.range_option = self.add_option('out of range', widget_type='combo', default_value='clamp')
+        self.range_option.widget.combo_items = ['clamp', 'black']
+        self.cloud_dist_option = self.add_option('cloud distance', widget_type='combo',
+                                                 default_value='from camera')
+        self.cloud_dist_option.widget.combo_items = ['from camera', 'x', 'y', 'z']
+
+    def _get_lut(self):
+        name = self.cmap_option()
+        reverse = bool(self.reverse_option())
+        key = (name, reverse)
+        if self.lut is None or self.lut_name != key:
+            if name == 'rainbow':
+                lut = _rainbow_lut()
+            elif name == 'grey':
+                g = np.arange(256, dtype=np.uint8)
+                lut = np.stack([g, g, g], axis=1)
+            else:
+                try:
+                    lut = _cv2_lut(name)
+                except Exception as e:
+                    print(f'{self.label}: colormap {name} unavailable ({e}); using rainbow')
+                    lut = _rainbow_lut()
+            if reverse:
+                lut = lut[::-1]
+            # slot 256 is black, for invalid / out-of-range pixels
+            self.lut = np.vstack([lut, np.zeros((1, 3), dtype=np.uint8)])
+            self.lut_name = key
+        return self.lut
+
+    def _colorize(self, values, valid):
+        """values: float32 array of distances; valid: bool mask of the same
+        shape (False -> black). Returns uint8 RGB of shape values.shape + (3,)."""
+        lo = float(self.min_input())
+        hi = float(self.max_input())
+        span = hi - lo
+        if span == 0.0:
+            span = 1e-6
+        lut = self._get_lut()
+        # normalised position along the colormap (lo > hi just runs it backwards)
+        t = (values - lo) * (255.0 / span)
+        if self.range_option() == 'black':
+            valid = valid & (t >= 0.0) & (t <= 255.0)
+        t[~valid] = 256.0             # black slot (also clears NaN before the cast)
+        np.clip(t, 0.0, 256.0, out=t)
+        idx = t.astype(np.int16)
+        idx[valid & (idx > 255)] = 255   # in-range far end lands on the last colour
+        return lut[idx]
+
+    def execute(self):
+        data = self.input()
+        if data is None:
+            return
+        if isinstance(data, dict):
+            self._execute_cloud(data, data.get('point_cloud'))
+            return
+        if not isinstance(data, np.ndarray):
+            data = any_to_array(data)
+        if not isinstance(data, np.ndarray):
+            return
+        if data.ndim == 2 and data.shape[1] == 3:
+            self._execute_cloud(None, data)
+            return
+        if data.ndim == 3 and data.shape[2] == 1:
+            data = data[:, :, 0]
+        if data.ndim != 2:
+            print(f'{self.label}: expected a (H, W) depth image or (N, 3) point cloud, '
+                  f'got shape {data.shape}')
+            return
+        depth = data.astype(np.float32)   # a copy: _colorize writes into its own t only
+        valid = depth > 0.0               # also False for NaN
+        self.output.send(self._colorize(depth, valid))
+
+    def _execute_cloud(self, frame, pts):
+        if pts is None:
+            return
+        pts = np.asarray(pts, dtype=np.float32)
+        if pts.ndim == 1 and pts.size % 3 == 0:
+            pts = pts.reshape(-1, 3)
+        if pts.ndim != 2 or pts.shape[1] != 3:
+            print(f'{self.label}: expected (N, 3) point cloud, got shape {pts.shape}')
+            return
+        mode = self.cloud_dist_option()
+        if mode == 'x':
+            d = pts[:, 0].copy()
+        elif mode == 'y':
+            d = pts[:, 1].copy()
+        elif mode == 'z':
+            d = pts[:, 2].copy()
+        else:
+            d = np.sqrt(np.einsum('ij,ij->i', pts, pts))
+        valid = np.isfinite(d)
+        rgb = self._colorize(d, valid).astype(np.float32) * (1.0 / 255.0)
+        out = dict(frame) if frame is not None else {'point_cloud': pts}
+        out['colors'] = rgb
+        self.output.send(out)
