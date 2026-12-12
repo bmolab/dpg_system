@@ -97,6 +97,9 @@ def _parse_floats(text, n=5):
 
 
 class NeuralSynthNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return NeuralSynthNode(name, data, args)
@@ -662,6 +665,9 @@ class NeuralAtlasNode(Node):
     'walk'). The chosen cell's direction goes out of 'direction' for
     neural_synth's 'direction' input.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     WALKS = ['neighbour', 'snake', 'random', 'matches']
 
     @staticmethod
@@ -916,6 +922,9 @@ class NeuralProbeNode(Node):
     probabilities, 1 weights them all equally; changing it re-sends the mix
     without re-running the network.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     @staticmethod
     def factory(name, data, args=None):
@@ -1030,6 +1039,9 @@ class NeuralWordsNode(Node):
     photographs it fires on (see atlas.channel_words). 'words' sends the
     'count' class names, strongest first; 'scores' their scores.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     @staticmethod
     def factory(name, data, args=None):

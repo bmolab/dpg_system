@@ -1,13 +1,13 @@
 {
-    "height": 761,
-    "width": 1593,
+    "height": 1021,
+    "width": 1588,
     "position": [
         100,
         100
     ],
-    "id": 644,
+    "id": 681,
     "name": "presets_help",
-    "path": "/Users/drokeby/dpg_system/dpg_system/help/presets_help.json",
+    "path": "/private/tmp/claude-501/s/014563514573/scratchpad/genout/presets_help.json",
     "nodes": {
         "0": {
             "name": "",
@@ -56,17 +56,17 @@
         "2": {
             "name": "text_block",
             "id": 311,
-            "position_x": 755,
+            "position_x": 750,
             "position_y": 45,
             "width": 798,
-            "height": 656,
+            "height": 916,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "These nodes remember the state of a patch, so you can put it back later.\n\nClick a numbered button to recall a stored state; hold and click, or use the  remember option, to store the current one into it. What gets remembered depends  on which of these you use, and that is the whole distinction between them.\n\nTHE NODES:\n\npresets      remember where the WIDGETS are - every slider, knob, toggle \n             and number box in the patch\nsnapshots    remember the state of the NODES themselves\nstates       the same as snapshots\nversions     the same as presets\narchive      the same as presets\n\nWidget presets are the everyday case: a set of positions you can flip between  while working, and the thing you want when someone is performing with the patch.  Node snapshots go deeper, capturing state that is not on the surface.\n\nSYNTAX:\npresets <count: int>\n\nEXAMPLE:\npresets 12\n\nThe argument sets how many slots there are. The default is 8.\n\nINPUTS and PARAMETERS:\n\nin:\nRecall a preset by number. Sending 3 here is the same as clicking the third  button - which is how a patch recalls its own presets, from a sequencer,  a key, or an incoming message.\n\nremember:\nThe store mode. With this on, clicking a slot WRITES the current state into it  rather than recalling it. Turn it off again once you have stored what you  wanted, or you will overwrite a preset the next time you try to recall one.\n\nOUTPUTS: \n\nout:\nThe number of the preset that was just recalled, so the rest of the patch can  follow along - to change a label, or to trigger something that belongs with  that state.\n\nWHAT IS ACTUALLY SAVED:\nPresets are stored with the patch, so they survive being saved and reopened. \nStore deliberately: because \"remember\" is a mode rather than a separate  gesture, the commonest way to lose a preset is to leave it switched on and then  click a slot expecting to recall.",
+                    "value": "These nodes remember the state of a patch, so you can put it back later.\n\nClick a numbered button to recall what is stored in it. SHIFT-click a button to  store the current state into it.\n\nTHE NODES:\n\npresets      remember widget values (remember: ui)\nsnapshots    remember everything about each node (remember: nodes)\nstates       the same as snapshots\narchive      remember the whole patch (remember: patch)\nversions     the same as archive\n\nThey are one node; the name only sets the starting 'remember' option.\n\nWHAT IS REMEMBERED - the 'remember' option:\n\nui      the values of widgets: sliders, knobs, toggles, number boxes, menus, \n        and the settings of nodes that support presets (corner values, synth \n        controls, model settings...). Setup is left alone: hosts, passwords, \n        devices and ports are not stored. This is the everyday case.\nnodes   every widget, property AND option of each node, setup included.\npatch   the whole patch. Recalling rebuilds it as it was, adding and removing \n        nodes and connections.\n\nChanging 'remember' empties every slot, because what is stored no longer fits.\n\nWHICH NODES:\nWith the outlet unconnected, a preset covers every node in the patch. Connect  the outlet to an inlet of a node - any inlet - and it covers only the nodes  connected that way. Nothing is sent through those connections; they only say  which nodes belong to the presets node.\n\nRecalling sets each widget the way your hand would, so the node acts on it: a  projector corner moves, a plug switches, a synth changes.\n\nSYNTAX:\npresets <count: int>\n\nEXAMPLE:\npresets 12\n\nThe argument sets how many slots there are. The default is 8.\n\nINPUTS and PARAMETERS:\n\nin:\nA number recalls that preset: sending 3 is the same as clicking the third  button. This is how a patch recalls its own presets, from a sequencer, a key,  or an incoming message.\n\nOUTPUTS:\n\nout:\nSends nothing. Connect it to the nodes the presets should cover.\n\nOPTIONS:\n\nremember:\nui, nodes or patch, as above.\n\nSAVED WITH THE PATCH:\nPresets are stored in the patch file, so they survive being saved and reopened.",
                     "value_type": "str"
                 },
                 "1": {
@@ -81,7 +81,7 @@
                 },
                 "3": {
                     "name": "height",
-                    "value": 640,
+                    "value": 900,
                     "value_type": "int"
                 },
                 "4": {
@@ -90,13 +90,61 @@
                     "value_type": "str"
                 }
             },
-            "text": "These nodes remember the state of a patch, so you can put it back later.\n\nClick a numbered button to recall a stored state; hold and click, or use the  remember option, to store the current one into it. What gets remembered depends  on which of these you use, and that is the whole distinction between them.\n\nTHE NODES:\n\npresets      remember where the WIDGETS are - every slider, knob, toggle \n             and number box in the patch\nsnapshots    remember the state of the NODES themselves\nstates       the same as snapshots\nversions     the same as presets\narchive      the same as presets\n\nWidget presets are the everyday case: a set of positions you can flip between  while working, and the thing you want when someone is performing with the patch.  Node snapshots go deeper, capturing state that is not on the surface.\n\nSYNTAX:\npresets <count: int>\n\nEXAMPLE:\npresets 12\n\nThe argument sets how many slots there are. The default is 8.\n\nINPUTS and PARAMETERS:\n\nin:\nRecall a preset by number. Sending 3 here is the same as clicking the third  button - which is how a patch recalls its own presets, from a sequencer,  a key, or an incoming message.\n\nremember:\nThe store mode. With this on, clicking a slot WRITES the current state into it  rather than recalling it. Turn it off again once you have stored what you  wanted, or you will overwrite a preset the next time you try to recall one.\n\nOUTPUTS: \n\nout:\nThe number of the preset that was just recalled, so the rest of the patch can  follow along - to change a label, or to trigger something that belongs with  that state.\n\nWHAT IS ACTUALLY SAVED:\nPresets are stored with the patch, so they survive being saved and reopened. \nStore deliberately: because \"remember\" is a mode rather than a separate  gesture, the commonest way to lose a preset is to leave it switched on and then  click a slot expecting to recall."
+            "text": "These nodes remember the state of a patch, so you can put it back later.\n\nClick a numbered button to recall what is stored in it. SHIFT-click a button to  store the current state into it.\n\nTHE NODES:\n\npresets      remember widget values (remember: ui)\nsnapshots    remember everything about each node (remember: nodes)\nstates       the same as snapshots\narchive      remember the whole patch (remember: patch)\nversions     the same as archive\n\nThey are one node; the name only sets the starting 'remember' option.\n\nWHAT IS REMEMBERED - the 'remember' option:\n\nui      the values of widgets: sliders, knobs, toggles, number boxes, menus, \n        and the settings of nodes that support presets (corner values, synth \n        controls, model settings...). Setup is left alone: hosts, passwords, \n        devices and ports are not stored. This is the everyday case.\nnodes   every widget, property AND option of each node, setup included.\npatch   the whole patch. Recalling rebuilds it as it was, adding and removing \n        nodes and connections.\n\nChanging 'remember' empties every slot, because what is stored no longer fits.\n\nWHICH NODES:\nWith the outlet unconnected, a preset covers every node in the patch. Connect  the outlet to an inlet of a node - any inlet - and it covers only the nodes  connected that way. Nothing is sent through those connections; they only say  which nodes belong to the presets node.\n\nRecalling sets each widget the way your hand would, so the node acts on it: a  projector corner moves, a plug switches, a synth changes.\n\nSYNTAX:\npresets <count: int>\n\nEXAMPLE:\npresets 12\n\nThe argument sets how many slots there are. The default is 8.\n\nINPUTS and PARAMETERS:\n\nin:\nA number recalls that preset: sending 3 is the same as clicking the third  button. This is how a patch recalls its own presets, from a sequencer, a key,  or an incoming message.\n\nOUTPUTS:\n\nout:\nSends nothing. Connect it to the nodes the presets should cover.\n\nOPTIONS:\n\nremember:\nui, nodes or patch, as above.\n\nSAVED WITH THE PATCH:\nPresets are stored in the patch file, so they survive being saved and reopened."
         },
         "3": {
-            "name": "presets",
+            "name": "message",
             "id": 348,
             "position_x": 30,
             "position_y": 62,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "2",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "4": {
+            "init": "comment recall preset 2",
+            "name": "comment",
+            "id": 385,
+            "position_x": 496,
+            "position_y": 75,
+            "width": 101,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "recall preset 2",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "recall preset 2"
+        },
+        "5": {
+            "name": "presets",
+            "id": 422,
+            "position_x": 30,
+            "position_y": 130,
             "width": 52,
             "height": 154,
             "visibility": "show_all",
@@ -106,13 +154,13 @@
             "init": "presets 8",
             "highlight": true
         },
-        "4": {
+        "6": {
             "name": "text_block",
-            "id": 385,
+            "id": 459,
             "annotation": true,
-            "position_x": 476,
-            "position_y": 315,
-            "width": 249,
+            "position_x": 496,
+            "position_y": 385,
+            "width": 224,
             "height": 52,
             "visibility": "show_all",
             "draggable": true,
@@ -120,7 +168,7 @@
             "properties": {
                 "0": {
                     "name": "block",
-                    "value": "move the sliders, tick remember,\nclick a slot to store the positions\nuntick, then click slots to recall",
+                    "value": "move the sliders, SHIFT-click a\nbutton to store them there;\nclick a button to recall",
                     "value_type": "str"
                 },
                 "1": {
@@ -130,7 +178,7 @@
                 },
                 "2": {
                     "name": "width",
-                    "value": 241,
+                    "value": 216,
                     "value_type": "int"
                 },
                 "3": {
@@ -144,81 +192,81 @@
                     "value_type": "str"
                 }
             },
-            "text": "move the sliders, tick remember,\nclick a slot to store the positions\nuntick, then click slots to recall"
-        },
-        "5": {
-            "name": "slider",
-            "id": 422,
-            "position_x": 220,
-            "position_y": 62,
-            "width": 230,
-            "height": 42,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "min",
-                    "value": 0.0,
-                    "value_type": "float"
-                },
-                "1": {
-                    "name": "max",
-                    "value": 1.0,
-                    "value_type": "float"
-                },
-                "2": {
-                    "name": "format",
-                    "value": "%.2f",
-                    "value_type": "str"
-                },
-                "3": {
-                    "name": "width",
-                    "value": 200,
-                    "value_type": "int"
-                }
-            },
-            "init": "slider 0.5"
-        },
-        "6": {
-            "name": "slider",
-            "id": 459,
-            "position_x": 220,
-            "position_y": 135,
-            "width": 230,
-            "height": 42,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "min",
-                    "value": 0.0,
-                    "value_type": "float"
-                },
-                "1": {
-                    "name": "max",
-                    "value": 1.0,
-                    "value_type": "float"
-                },
-                "2": {
-                    "name": "format",
-                    "value": "%.2f",
-                    "value_type": "str"
-                },
-                "3": {
-                    "name": "width",
-                    "value": 200,
-                    "value_type": "int"
-                }
-            },
-            "init": "slider 0.5"
+            "text": "move the sliders, SHIFT-click a\nbutton to store them there;\nclick a button to recall"
         },
         "7": {
-            "name": "toggle",
+            "name": "slider",
             "id": 496,
-            "position_x": 220,
-            "position_y": 210,
+            "position_x": 240,
+            "position_y": 130,
+            "width": 230,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "min",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "max",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "format",
+                    "value": "%.2f",
+                    "value_type": "str"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 200,
+                    "value_type": "int"
+                }
+            },
+            "init": "slider 0.5"
+        },
+        "8": {
+            "name": "slider",
+            "id": 533,
+            "position_x": 240,
+            "position_y": 203,
+            "width": 230,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "min",
+                    "value": 0.0,
+                    "value_type": "float"
+                },
+                "1": {
+                    "name": "max",
+                    "value": 1.0,
+                    "value_type": "float"
+                },
+                "2": {
+                    "name": "format",
+                    "value": "%.2f",
+                    "value_type": "str"
+                },
+                "3": {
+                    "name": "width",
+                    "value": 200,
+                    "value_type": "int"
+                }
+            },
+            "init": "slider 0.5"
+        },
+        "9": {
+            "name": "toggle",
+            "id": 570,
+            "position_x": 240,
+            "position_y": 278,
             "width": 45,
             "height": 42,
             "visibility": "show_all",
@@ -226,64 +274,51 @@
             "presentation_state": "show_all",
             "properties": {}
         },
-        "8": {
-            "name": "int",
-            "id": 533,
-            "position_x": 30,
-            "position_y": 420,
-            "width": 130,
-            "height": 42,
+        "10": {
+            "name": "text_block",
+            "id": 607,
+            "annotation": true,
+            "position_x": 496,
+            "position_y": 447,
+            "width": 224,
+            "height": 40,
             "visibility": "show_all",
             "draggable": true,
             "presentation_state": "show_all",
             "properties": {
                 "0": {
-                    "name": "format",
-                    "value": "%d",
+                    "name": "block",
+                    "value": "the outlet is unconnected, so a\npreset covers every node here",
                     "value_type": "str"
                 },
                 "1": {
-                    "name": "width",
-                    "value": 100,
-                    "value_type": "int"
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
                 },
                 "2": {
-                    "name": "font size",
-                    "value": "24",
-                    "value_type": "str"
-                }
-            }
-        },
-        "9": {
-            "init": "comment which preset was recalled",
-            "name": "comment",
-            "id": 570,
-            "position_x": 476,
-            "position_y": 470,
-            "width": 162,
-            "height": 30,
-            "visibility": "show_all",
-            "draggable": true,
-            "presentation_state": "show_all",
-            "properties": {
-                "0": {
-                    "name": "text",
-                    "value": "which preset was recalled",
-                    "value_type": "str"
+                    "name": "width",
+                    "value": 216,
+                    "value_type": "int"
                 },
-                "1": {
-                    "name": "font size",
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
                     "value": "24",
                     "value_type": "str"
                 }
             },
-            "comment": "which preset was recalled"
+            "text": "the outlet is unconnected, so a\npreset covers every node here"
         },
-        "10": {
+        "11": {
             "name": "close",
-            "id": 607,
+            "id": 644,
             "position_x": 24,
-            "position_y": 492,
+            "position_y": 350,
             "width": 88,
             "height": 44,
             "visibility": "show_all",
@@ -303,8 +338,8 @@
             "source_node": 348,
             "source_node_name": "",
             "source_output_index": 0,
-            "source_output_name": "",
-            "dest_node": 533,
+            "source_output_name": "message out",
+            "dest_node": 422,
             "dest_node_name": "",
             "dest_input_index": 0,
             "dest_input_name": ""

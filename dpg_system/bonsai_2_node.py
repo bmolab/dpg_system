@@ -302,6 +302,9 @@ class BonsaiServer:
 
 class Bonsai2ChatNode(Node):
     # shown in the layout in place of the tag that ends a thought
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     thought_gap = ' '      # the model writes its own blank line after </think>
 
     bonsai_nodes = []

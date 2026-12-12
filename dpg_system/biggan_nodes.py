@@ -227,6 +227,9 @@ class ClassParser:
 
 
 class BigGANNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return BigGANNode(name, data, args)
@@ -604,6 +607,9 @@ class ClassInjectNode(Node):
     The result is rescaled to total 1 and sent as [class, weight, ...] on each
     incoming mix, and at once on each injection.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     @staticmethod
     def factory(name, data, args=None):
@@ -718,6 +724,9 @@ class LatentWalkerNode(Node):
     the directions are all at right angles, so the controls do not interfere.
     'directions' (option) picks another set of those directions.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     @staticmethod
     def factory(name, data, args=None):

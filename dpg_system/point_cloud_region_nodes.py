@@ -885,6 +885,11 @@ class PointCloudRegionsNode(PointCloudNode):
     keeps it. It can also live in an .npz of its own: 'save' / 'load'; with
     'path' set, saving the patch rewrites that file too, and a patch that
     holds no map loads it from there."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+    # save_custom also writes the map file; load_custom defers to post_load
+    preset_custom = False
+
 
     @staticmethod
     def factory(name, data, args=None):

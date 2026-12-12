@@ -192,6 +192,9 @@ class _VoxelGrid:
 class PointCloudNode(Node):
     """Shared plumbing: pull an (N, 3) float32 cloud (raw or cloud-frame dict)
     off the trigger input, keep its metadata, and re-wrap on send."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     in_raw = None    # the frame exactly as received (for passthrough)
     in_meta = {}     # metadata of the current frame ({} for raw input)

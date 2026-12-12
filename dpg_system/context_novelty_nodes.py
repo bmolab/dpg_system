@@ -703,6 +703,9 @@ class VoiceScheduler:
 
 
 class ContextNoveltyNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     nlp = None
 
     @staticmethod

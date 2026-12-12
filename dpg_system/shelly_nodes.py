@@ -119,6 +119,10 @@ class ShellyRPCError(Exception):
 
 
 class ShellyNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+    preset_exclude = ('device',)
+
     @staticmethod
     def factory(name, data, args=None):
         node = ShellyNode(name, data, args)

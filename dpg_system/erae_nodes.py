@@ -135,6 +135,10 @@ def _rgb7(values):
 
 class EraeNode(MidiDeviceNode):
     """erae - Embodme Erae 2 finger stream and display, via the Erae API."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+    preset_exclude = ('in port', 'out port')
+
 
     @staticmethod
     def factory(name, data, args=None):
@@ -556,6 +560,9 @@ class FingerZonesNode(Node):
     index finger into the middle one). The circles go out as an image, to draw
     on the pad under the halos.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     @staticmethod
     def factory(name, data, args=None):

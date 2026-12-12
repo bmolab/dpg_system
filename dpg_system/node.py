@@ -3455,12 +3455,46 @@ class Node:
         self.message_handlers[label] = self.property_message
         return new_option
 
+    # A class opting in with preset_widgets = True has a presets node (in its
+    # default 'ui' mode) store and restore every input widget and property.
+    # Options are left out: they hold setup (hosts, passwords, devices), not
+    # performance state. Restoring fires widget callbacks for changed values
+    # only, as restore_properties does.
+    preset_widgets = False
+    # With preset_widgets, a preset also carries what save_custom writes (drawn
+    # curves, mode tables, sample paths...), restored through load_custom.
+    # Set False where save_custom has side effects or load_custom defers.
+    preset_custom = True
+    # Widget labels a preset leaves alone: device and port pickers, connection
+    # switches, status read-outs. 'show options' is always left alone.
+    preset_exclude = ()
+
     def get_preset_state(self):
         preset = {}
+        if self.preset_widgets:
+            properties_container = {}
+            excluded = set(self.preset_exclude) | {'show options'}
+            for port in list(self.inputs) + list(self.properties):
+                if port.widget is None or port.widget.widget in ('button', 'label', 'spacer', 'text_display'):
+                    continue
+                if port.widget._label.strip('#') in excluded:
+                    continue
+                port_container = {}
+                port.save(port_container)
+                if 'name' in port_container and 'value' in port_container:
+                    properties_container[len(properties_container)] = port_container
+            if properties_container:
+                preset['properties'] = properties_container
+            if self.preset_custom:
+                self.save_custom(preset)
         return preset
 
     def set_preset_state(self, preset):
-        pass
+        if self.preset_widgets and isinstance(preset, dict):
+            if self.preset_custom:
+                self.restore_properties(preset)
+            elif 'properties' in preset:
+                self.restore_properties({'properties': preset['properties']})
 
     # label -> help file stem, loaded once from help/help_index.json. Lets one
     # help patch serve a whole family of node names without setting

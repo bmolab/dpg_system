@@ -58,6 +58,9 @@ class GangStreamNode(Node):
     triggers_execution is consulted when data is received, so retargeting it
     is just an assignment.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     def __init__(self, label: str, data, args):
         super().__init__(label, data, args)

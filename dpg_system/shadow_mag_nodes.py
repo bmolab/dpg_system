@@ -276,6 +276,9 @@ class ShadowMagCorrectNode(Node):
     re-correct the pose already held. Numpy in gives numpy out, so it sits
     in a render chain unchanged; a tensor in stays a tensor, so t.optimize can
     trace a loss back through it."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return ShadowMagCorrectNode(name, data, args)
@@ -553,6 +556,9 @@ class ShadowHeadingAdjustNode(Node):
     eye before learning it. Swing and phase are the same correction as shadow_mag_correct's yaw
     weights; the 'yaw weights' outlet gives them (42 numbers, yaw slots filled) to seed t.param.
     The offset has no counterpart there."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return ShadowHeadingAdjustNode(name, data, args)
@@ -617,6 +623,9 @@ class ElbowHingeNode(Node):
     learning cannot drift. 'fitted' fits the circle to the take inside the calculation,
     assuming nothing about the dancer's elbow - but a constant twist of the upper arm
     is invisible to it, and a correction learned against it can drift in roll."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return ElbowHingeNode(name, data, args)
@@ -690,6 +699,9 @@ class ElbowTurnNode(Node):
     and invisible to elbow_hinge's loss: measure it per take and feed it to
     shadow_mag_correct's 'turn' inlet. Positive: the inside of the elbow was turned up
     toward the ceiling."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return ElbowTurnNode(name, data, args)
@@ -779,6 +791,9 @@ class HangSymmetryNode(Node):
     and not each arm's splay. Seen in Shadow takes as a good T-pose with an asymmetric
     hang once the arms come down. A loss for t.optimize; shadow_mag_correct's 'hang'
     term is the correction it drives."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return HangSymmetryNode(name, data, args)
@@ -854,6 +869,9 @@ class BodyContactNode(Node):
     and forearms are measured from that SMPL body instead: the torso's width and its depth in
     front and behind follow its shape from hips to neck, and the forearm tapers to the wrist.
     The torso and arm options are then unused."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return BodyContactNode(name, data, args)
@@ -945,6 +963,9 @@ class PoseSymmetryNode(Node):
     which sees only the shared sideways shift of hanging arms, it constrains each arm on its
     own, at whatever arm configuration the pose has. A loss for t.optimize, alongside
     elbow_hinge and hang_symmetry; shadow_mag_correct is the correction it drives."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         return PoseSymmetryNode(name, data, args)

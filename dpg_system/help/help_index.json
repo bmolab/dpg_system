@@ -1247,6 +1247,12 @@
     "sampler_voice",
     "multi_voice_sampler"
   ],
+  "_panasonic_projector_nodes": [
+    "--- panasonic_projector_nodes.py ---"
+  ],
+  "panasonic_corner": [
+    "panasonic_corner"
+  ],
   "_shelly_nodes": [
     "--- shelly_nodes.py ---"
   ],

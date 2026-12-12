@@ -169,22 +169,39 @@ print(build('joy_stick', 'joy_stick - two values in one gesture', body, demo, li
 # -------------------------------------------------------------------- presets
 body = """These nodes remember the state of a patch, so you can put it back later.
 
-Click a numbered button to recall a stored state; hold and click, or use the 
-remember option, to store the current one into it. What gets remembered depends 
-on which of these you use, and that is the whole distinction between them.
+Click a numbered button to recall what is stored in it. SHIFT-click a button to 
+store the current state into it.
 
 THE NODES:
 
-presets      remember where the WIDGETS are - every slider, knob, toggle 
-             and number box in the patch
-snapshots    remember the state of the NODES themselves
+presets      remember widget values (remember: ui)
+snapshots    remember everything about each node (remember: nodes)
 states       the same as snapshots
-versions     the same as presets
-archive      the same as presets
+archive      remember the whole patch (remember: patch)
+versions     the same as archive
 
-Widget presets are the everyday case: a set of positions you can flip between 
-while working, and the thing you want when someone is performing with the patch. 
-Node snapshots go deeper, capturing state that is not on the surface.
+They are one node; the name only sets the starting 'remember' option.
+
+WHAT IS REMEMBERED - the 'remember' option:
+
+ui      the values of widgets: sliders, knobs, toggles, number boxes, menus, 
+        and the settings of nodes that support presets (corner values, synth 
+        controls, model settings...). Setup is left alone: hosts, passwords, 
+        devices and ports are not stored. This is the everyday case.
+nodes   every widget, property AND option of each node, setup included.
+patch   the whole patch. Recalling rebuilds it as it was, adding and removing 
+        nodes and connections.
+
+Changing 'remember' empties every slot, because what is stored no longer fits.
+
+WHICH NODES:
+With the outlet unconnected, a preset covers every node in the patch. Connect 
+the outlet to an inlet of a node - any inlet - and it covers only the nodes 
+connected that way. Nothing is sent through those connections; they only say 
+which nodes belong to the presets node.
+
+Recalling sets each widget the way your hand would, so the node acts on it: a 
+projector corner moves, a plug switches, a synth changes.
 
 SYNTAX:
 presets <count: int>
@@ -197,43 +214,41 @@ The argument sets how many slots there are. The default is 8.
 INPUTS and PARAMETERS:
 
 in:
-Recall a preset by number. Sending 3 here is the same as clicking the third 
-button - which is how a patch recalls its own presets, from a sequencer, 
-a key, or an incoming message.
+A number recalls that preset: sending 3 is the same as clicking the third 
+button. This is how a patch recalls its own presets, from a sequencer, a key, 
+or an incoming message.
 
-remember:
-The store mode. With this on, clicking a slot WRITES the current state into it 
-rather than recalling it. Turn it off again once you have stored what you 
-wanted, or you will overwrite a preset the next time you try to recall one.
-
-OUTPUTS: 
+OUTPUTS:
 
 out:
-The number of the preset that was just recalled, so the rest of the patch can 
-follow along - to change a label, or to trigger something that belongs with 
-that state.
+Sends nothing. Connect it to the nodes the presets should cover.
 
-WHAT IS ACTUALLY SAVED:
-Presets are stored with the patch, so they survive being saved and reopened. 
-Store deliberately: because "remember" is a mode rather than a separate 
-gesture, the commonest way to lose a preset is to leave it switched on and then 
-click a slot expecting to recall."""
+OPTIONS:
+
+remember:
+ui, nodes or patch, as above.
+
+SAVED WITH THE PATCH:
+Presets are stored in the patch file, so they survive being saved and reopened."""
 
 demo = [
-    {'key': 'pr', 'init': 'presets 8', 'pos': (30, 62), 'w': 130, 'h': 240},
-    {'key': 'c0', 'comment': True, 'text': 'move the sliders, tick remember,\nclick a slot to store the positions\nuntick, then click slots to recall',
-     'pos': (30, 315)},
-    {'key': 'sl1', 'init': 'slider 0.5', 'pos': (220, 62), 'w': 220, 'h': 60,
+    {'key': 'm2', 'init': 'message', 'pos': (30, 62), 'w': 60, 'h': 50,
+     'props': {'text in': '2', 'font size': '24'}},
+    {'key': 'c1', 'comment': True, 'text': 'recall preset 2', 'pos': (100, 75)},
+    {'key': 'pr', 'init': 'presets 8', 'pos': (30, 130), 'w': 130, 'h': 240},
+    {'key': 'c0', 'comment': True, 'text': 'move the sliders, SHIFT-click a\nbutton to store them there;\nclick a button to recall',
+     'pos': (30, 385)},
+    {'key': 'sl1', 'init': 'slider 0.5', 'pos': (240, 130), 'w': 220, 'h': 60,
      'props': {'min': 0.0, 'max': 1.0, 'format': '%.2f', 'width': 200}},
-    {'key': 'sl2', 'init': 'slider 0.5', 'pos': (220, 135), 'w': 220, 'h': 60,
+    {'key': 'sl2', 'init': 'slider 0.5', 'pos': (240, 203), 'w': 220, 'h': 60,
      'props': {'min': 0.0, 'max': 1.0, 'format': '%.2f', 'width': 200}},
-    {'key': 'tg', 'init': 'toggle', 'pos': (220, 210), 'w': 45, 'h': 42},
-    {'key': 'i1', 'init': 'int', 'pos': (30, 420), 'w': 127, 'h': 42, 'props': INT},
-    {'key': 'c3', 'comment': True, 'text': 'which preset was recalled', 'pos': (30, 470)},
+    {'key': 'tg', 'init': 'toggle', 'pos': (240, 278), 'w': 45, 'h': 42},
+    {'key': 'c2', 'comment': True, 'text': 'the outlet is unconnected, so a\npreset covers every node here',
+     'pos': (240, 385)},
 ]
-links = [('pr', '', 'i1', '')]
+links = [('m2', 'message out', 'pr', '')]
 print(build('presets', 'presets - store a state, and get it back', body, demo, links,
-            demo_width=470, text_width=790, text_height=640))
+            demo_width=490, text_width=790, text_height=900))
 
 # ------------------------------------------------- envelope, shape_sequencer
 body = """envelope is a curve you draw with the mouse and then read values from.

@@ -244,6 +244,9 @@ class MGLClusterBoxesNode(_ClickCommands, MGLNode):
     here. The options of the same names rebind each key. If mgl_regions
     shares the view, route 'ui' to one of them at a time: both would act on
     the same click."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     _vert_src = '''
         #version 330
@@ -584,6 +587,9 @@ class MGLRegionsNode(_ClickCommands, MGLNode):
     and all — are outlined at 'box level', whether or not any region holds
     them, so a box grain can be authored from this view alone. 'show boxes'
     turns that off."""
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     CURRENT_OUTLINE_RGB = (1.0, 1.0, 1.0)
     BOX_RGB = (0.7, 0.8, 1.0)

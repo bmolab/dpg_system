@@ -54,6 +54,9 @@ def register_scipy_nodes():
 
 
 class ScipyFindPeaksNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyFindPeaksNode(name, data, args)
@@ -112,6 +115,9 @@ class ScipyFindPeaksNode(Node):
 
 
 class ScipyFiltFiltNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     kinds = ['lowpass', 'highpass', 'bandpass', 'bandstop']
 
     @staticmethod
@@ -177,6 +183,9 @@ class ScipyFiltFiltNode(Node):
 
 
 class ScipyKDTreeNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyKDTreeNode(name, data, args)
@@ -234,6 +243,9 @@ class ScipyKDTreeNode(Node):
 
 
 class ScipyCubicSplineNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     boundaries = ['not-a-knot', 'natural', 'clamped', 'periodic']
 
     @staticmethod
@@ -315,6 +327,9 @@ class ScipyCubicSplineNode(Node):
 
 
 class ScipyResampleNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyResampleNode(name, data, args)
@@ -351,6 +366,9 @@ class ScipyResampleNode(Node):
 class ScipySpectrumNode(Node):
     # scipy.spectrogram: power at every frequency for each moment; scipy.welch: the
     # average over the whole signal, steadier than a single spectrum
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipySpectrumNode(name, data, args)
@@ -405,6 +423,9 @@ class ScipySpectrumNode(Node):
 
 
 class ScipyLabelNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyLabelNode(name, data, args)
@@ -450,6 +471,9 @@ class ScipyLabelNode(Node):
 class ScipyImageFilterNode(Node):
     # gaussian_filter: a smooth blur, sigma wide; median_filter: each value replaced
     # by the median of its neighbourhood, which removes spikes and keeps edges
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     modes = ['reflect', 'nearest', 'wrap', 'constant']
 
     @staticmethod
@@ -520,6 +544,9 @@ def quaternions_from(value):
 
 
 class ScipySlerpNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipySlerpNode(name, data, args)
@@ -565,6 +592,9 @@ class ScipySlerpNode(Node):
 
 
 class ScipyRotationMeanNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyRotationMeanNode(name, data, args)
@@ -594,6 +624,9 @@ class ScipyRotationMeanNode(Node):
 
 
 class ScipyAlignVectorsNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyAlignVectorsNode(name, data, args)
@@ -641,6 +674,9 @@ class ScipyAlignVectorsNode(Node):
 
 
 class ScipyRotationApplyNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyRotationApplyNode(name, data, args)
@@ -675,6 +711,9 @@ class ScipyRotationApplyNode(Node):
 
 
 class ScipyCircularNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyCircularNode(name, data, args)
@@ -722,6 +761,9 @@ class ScipyCircularNode(Node):
 
 
 class ScipyHilbertNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyHilbertNode(name, data, args)
@@ -765,6 +807,9 @@ class ScipyHilbertNode(Node):
 
 
 class ScipyDetrendNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyDetrendNode(name, data, args)
@@ -793,6 +838,9 @@ class ScipyDetrendNode(Node):
 
 
 class ScipyConvexHullNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyConvexHullNode(name, data, args)
@@ -829,6 +877,9 @@ class ScipyConvexHullNode(Node):
 
 
 class ScipyKMeansNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyKMeansNode(name, data, args)
@@ -880,6 +931,9 @@ class ScipyKMeansNode(Node):
 
 
 class ScipyProcrustesNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyProcrustesNode(name, data, args)
@@ -920,6 +974,9 @@ class ScipyProcrustesNode(Node):
 class ScipyCurveFitNode(Node):
     # the formula is typed by the patch's author, and only numpy's functions are
     # available to it - no Python builtins
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     functions = {name: getattr(np, name) for name in
                  ['exp', 'log', 'log10', 'log2', 'sqrt', 'sin', 'cos', 'tan', 'arctan', 'arcsin', 'arccos',
                   'tanh', 'sinh', 'cosh', 'abs', 'sign', 'pi', 'e', 'power', 'maximum', 'minimum']}
@@ -1011,6 +1068,9 @@ class ScipyAssignmentNode(Node):
     # pairs the points of one frame with the reference (or the last frame) so that
     # the total distance moved is as small as possible; with track on, identities
     # carry from frame to frame
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyAssignmentNode(name, data, args)
@@ -1085,6 +1145,9 @@ class ScipyAssignmentNode(Node):
 
 
 class ScipyGridDataNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     methods = ['linear', 'nearest', 'cubic', 'smooth']
 
     @staticmethod
@@ -1167,6 +1230,9 @@ class ScipyGridDataNode(Node):
 
 
 class ScipyCorrelateLagNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyCorrelateLagNode(name, data, args)
@@ -1214,6 +1280,9 @@ class ScipyCorrelateLagNode(Node):
 
 
 class ScipyCoherenceNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyCoherenceNode(name, data, args)
@@ -1253,6 +1322,9 @@ class ScipyCoherenceNode(Node):
 
 
 class ScipyLocalMaximaNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyLocalMaximaNode(name, data, args)
@@ -1299,6 +1371,9 @@ class ScipyLocalMaximaNode(Node):
 
 
 class ScipyZScoreNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyZScoreNode(name, data, args)
@@ -1332,6 +1407,9 @@ class ScipyZScoreNode(Node):
 
 
 class ScipyLinregressNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipyLinregressNode(name, data, args)
@@ -1370,6 +1448,9 @@ class ScipyLinregressNode(Node):
 
 
 class ScipySpearmanNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     @staticmethod
     def factory(name, data, args=None):
         node = ScipySpearmanNode(name, data, args)
@@ -1401,6 +1482,9 @@ class ScipySpearmanNode(Node):
 
 
 class ScipyEntropyNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     bases = {'bits (2)': 2.0, 'natural (e)': np.e, 'digits (10)': 10.0}
 
     @staticmethod

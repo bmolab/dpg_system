@@ -196,6 +196,9 @@ class AdaptiveSmoother:
 class MindRoveNode(Node):
     # one SDK session per source: a second node on the same armband would
     # steal the first one's samples
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     sources_in_use = {}
 
     @staticmethod

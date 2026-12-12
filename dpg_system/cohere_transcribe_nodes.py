@@ -337,6 +337,10 @@ class CohereEngine:
 # ─────────────────────────────────────────────────────────────────────────────
 
 class CohereTranscribeNode(SignalTap, Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+    preset_exclude = ('audio device',)
+
     @staticmethod
     def factory(name, data, args=None):
         return CohereTranscribeNode(name, data, args)

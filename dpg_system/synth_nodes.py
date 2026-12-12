@@ -181,6 +181,9 @@ class SynthNode(Node):
     reorder units but never replace them, so oscillator phase, filter state and
     envelope stage survive repatching.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     def __init__(self, label: str, data, args):
         super().__init__(label, data, args)
@@ -4782,6 +4785,9 @@ class ShapeModesNode(Node):
     -- wants a shell element to do properly, since bricks lock in
     bending unless several sit across the wall.
     """
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
 
     @staticmethod
     def factory(name, data, args=None):

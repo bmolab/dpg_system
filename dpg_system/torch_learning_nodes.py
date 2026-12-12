@@ -41,6 +41,10 @@ class TorchParamNode(TorchDeviceDtypeNode):
     # back here. With a range, the numbers ease toward its ends instead of being
     # clipped. With a path, they are kept in a .pt file and read back when the
     # patch loads.
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+    preset_exclude = ('device', 'dtype')
+
     @staticmethod
     def factory(name, data, args=None):
         node = TorchParamNode(name, data, args)
@@ -241,6 +245,9 @@ class TorchOptimizeNode(TorchNode):
     # 'again'. A step changes the numbers, and the loss has to be worked out
     # afresh before the next step: 'again' asks for that, so wire it back to the
     # t.param nodes (or to whatever starts the patch's calculation).
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     optimizers = {'adam': torch.optim.Adam, 'adamw': torch.optim.AdamW,
                   'sgd': torch.optim.SGD, 'rmsprop': torch.optim.RMSprop}
 

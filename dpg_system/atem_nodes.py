@@ -39,6 +39,10 @@ _RATE_SETTERS = {'mix': 'setTransitionMixRate', 'dip': 'setTransitionDipRate',
 
 
 class AtemSwitcherNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+    preset_exclude = ('connect', 'status', 'show_connection_options')
+
     @staticmethod
     def factory(name, data, args=None):
         node = AtemSwitcherNode(name, data, args)

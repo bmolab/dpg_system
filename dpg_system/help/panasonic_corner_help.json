@@ -1,0 +1,591 @@
+{
+    "height": 1121,
+    "width": 2237,
+    "position": [
+        100,
+        100
+    ],
+    "id": 903,
+    "name": "panasonic_corner_help",
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/panasonic_corner_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment panasonic_corner - projector corner correction",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 574,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "panasonic_corner - projector corner correction",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "panasonic_corner - projector corner correction"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 1389,
+            "position_y": 45,
+            "width": 808,
+            "height": 1016,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "Move the four corners of a Panasonic projector's image from the patch, to fit it to a screen or a surface.\n\nTHE NODE:\n\npanasonic_corner   the corner correction of one projector\n\nBuilt for the PT-VMZ60 / VMZ50 family (also VMW60, VMW50, BMX50, VMZ40).\n\nWHY NOT PJLINK:\nPJLink only covers power, input, mute and status - it has no geometry. This node uses Panasonic's own command protocol on port 1024, the one Panasonic's control software uses. The projector's NETWORK menu must have COMMAND CONTROL on.\n\nTHE LOGIN:\nThe projector asks for a login on port 1024 even when every password in its SECURITY menu is off. It is the projector's web-page account: put its user name and password in the node's options. The user name defaults to dispadmin. The status line says 'projector needs a password' or 'password wrong' when the login is the problem. The password is saved with your patch, so keep that in mind before sharing one.\n\nTHE EIGHT CORNER INPUTS:\nEach corner moves horizontally (H) and vertically (V). The numbers are how far the corner is pulled IN toward the middle of the image, in projector pixels: 0 is no correction. On a VMZ (1920 x 1200) H goes to 480 and V to 300; set the 'model' option for a VMW or BMX.\n\nCorners are as seen on the screen, provided the projector's PROJECTION METHOD matches how it is mounted (FRONT/CEILING for a ceiling mount).\n\nThe corrections only show while the projector's GEOMETRY mode is CORNER CORRECTION. Set that once in the projector's menu; there is no command for it.\n\nOPENING A PATCH DOES NOT MOVE THE IMAGE:\nThe node reads the projector's own corner values when it is created and shows them on the inputs. To push the values saved in the patch instead, send 'send'.\n\nDragging is safe: only the latest value of each corner is sent, so a fast drag never queues up a backlog of commands.\n\nPRESETS:\nLink a presets node's outlet to any inlet of the node. Shift-click a preset button to store the eight corners; click it to recall them. Only corners that differ are sent. The options (host, password, user, model) are not stored.\n\nEVERYTHING ELSE: 'cmd':\n'cmd <command>' sends any command from Panasonic's command list for the model\nand sends the projector's reply to 'reply':\n\ncmd QPW              power: 001 on, 000 standby\ncmd VXX:KSHI1=+00010 horizontal keystone\ncmd OSH:1            shutter closed (OSH:0 opens it)\n\nAll network calls run on a worker thread one at a time, so a slow or missing projector never stalls the patch. Errors show in the status line.\n\nSYNTAX:\npanasonic_corner <host> [password]\n\nEXAMPLE:\npanasonic_corner 10.1.1.141\n\nINPUTS and PARAMETERS:\n\nupper left H ... lower right V:\nHow far each corner is pulled in, horizontally (H) or vertically (V).\n\nin:\nread / bang (read the projector's values now); send (push the inputs' values);\nreset (all corners to 0); cmd <command>; host <host>.\n\nOPTIONS:\n\nhost, password, user (default dispadmin), model (sets the corner ranges), print debug (every command and reply in the console).\n\nOUTPUTS:\n\ncorners:\nThe eight inward amounts, in input order, after each read.\n\nreply:\nThe projector's reply to a 'cmd'.\n\nRELATED:\npjlink_projector for power and input on any PJLink projector; presets.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 800,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1000,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "Move the four corners of a Panasonic projector's image from the patch, to fit it to a screen or a surface.\n\nTHE NODE:\n\npanasonic_corner   the corner correction of one projector\n\nBuilt for the PT-VMZ60 / VMZ50 family (also VMW60, VMW50, BMX50, VMZ40).\n\nWHY NOT PJLINK:\nPJLink only covers power, input, mute and status - it has no geometry. This node uses Panasonic's own command protocol on port 1024, the one Panasonic's control software uses. The projector's NETWORK menu must have COMMAND CONTROL on.\n\nTHE LOGIN:\nThe projector asks for a login on port 1024 even when every password in its SECURITY menu is off. It is the projector's web-page account: put its user name and password in the node's options. The user name defaults to dispadmin. The status line says 'projector needs a password' or 'password wrong' when the login is the problem. The password is saved with your patch, so keep that in mind before sharing one.\n\nTHE EIGHT CORNER INPUTS:\nEach corner moves horizontally (H) and vertically (V). The numbers are how far the corner is pulled IN toward the middle of the image, in projector pixels: 0 is no correction. On a VMZ (1920 x 1200) H goes to 480 and V to 300; set the 'model' option for a VMW or BMX.\n\nCorners are as seen on the screen, provided the projector's PROJECTION METHOD matches how it is mounted (FRONT/CEILING for a ceiling mount).\n\nThe corrections only show while the projector's GEOMETRY mode is CORNER CORRECTION. Set that once in the projector's menu; there is no command for it.\n\nOPENING A PATCH DOES NOT MOVE THE IMAGE:\nThe node reads the projector's own corner values when it is created and shows them on the inputs. To push the values saved in the patch instead, send 'send'.\n\nDragging is safe: only the latest value of each corner is sent, so a fast drag never queues up a backlog of commands.\n\nPRESETS:\nLink a presets node's outlet to any inlet of the node. Shift-click a preset button to store the eight corners; click it to recall them. Only corners that differ are sent. The options (host, password, user, model) are not stored.\n\nEVERYTHING ELSE: 'cmd':\n'cmd <command>' sends any command from Panasonic's command list for the model\nand sends the projector's reply to 'reply':\n\ncmd QPW              power: 001 on, 000 standby\ncmd VXX:KSHI1=+00010 horizontal keystone\ncmd OSH:1            shutter closed (OSH:0 opens it)\n\nAll network calls run on a worker thread one at a time, so a slow or missing projector never stalls the patch. Errors show in the status line.\n\nSYNTAX:\npanasonic_corner <host> [password]\n\nEXAMPLE:\npanasonic_corner 10.1.1.141\n\nINPUTS and PARAMETERS:\n\nupper left H ... lower right V:\nHow far each corner is pulled in, horizontally (H) or vertically (V).\n\nin:\nread / bang (read the projector's values now); send (push the inputs' values);\nreset (all corners to 0); cmd <command>; host <host>.\n\nOPTIONS:\n\nhost, password, user (default dispadmin), model (sets the corner ranges), print debug (every command and reply in the console).\n\nOUTPUTS:\n\ncorners:\nThe eight inward amounts, in input order, after each read.\n\nreply:\nThe projector's reply to a 'cmd'.\n\nRELATED:\npjlink_projector for power and input on any PJLink projector; presets."
+        },
+        "3": {
+            "name": "text_block",
+            "id": 348,
+            "annotation": true,
+            "position_x": 1080,
+            "position_y": 44,
+            "width": 218,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "put the projector login in the\nnode options first",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 210,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "put the projector login in the\nnode options first"
+        },
+        "4": {
+            "name": "message",
+            "id": 385,
+            "position_x": 30,
+            "position_y": 100,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "read",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "5": {
+            "name": "message",
+            "id": 422,
+            "position_x": 30,
+            "position_y": 156,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "send",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "6": {
+            "name": "message",
+            "id": 459,
+            "position_x": 30,
+            "position_y": 212,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "reset",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "7": {
+            "name": "message",
+            "id": 496,
+            "position_x": 30,
+            "position_y": 268,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "cmd QPW",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "8": {
+            "name": "text_block",
+            "id": 533,
+            "annotation": true,
+            "position_x": 1080,
+            "position_y": 330,
+            "width": 218,
+            "height": 52,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "'read': the projector's values\n'send': push these inputs\n'reset': all corners to 0",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 210,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 36,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "'read': the projector's values\n'send': push these inputs\n'reset': all corners to 0"
+        },
+        "9": {
+            "name": "presets",
+            "id": 570,
+            "position_x": 250,
+            "position_y": 70,
+            "width": 52,
+            "height": 98,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {},
+            "init": "presets 4"
+        },
+        "10": {
+            "name": "text_block",
+            "id": 607,
+            "annotation": true,
+            "position_x": 1080,
+            "position_y": 100,
+            "width": 218,
+            "height": 40,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "shift-click: store the corners\nclick: recall them",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 210,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 24,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "shift-click: store the corners\nclick: recall them"
+        },
+        "11": {
+            "name": "panasonic_corner",
+            "id": 644,
+            "position_x": 250,
+            "position_y": 240,
+            "width": 172,
+            "height": 182,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {},
+            "init": "panasonic_corner 10.1.1.141",
+            "highlight": true
+        },
+        "12": {
+            "name": "text_block",
+            "id": 681,
+            "annotation": true,
+            "position_x": 1080,
+            "position_y": 590,
+            "width": 274,
+            "height": 52,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "each input: how far that corner\nis pulled in toward the middle.\nOpening this page never moves the image",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 266,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 36,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "text": "each input: how far that corner\nis pulled in toward the middle.\nOpening this page never moves the image"
+        },
+        "13": {
+            "name": "text_display",
+            "id": 718,
+            "position_x": 620,
+            "position_y": 240,
+            "width": 434,
+            "height": 90,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 420,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 60,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 10,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "14": {
+            "init": "comment 'corners': the eight values, after each read",
+            "name": "comment",
+            "id": 755,
+            "position_x": 1080,
+            "position_y": 392,
+            "width": 279,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "'corners': the eight values, after each read",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "'corners': the eight values, after each read"
+        },
+        "15": {
+            "name": "text_display",
+            "id": 792,
+            "position_x": 620,
+            "position_y": 410,
+            "width": 434,
+            "height": 90,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "width",
+                    "value": 420,
+                    "value_type": "int"
+                },
+                "1": {
+                    "name": "height",
+                    "value": 60,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "max_lines",
+                    "value": 10,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "autoscroll",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "4": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "16": {
+            "init": "comment 'reply': the answer to a cmd",
+            "name": "comment",
+            "id": 829,
+            "position_x": 1080,
+            "position_y": 520,
+            "width": 181,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "'reply': the answer to a cmd",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "'reply': the answer to a cmd"
+        },
+        "17": {
+            "name": "close",
+            "id": 866,
+            "position_x": 24,
+            "position_y": 530,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 570,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 644,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "upper left H"
+        },
+        "1": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 644,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "2": {
+            "source_node": 422,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 644,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "3": {
+            "source_node": 459,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 644,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "4": {
+            "source_node": 496,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "message out",
+            "dest_node": 644,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "in"
+        },
+        "5": {
+            "source_node": 644,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "corners",
+            "dest_node": 718,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        },
+        "6": {
+            "source_node": 644,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "reply",
+            "dest_node": 792,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": ""
+        }
+    }
+}

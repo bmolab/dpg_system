@@ -52,6 +52,9 @@ def truncate_to_sampleable(entries, top_k, top_p, min_p):
 
 
 class Gemma4ChatNode(Node):
+    # presets: see Node.preset_widgets
+    preset_widgets = True
+
     gemma_nodes = []
 
     # one shared model per size/path across all gemma_4 instances
