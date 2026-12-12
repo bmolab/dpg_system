@@ -27,8 +27,7 @@ from scipy import signal as scipy_signal
 
 def _mps_sinc(x: torch.Tensor) -> torch.Tensor:
     if x.is_mps:
-        return torch.where(
-            x == 0,
+        return torch.where(x == 0,
             torch.ones_like(x),
             torch.sin(torch.pi * x) / (torch.pi * x),
         )

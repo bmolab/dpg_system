@@ -1887,6 +1887,7 @@ class MGLShapeNode(MGLNode):
         self.texture_input = self.add_input('texture')
         self.vbo = None
         self.ibo = None
+        self.cbo = None     # optional per-vertex colour buffer (render_geometry)
         self.vao = None
         self.prog = None
         # Internal texture for numpy/torch array input
@@ -1902,7 +1903,9 @@ class MGLShapeNode(MGLNode):
     def create_geometry(self):
         return None, None
 
-    def render_geometry(self, vertices, indices=None):
+    def render_geometry(self, vertices, indices=None, colors=None):
+        """colors: optional (N, 3) float32 per-vertex RGB, bound to the
+        default shader's in_color from a second buffer."""
         if self.ctx is not None and vertices is not None and len(vertices) > 0:
             inner_ctx = self.ctx.ctx
 
@@ -1932,11 +1935,19 @@ class MGLShapeNode(MGLNode):
                 self.ibo = None
                 
             self.prog = self.ctx.default_shader
-            
+
+            if getattr(self, 'cbo', None) is not None:
+                self.cbo.release()
+                self.cbo = None
+            content = [(self.vbo, '3f 3f 2f', 'in_position', 'in_normal', 'in_texcoord')]
+            if colors is not None:
+                self.cbo = inner_ctx.buffer(np.ascontiguousarray(colors, dtype='f4').tobytes())
+                content.append((self.cbo, '3f', 'in_color'))
+
             if self.ibo is not None:
-                self.vao = inner_ctx.vertex_array(self.prog, [(self.vbo, '3f 3f 2f', 'in_position', 'in_normal', 'in_texcoord')], self.ibo)
+                self.vao = inner_ctx.vertex_array(self.prog, content, self.ibo)
             else:
-                self.vao = inner_ctx.vertex_array(self.prog, [(self.vbo, '3f 3f 2f', 'in_position', 'in_normal', 'in_texcoord')])
+                self.vao = inner_ctx.vertex_array(self.prog, content)
 
     def handle_shape_params(self):
         pass
@@ -2034,6 +2045,10 @@ class MGLShapeNode(MGLNode):
             if 'point_weight_scale' in self.prog:
                 # GL zero-initialises uniforms, so every shape node must set it
                 self.prog['point_weight_scale'].value = float(getattr(self, '_point_weight_scale', 1.0))
+            if 'vertex_colors' in self.prog:
+                # shared program: uniforms persist between nodes, so every
+                # shape node sets it (only a coloured point cloud turns it on)
+                self.prog['vertex_colors'].value = bool(getattr(self, '_vertex_colors', False))
 
             # Texturing
             tex = self.texture_input()
@@ -2835,12 +2850,15 @@ class MGLPointCloudNode(MGLShapeNode):
             data = self.points_input()
             weights = None
             voxel_size = None
+            colors = None
             if isinstance(data, dict):
                 # cloud-frame convention (point_cloud_nodes): per-point 0..1
                 # weights (e.g. pc_voxel occupancy) and the voxel size (metres,
                 # float or (x, y, z)) ride alongside the points
                 weights = data.get('weights')
                 voxel_size = data.get('voxel_size')
+                # per-point RGB 0..1 (e.g. from depth_colorize)
+                colors = data.get('colors')
                 data = data.get('point_cloud')
             if data is not None:
                 # Convert to numpy float32
@@ -2856,7 +2874,18 @@ class MGLPointCloudNode(MGLShapeNode):
                     data = data.reshape(-1, 3)
 
                 if data.ndim == 2 and data.shape[1] == 3:
-                    data, weights = self._drop_non_finite(data, weights)
+                    c = None
+                    if colors is not None:
+                        try:
+                            c = np.asarray(colors, dtype=np.float32).reshape(-1, 3)
+                        except (TypeError, ValueError):
+                            c = None
+                        # one colour per point or none: a node between the
+                        # colorizer and here that drops points leaves the
+                        # colours stale, and they would land on the wrong points
+                        if c is not None and c.shape[0] != data.shape[0]:
+                            c = None
+                    data, weights, c = self._drop_non_finite(data, weights, c)
                     w = None
                     if weights is not None:
                         w = np.asarray(weights, dtype=np.float32).reshape(-1)
@@ -2877,11 +2906,11 @@ class MGLPointCloudNode(MGLShapeNode):
                             pass
                     # Single assignment, last: draw() either sees the whole of
                     # the previous frame or the whole of this one.
-                    self.frame = (data, w, vs)
+                    self.frame = (data, w, vs, c)
 
         super().execute()
 
-    def _drop_non_finite(self, points, weights):
+    def _drop_non_finite(self, points, weights, colors=None):
         """Remove points (and their weights) that are not finite.
 
         A NaN or inf coordinate produces a NaN gl_Position, and a NaN weight a
@@ -2897,7 +2926,7 @@ class MGLPointCloudNode(MGLShapeNode):
                 finite &= np.isfinite(w)
                 weights = w
         if finite.all():
-            return points, weights
+            return points, weights, colors
         dropped = int(finite.size - finite.sum())
         if dropped != self._reported_non_finite:
             # Reported on a change rather than every frame: a sensor that emits
@@ -2908,14 +2937,16 @@ class MGLPointCloudNode(MGLShapeNode):
         points = np.compress(finite, points, axis=0)
         if weights is not None:
             weights = np.compress(finite, weights, axis=0)
-        return points, weights
+        if colors is not None:
+            colors = np.compress(finite, colors, axis=0)
+        return points, weights, colors
 
     def draw(self):
         # Taken once. Everything below works off these locals, so a cloud
         # arriving mid-draw cannot change the geometry out from under it.
         frame = self.frame
         if self.ctx and frame is not None and frame is not self.built_frame:
-            points, weights, voxel_size = frame
+            points, weights, voxel_size, colors = frame
             count = points.shape[0]
 
             if count == 0:
@@ -2931,7 +2962,10 @@ class MGLPointCloudNode(MGLShapeNode):
                     self.vbo.release()
                 if self.ibo is not None:
                     self.ibo.release()
-                self.vao = self.vbo = self.ibo = self.prog = None
+                if self.cbo is not None:
+                    self.cbo.release()
+                self.vao = self.vbo = self.ibo = self.cbo = self.prog = None
+                self.colors_data = None
                 self.weights_data = weights
                 self.voxel_size_m = voxel_size
                 self.built_frame = frame
@@ -2948,7 +2982,8 @@ class MGLPointCloudNode(MGLShapeNode):
             # [N, 8] interleaved [x,y,z, nx,ny,nz, u,v]
             vertices = np.hstack([points, normals, uvs]).flatten().astype(np.float32)
 
-            self.render_geometry(vertices, indices=None)
+            self.render_geometry(vertices, indices=None, colors=colors)
+            self.colors_data = colors
             # Both describe the geometry now on the GPU, so the point size and
             # the weight mode can never be read off a different frame than the
             # buffer they are applied to.
@@ -2959,11 +2994,16 @@ class MGLPointCloudNode(MGLShapeNode):
         self._point_weight_flags = (self.WEIGHT_MODE_FLAGS.get(self.weights_input(), 0)
                                     if self.weights_data is not None else 0)
         self._points_additive = self.blend_input() == 'additive'
+        self._vertex_colors = getattr(self, 'colors_data', None) is not None
         try:
             self._point_weight_scale = max(0.0, float(self.weight_scale_input()))
         except (TypeError, ValueError):
             self._point_weight_scale = 1.0
         super().draw()
+        # The default shader is shared, and some of its users draw without
+        # going through MGLShapeNode.draw, so don't leave colours switched on.
+        if self._vertex_colors and self.prog is not None and 'vertex_colors' in self.prog:
+            self.prog['vertex_colors'].value = False
 
     def get_point_size(self):
         if (self.voxel_size_m is not None and self.voxel_size_draw_input()

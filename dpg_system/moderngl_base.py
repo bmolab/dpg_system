@@ -1317,9 +1317,14 @@ class MGLContext:
                 in vec3 in_position;
                 in vec3 in_normal;
                 in vec2 in_texcoord;
+                // Per-vertex RGB, read only when vertex_colors is set (the
+                // point cloud with a 'colors' entry). Other VAOs leave it
+                // unbound, so it is GL's generic (0, 0, 0, 1) for them.
+                in vec3 in_color;
                 out vec3 v_normal;
                 out vec3 v_pos;
                 out vec2 v_texcoord;
+                out vec3 v_color;
                 out float v_point_px;
                 void main() {
                     vec4 world_pos = M * vec4(in_position, 1.0);
@@ -1361,6 +1366,7 @@ class MGLContext:
                     v_normal = normal_matrix * in_normal;
                     v_pos = world_pos.xyz;
                     v_texcoord = in_texcoord;
+                    v_color = in_color;
                 }
             ''',
             fragment_shader='''
@@ -1374,7 +1380,9 @@ class MGLContext:
                 uniform bool round_points;
                 uniform int point_weight_mode;   // bit 1: size, bit 2: brightness
                 uniform float point_weight_scale;  // gain on the weight before its 0..1 clamp
+                uniform bool vertex_colors;      // multiply the colour by in_color
                 in float v_point_px;
+                in vec3 v_color;
                 
                 // Texturing
                 uniform sampler2D diffuse_map;
@@ -1412,6 +1420,9 @@ class MGLContext:
                     }
 
                     vec4 base_color = color;
+                    if (vertex_colors) {
+                        base_color.rgb *= v_color;
+                    }
                     float alpha = base_color.a * material_diffuse.a * material_ambient.a;
 
                     // Apply Texture
