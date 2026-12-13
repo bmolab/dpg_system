@@ -3596,6 +3596,8 @@ class XYPadNode(Node):
     """A 2D XY pad. Can be momentary (auto-returns to center) or persistent.
 
     Uses a plot with a visual drag point marker. Click and drag to set position.
+    Hold Option while dragging for fine adjustment: the dot then moves from
+    where it is, at a tenth of the mouse's travel, without jumping.
 
     Usage:
         xy_pad                - persistent, range -1.0 to 1.0
@@ -3613,6 +3615,7 @@ class XYPadNode(Node):
     ARROW_COLORS = [(255, 255, 0, 255), (0, 200, 255, 255), (255, 80, 200, 255),
                     (80, 255, 120, 255), (255, 150, 40, 255)]
     GUIDE_COLOR = (170, 170, 170, 200)
+    FINE_RATE = 0.1     # Option-drag moves the dot this fraction of the mouse
 
     @staticmethod
     def factory(name, data, args=None):
@@ -3628,6 +3631,11 @@ class XYPadNode(Node):
         self.marker_size = 8
         self.dragging = False
         self.mouse_was_down = False
+        # Option-drag: relative movement at FINE_RATE of the mouse's travel.
+        self.relative = False
+        self.relative_rate = 1.0
+        self.anchor_mouse = (0.0, 0.0)
+        self.anchor_value = (0.0, 0.0)
         self.last_x = 0.0
         self.last_y = 0.0
 
@@ -3810,19 +3818,26 @@ class XYPadNode(Node):
             self.mouse_was_down = mouse_down
 
             if mouse_down:
+                fine = Node.app.alt_down()
                 if just_pressed and not self.dragging and dpg.is_item_hovered(self.plot_tag):
                     # Mouse just pressed on our plot — start dragging
                     self.dragging = True
+                    self.relative = False
 
                 if self.dragging:
-                    # Read mouse position in plot data coordinates
-                    plot_pos = dpg.get_plot_mouse_pos()
-                    if plot_pos is not None:
-                        x = max(-self.range_val, min(self.range_val, plot_pos[0]))
-                        y = max(-self.range_val, min(self.range_val, plot_pos[1]))
-                        self._move_marker(x, y)
-                        self.y_output.send(y)
-                        self.x_output.send(x)
+                    if fine or self.relative:
+                        x, y = self._relative_position(fine)
+                    else:
+                        # Read mouse position in plot data coordinates
+                        plot_pos = dpg.get_plot_mouse_pos()
+                        if plot_pos is None:
+                            return
+                        x, y = plot_pos[0], plot_pos[1]
+                    x = max(-self.range_val, min(self.range_val, x))
+                    y = max(-self.range_val, min(self.range_val, y))
+                    self._move_marker(x, y)
+                    self.y_output.send(y)
+                    self.x_output.send(x)
             else:
                 if self.dragging:
                     self.dragging = False
@@ -3837,6 +3852,26 @@ class XYPadNode(Node):
                         self.x_output.send(self.last_x)
         except Exception:
             _log_frame_error_once(self)
+
+    def _relative_position(self, fine):
+        """Where the dot goes in a relative drag: moved from where it was
+        when the rate last changed, by the mouse's travel since then in
+        screen pixels -- so it keeps working off the pad. Changing the rate
+        (Option pressed or released) re-anchors, so the dot never jumps;
+        once relative, the rest of the drag stays relative for that reason."""
+        mouse = dpg.get_mouse_pos(local=False)
+        rate = self.FINE_RATE if fine else 1.0
+        if not self.relative or rate != self.relative_rate:
+            self.relative = True
+            self.relative_rate = rate
+            self.anchor_mouse = mouse
+            self.anchor_value = (self.last_x, self.last_y)
+        units_x = 2.0 * self.range_val / max(self.zoomed(self.pad_width), 1)
+        units_y = 2.0 * self.range_val / max(self.zoomed(self.pad_height), 1)
+        x = self.anchor_value[0] + (mouse[0] - self.anchor_mouse[0]) * units_x * rate
+        # Screen y grows downward; the pad's y grows upward.
+        y = self.anchor_value[1] - (mouse[1] - self.anchor_mouse[1]) * units_y * rate
+        return x, y
 
     def _range_changed(self):
         self.range_val = self.range_option()
