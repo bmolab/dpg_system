@@ -3597,7 +3597,8 @@ class XYPadNode(Node):
 
     Uses a plot with a visual drag point marker. Click and drag to set position.
     Hold Option while dragging for fine adjustment: the dot then moves from
-    where it is, at a tenth of the mouse's travel, without jumping.
+    where it is, at a tenth of the mouse's travel (Option+Shift: a hundredth),
+    without jumping.
 
     Usage:
         xy_pad                - persistent, range -1.0 to 1.0
@@ -3616,6 +3617,7 @@ class XYPadNode(Node):
                     (80, 255, 120, 255), (255, 150, 40, 255)]
     GUIDE_COLOR = (170, 170, 170, 200)
     FINE_RATE = 0.1     # Option-drag moves the dot this fraction of the mouse
+    FINER_RATE = 0.01   # Option+Shift-drag
 
     @staticmethod
     def factory(name, data, args=None):
@@ -3818,14 +3820,17 @@ class XYPadNode(Node):
             self.mouse_was_down = mouse_down
 
             if mouse_down:
-                fine = Node.app.alt_down()
+                # Option: a tenth of the mouse's travel; Option+Shift: a hundredth.
+                fine = None
+                if Node.app.alt_down():
+                    fine = self.FINER_RATE if Node.app.shift_down() else self.FINE_RATE
                 if just_pressed and not self.dragging and dpg.is_item_hovered(self.plot_tag):
                     # Mouse just pressed on our plot — start dragging
                     self.dragging = True
                     self.relative = False
 
                 if self.dragging:
-                    if fine or self.relative:
+                    if fine is not None or self.relative:
                         x, y = self._relative_position(fine)
                     else:
                         # Read mouse position in plot data coordinates
@@ -3857,10 +3862,10 @@ class XYPadNode(Node):
         """Where the dot goes in a relative drag: moved from where it was
         when the rate last changed, by the mouse's travel since then in
         screen pixels -- so it keeps working off the pad. Changing the rate
-        (Option pressed or released) re-anchors, so the dot never jumps;
+        (Option or Shift pressed or released) re-anchors, so the dot never jumps;
         once relative, the rest of the drag stays relative for that reason."""
         mouse = dpg.get_mouse_pos(local=False)
-        rate = self.FINE_RATE if fine else 1.0
+        rate = fine if fine is not None else 1.0
         if not self.relative or rate != self.relative_rate:
             self.relative = True
             self.relative_rate = rate

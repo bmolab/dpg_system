@@ -3586,6 +3586,9 @@ class App:
                     for node_editor in self.node_editors:
                         if node_editor.is_first_frame:
                             node_editor.first_frame()
+                    # Option-drag fine adjustment on sliders: before the
+                    # callbacks, and before the frame that sees a press.
+                    SliderFineDrag.poll()
                     jobs = dpg.get_callback_queue()  # retrieves and clears queue
                     try:
                         dpg.run_callbacks(jobs)

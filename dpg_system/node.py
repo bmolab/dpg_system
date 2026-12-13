@@ -1215,6 +1215,13 @@ class ScalarWidget(BasePropertyWidget):
         if self.max is not None and val > self.max: return self.max
         return val
 
+    def value_changed(self, uuid=-1, force=False):
+        # While an Option fine drag drives this slider, ImGui's own edits are
+        # not the value (see SliderFineDrag).
+        if getattr(self, 'fine_driven', False):
+            return
+        super().value_changed(uuid, force)
+
     def _get_limits(self, default_min, default_max):
         # Logic from original create() to determine dpg args
         mn = self.min if self.min is not None else default_min
@@ -1404,6 +1411,255 @@ class SliderInt(IntWidget):
         dpg.add_slider_int(label=self._label, width=self._zoomed(self.widget_width), tag=self.uuid,
                            user_data=self.node, default_value=self.default_value,
                            min_value=self.min, max_value=self.max)
+
+
+class SliderFineDrag:
+    """Option-drag on a slider for fine adjustment: the handle stops tracking
+    the mouse and moves at a tenth of its travel (Option+Shift: a hundredth).
+
+    ImGui sets an active slider's value from the mouse's position every
+    frame and draws its handle under the mouse, so it cannot be slowed from
+    outside. Instead, while Option is held over a slider, its range is
+    collapsed to the current value -- so ImGui's press and drag change
+    nothing -- and its own handle is made transparent while one is drawn at
+    the true position on the full track. The drag is then driven from here:
+    the value moves by the mouse's travel since the press, in pixels, scaled
+    by the rate, and is sent to the node directly (ImGui's callbacks are
+    ignored meanwhile: ScalarWidget.value_changed). It is not rounded to the
+    display format, and it keeps working past the ends of the slider.
+
+    Changing Option or Shift mid-drag re-anchors, so nothing jumps; with
+    Option gone the drag goes on, relative, at full speed. At a limit the
+    anchor follows, so turning back responds at once. On release the real
+    range and handle come back. App.run_loop calls poll() once a frame,
+    before the callbacks -- arming happens before the frame that sees the
+    press, since ImGui moves a slider in that same frame.
+    """
+    FINE_RATE = 0.1
+    FINER_RATE = 0.01
+    GRAB_PADDING = 2.0      # ImGui SliderBehaviorT's grab_padding
+    GRAB_MIN_SIZE = 4.0     # the app's mvStyleVar_GrabMinSize
+    GRAB_COLOR = (255, 255, 0, 255)
+    GRAB_ACTIVE_COLOR = (255, 255, 0, 128)
+
+    widget = None           # the armed slider
+    real_limits = None
+    saved_theme = None
+    value = None            # the value as driven here, unrounded
+    dragging = False
+    rate = None
+    anchor_mouse = None
+    anchor_value = None
+    hover_mouse = None      # the mouse where the press will be
+    hidden_theme = None
+    drawlist = None
+
+    @classmethod
+    def slider_kinds(cls):
+        return (SliderFloat, SliderInt, VerticalSliderFloat)
+
+    @classmethod
+    def poll(cls):
+        try:
+            cls._poll()
+        except Exception as exc:
+            print(f'slider fine drag: {exc}')
+            cls.disarm()
+
+    @classmethod
+    def _poll(cls):
+        app = Node.app
+        rate = None
+        if app.alt_down():
+            rate = cls.FINER_RATE if app.shift_down() else cls.FINE_RATE
+        pressed = dpg.is_mouse_button_down(0)
+        mouse = dpg.get_mouse_pos(local=False)
+        widget = cls.widget
+        if widget is not None:
+            if not dpg.does_item_exist(widget.uuid):
+                cls.forget()
+                return
+            if cls.dragging or (pressed and dpg.is_item_active(widget.uuid)):
+                if pressed:
+                    cls.drag(mouse, rate if rate is not None else 1.0)
+                    return
+                cls.dragging = False
+            if pressed:
+                # A press elsewhere while armed: stand down. (On the slider,
+                # wait for ImGui to make it active.)
+                if not cls.mouse_over(widget):
+                    cls.disarm()
+                return
+            if rate is None or not cls.mouse_over(widget):
+                cls.disarm()
+                return
+            cls.hold(widget, mouse)
+            return
+        if rate is None:
+            return
+        hovered = app.hovered_item
+        if not isinstance(hovered, cls.slider_kinds()):
+            return
+        if not pressed:
+            cls.arm(hovered)
+            cls.hold(hovered, mouse)
+        elif dpg.is_item_active(hovered.uuid):
+            # Option arriving during an ordinary drag: take it over here.
+            cls.arm(hovered)
+            cls.hover_mouse = mouse
+            cls.drag(mouse, rate)
+
+    @classmethod
+    def arm(cls, widget):
+        config = dpg.get_item_configuration(widget.uuid)
+        cls.widget = widget
+        cls.real_limits = (config['min_value'], config['max_value'])
+        cls.saved_theme = dpg.get_item_theme(widget.uuid)
+        cls.value = dpg.get_value(widget.uuid)
+        cls.dragging = False
+        cls.rate = None
+        widget.fine_driven = True
+        dpg.bind_item_theme(widget.uuid, cls._hidden_theme())
+
+    @classmethod
+    def hold(cls, widget, mouse):
+        """Armed, not pressed: follow the value (it may arrive from an inlet)
+        and keep the range collapsed onto it."""
+        value = dpg.get_value(widget.uuid)
+        if value is not None:
+            cls.value = value
+            dpg.configure_item(widget.uuid, min_value=value, max_value=value)
+        cls.hover_mouse = mouse
+        cls.draw_grab(active=False)
+
+    @classmethod
+    def drag(cls, mouse, rate):
+        widget = cls.widget
+        low, high = cls.real_limits
+        if not cls.dragging or rate != cls.rate:
+            cls.dragging = True
+            cls.rate = rate
+            cls.anchor_mouse = cls.hover_mouse if cls.hover_mouse is not None else mouse
+            cls.anchor_value = cls.value
+            cls.hover_mouse = None
+        vertical = isinstance(widget, VerticalSliderFloat)
+        axis = 1 if vertical else 0
+        travel = mouse[axis] - cls.anchor_mouse[axis]
+        if vertical:
+            travel = -travel    # up is more
+        per_pixel = (high - low) / max(cls.track(widget)[2], 1.0)
+        value = cls.anchor_value + travel * per_pixel * rate
+        if value < low or value > high:
+            value = min(max(value, low), high)
+            cls.anchor_value = value
+            cls.anchor_mouse = mouse
+        if isinstance(widget, SliderInt):
+            # Rounded only for output: the position comes from the anchor
+            # each frame, so slow motion still accumulates.
+            value = int(round(value))
+        changed = value != cls.value
+        cls.value = value
+        if changed:
+            dpg.configure_item(widget.uuid, min_value=value, max_value=value)
+            dpg.set_value(widget.uuid, value)
+            hold_active_input = widget.node.active_input if widget.node else None
+            widget.value = value
+            widget._propagate_changes(hold_active_input)
+        cls.draw_grab(active=True)
+
+    @classmethod
+    def disarm(cls):
+        widget = cls.widget
+        if widget is not None and dpg.does_item_exist(widget.uuid):
+            low, high = cls.real_limits
+            # The widget's own limits win if they changed meanwhile.
+            if widget.min is not None:
+                low = widget.min
+            if widget.max is not None:
+                high = widget.max
+            dpg.configure_item(widget.uuid, min_value=low, max_value=high)
+            if cls.value is not None:
+                dpg.set_value(widget.uuid, min(max(cls.value, low), high))
+            dpg.bind_item_theme(widget.uuid, cls.saved_theme or 0)
+        cls.forget()
+
+    @classmethod
+    def forget(cls):
+        if cls.widget is not None:
+            cls.widget.fine_driven = False
+        cls.widget = None
+        cls.dragging = False
+        cls.rate = None
+        cls.hover_mouse = None
+        if cls.drawlist is not None and dpg.does_item_exist(cls.drawlist):
+            dpg.delete_item(cls.drawlist, children_only=True)
+
+    @classmethod
+    def mouse_over(cls, widget):
+        x, y = dpg.get_mouse_pos(local=False)
+        left, top = dpg.get_item_rect_min(widget.uuid)
+        right, bottom = dpg.get_item_rect_max(widget.uuid)
+        return left <= x <= right and top <= y <= bottom
+
+    @classmethod
+    def track(cls, widget):
+        """(start of usable track, grab size, usable length, frame rect) by
+        ImGui's own sums (SliderBehaviorT), on the slider's axis."""
+        vertical = isinstance(widget, VerticalSliderFloat)
+        axis = 1 if vertical else 0
+        left, top = dpg.get_item_rect_min(widget.uuid)
+        right, bottom = dpg.get_item_rect_max(widget.uuid)
+        if vertical:
+            length = dpg.get_item_height(widget.uuid) or (bottom - top)
+            width = dpg.get_item_width(widget.uuid) or (right - left)
+            rect = (left, top, left + width, top + length)
+        else:
+            length = dpg.get_item_width(widget.uuid) or (right - left)
+            rect = (left, top, left + length, bottom)
+        slider_size = length - cls.GRAB_PADDING * 2.0
+        grab = cls.GRAB_MIN_SIZE
+        if isinstance(widget, SliderInt):
+            low, high = cls.real_limits
+            grab = max(slider_size / (abs(high - low) + 1), grab)
+        grab = min(grab, slider_size)
+        start = rect[axis] + cls.GRAB_PADDING + grab * 0.5
+        return start, grab, slider_size - grab, rect
+
+    @classmethod
+    def draw_grab(cls, active):
+        """The handle ImGui would draw at the value on the full track."""
+        widget = cls.widget
+        if cls.drawlist is None or not dpg.does_item_exist(cls.drawlist):
+            cls.drawlist = dpg.add_viewport_drawlist(front=True)
+        dpg.delete_item(cls.drawlist, children_only=True)
+        low, high = cls.real_limits
+        if widget is None or cls.value is None or high == low:
+            return
+        t = min(max((cls.value - low) / (high - low), 0.0), 1.0)
+        start, grab, usable, rect = cls.track(widget)
+        pad = cls.GRAB_PADDING
+        if isinstance(widget, VerticalSliderFloat):
+            centre = start + (1.0 - t) * usable
+            p0 = (rect[0] + pad, centre - grab * 0.5)
+            p1 = (rect[2] - pad, centre + grab * 0.5)
+        else:
+            centre = start + t * usable
+            p0 = (centre - grab * 0.5, rect[1] + pad)
+            p1 = (centre + grab * 0.5, rect[3] - pad)
+        color = cls.GRAB_ACTIVE_COLOR if active else cls.GRAB_COLOR
+        dpg.draw_rectangle(p0, p1, color=color, fill=color, parent=cls.drawlist)
+
+    @classmethod
+    def _hidden_theme(cls):
+        if cls.hidden_theme is None or not dpg.does_item_exist(cls.hidden_theme):
+            with dpg.theme() as cls.hidden_theme:
+                with dpg.theme_component(dpg.mvAll):
+                    clear = (0, 0, 0, 0)
+                    dpg.add_theme_color(dpg.mvThemeCol_SliderGrab, clear,
+                                        category=dpg.mvThemeCat_Core)
+                    dpg.add_theme_color(dpg.mvThemeCol_SliderGrabActive, clear,
+                                        category=dpg.mvThemeCat_Core)
+        return cls.hidden_theme
 
 
 class InputInt(IntWidget):
