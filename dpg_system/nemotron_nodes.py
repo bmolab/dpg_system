@@ -515,7 +515,7 @@ class NemotronEngine:
 class NemotronNode(SignalTap, Node):
     # presets: see Node.preset_widgets
     preset_widgets = True
-    preset_exclude = ('audio device',)
+    preset_exclude = ('audio device', 'model')
 
     @staticmethod
     def factory(name, data, args=None):

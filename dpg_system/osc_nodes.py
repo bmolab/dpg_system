@@ -1201,6 +1201,8 @@ class OSCRegistrableMixin:
         self.path = None
         # self.add_option is expected to exist on the instance (from the Node class)
         self.path_option = self.add_option('path', widget_type='text_input', width=150, callback=self.set_path)
+        # the OSC path is where this node is registered, not a preset value
+        self.preset_exclude = tuple(self.preset_exclude) + ('path',)
 
     def _registerable_custom_create(self):
         """Life-cycle hook to be called from the main class's custom_create."""

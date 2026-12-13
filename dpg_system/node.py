@@ -3455,29 +3455,53 @@ class Node:
         self.message_handlers[label] = self.property_message
         return new_option
 
-    # A class opting in with preset_widgets = True has a presets node (in its
-    # default 'ui' mode) store and restore every input widget and property.
-    # Options are left out: they hold setup (hosts, passwords, devices), not
-    # performance state. Restoring fires widget callbacks for changed values
-    # only, as restore_properties does.
-    preset_widgets = False
-    # With preset_widgets, a preset also carries what save_custom writes (drawn
-    # curves, mode tables, sample paths...), restored through load_custom.
-    # Set False where save_custom has side effects or load_custom defers.
+    # A presets node (in its default 'ui' mode) stores and restores every input
+    # that has a widget, every property and every option of a node, except the
+    # options named in PRESET_SKIPPED_OPTIONS. Restoring fires widget callbacks
+    # for changed values only, as restore_properties does, so an unchanged
+    # path does not reload its file. Classes with their own get_preset_state
+    # (the interface widgets) keep it. A class sets preset_widgets = False to
+    # stay out of presets altogether (the presets node itself, comments).
+    preset_widgets = True
+    # A preset also carries what save_custom writes (drawn curves, mode tables,
+    # sample paths...), restored through load_custom, and only when it differs
+    # from what the node holds now. Set False where save_custom has side
+    # effects, holds data rather than settings, or load_custom defers.
     preset_custom = True
-    # Widget labels a preset leaves alone: device and port pickers, connection
-    # switches, status read-outs. 'show options' is always left alone.
+    # Labels a preset leaves alone on any input, property or option: device
+    # and port pickers, connection switches, status read-outs.
     preset_exclude = ()
+    # Labels from PRESET_SKIPPED_OPTIONS that this class's presets do store
+    # (finger_zones: its 'width' and 'height' are the layout, not a window).
+    preset_include = ()
+    # Options no preset stores unless a class lists them in preset_include:
+    # setup (where the node connects, which device or model it runs on, what
+    # it is called) and appearance (window, widget and font sizes).
+    PRESET_SKIPPED_OPTIONS = frozenset({
+        # setup
+        'host', 'ip', 'port', 'password', 'user', 'device', 'audio device',
+        'target ip', 'in port', 'out port', 'address', 'model', 'model_size',
+        'service name', 'worker_process', 'show_connection_options',
+        'input name', 'output name', 'patcher name',
+        # appearance
+        'width', 'height', 'font size', 'text_size', 'display_width',
+        'display_height', 'display_mode', 'editor width', 'editor height',
+        'wrap', 'widget width', 'indices field width', 'uniform_width',
+        'profile height', 'marker size', 'title', 'title_bar', 'hide_title_bar',
+    })
 
     def get_preset_state(self):
         preset = {}
         if self.preset_widgets:
             properties_container = {}
             excluded = set(self.preset_exclude) | {'show options'}
-            for port in list(self.inputs) + list(self.properties):
+            skipped_options = (self.PRESET_SKIPPED_OPTIONS - set(self.preset_include)) | excluded
+            ports = [(port, excluded) for port in list(self.inputs) + list(self.properties)]
+            ports += [(option, skipped_options) for option in self.options]
+            for port, leave_out in ports:
                 if port.widget is None or port.widget.widget in ('button', 'label', 'spacer', 'text_display'):
                     continue
-                if port.widget._label.strip('#') in excluded:
+                if port.widget._label.strip('#') in leave_out:
                     continue
                 port_container = {}
                 port.save(port_container)
@@ -3490,11 +3514,27 @@ class Node:
         return preset
 
     def set_preset_state(self, preset):
-        if self.preset_widgets and isinstance(preset, dict):
-            if self.preset_custom:
-                self.restore_properties(preset)
-            elif 'properties' in preset:
-                self.restore_properties({'properties': preset['properties']})
+        if not (self.preset_widgets and isinstance(preset, dict)):
+            return
+        properties = {'properties': preset['properties']} if 'properties' in preset else {}
+        self.restore_properties(properties, custom=False)
+        if not self.preset_custom:
+            return
+        custom = {key: value for key, value in preset.items() if key != 'properties'}
+        if not custom:
+            return
+        # Compared after the widgets are restored: a widget callback can change
+        # what save_custom reports (additive~ seeds its bars when 'edit' turns
+        # to bars), and the preset's own custom state must win.
+        current = {}
+        try:
+            self.save_custom(current)
+            unchanged = all(key in current and bool(current[key] == value) for key, value in custom.items())
+        except Exception:
+            # arrays and the like do not compare to a plain bool: apply
+            unchanged = False
+        if not unchanged:
+            self.load_custom(custom)
 
     # label -> help file stem, loaded once from help/help_index.json. Lets one
     # help patch serve a whole family of node names without setting
@@ -4154,7 +4194,7 @@ class Node:
             node_container['properties'] = properties_container
         self.save_custom(node_container)
 
-    def restore_properties(self, node_container: Dict[str, Any]) -> None:
+    def restore_properties(self, node_container: Dict[str, Any], custom: bool = True) -> None:
         def apply(widget, value):
             # Skip set + value_changed when the widget already holds this value.
             # Avoids firing custom widget callbacks on no-op restores (matters most
@@ -4234,7 +4274,8 @@ class Node:
                         self.active_input = input
                         apply(input.widget, value)
 
-        self.load_custom(node_container)
+        if custom:
+            self.load_custom(node_container)
         self.update_parameters_from_widgets()
 
     def update_parameters_from_widgets(self) -> None:
@@ -4433,6 +4474,10 @@ class PatcherNode(Node):
     - How are these saved (as groups) - patcher node must save attached editor nodes
 
     '''
+    # a subpatch's nodes store their own presets; its save_custom names the
+    # subpatch editor, which a preset must not re-link
+    preset_custom = False
+
     @staticmethod
     def factory(name: str, data: Any, args: Optional[List[str]] = None) -> 'PatcherNode':
         node = PatcherNode('patcher', data, args)

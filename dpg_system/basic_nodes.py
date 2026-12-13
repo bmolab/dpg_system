@@ -219,6 +219,9 @@ class DeferNode(Node):
 
 
 class CommentNode(Node):
+    # a comment is patch annotation, not state: see Node.preset_widgets
+    preset_widgets = False
+
     comment_theme = None
     comment_text_theme = None
     inited = False
@@ -373,6 +376,8 @@ class TextBlockNode(Node):
 
 
 class ClosePatchNode(Node):
+    preset_widgets = False
+
     theme = None
     inited = False
 
@@ -3185,6 +3190,10 @@ class DictReplaceNode(Node):
 
 
 class DictNode(Node):
+    # presets keep its settings but not the collection it holds (data, not a
+    # setting); see Node.preset_custom
+    preset_custom = False
+
     @staticmethod
     def factory(name, data, args=None):
         node = DictNode(name, data, args)

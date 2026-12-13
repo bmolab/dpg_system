@@ -797,6 +797,9 @@ class MouseNode(Node):
 # presets can hold UI state, Nodes state, Patch state
 
 class PresetsNode(Node):
+    # presets do not store other presets nodes: see Node.preset_widgets
+    preset_widgets = False
+
     title_bar_hideable = True
     restoring_patch = False
 

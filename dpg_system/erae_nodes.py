@@ -560,6 +560,9 @@ class FingerZonesNode(Node):
     index finger into the middle one). The circles go out as an image, to draw
     on the pad under the halos.
     """
+    # its 'width' and 'height' are the zone layout, not a window size
+    preset_include = ('width', 'height')
+
     # presets: see Node.preset_widgets
     preset_widgets = True
 

@@ -533,9 +533,9 @@ class MGLContextNode(Node):
         self.win_pos_option = self.add_option('win_pos', widget_type='drag_float_n', default_value=[100, 100], columns=2)
 
 
-    def restore_properties(self, node_container):
+    def restore_properties(self, node_container, custom=True):
         node_container = self._with_merged_display_size(node_container)
-        super().restore_properties(self._with_orbit_view_from_camera_options(node_container))
+        super().restore_properties(self._with_orbit_view_from_camera_options(node_container), custom)
 
     def save_custom(self, container):
         container['orbit_view'] = {**self._orbit_view, 'target': list(self._orbit_view['target'])}

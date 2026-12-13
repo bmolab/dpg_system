@@ -229,6 +229,8 @@ class ClassParser:
 class BigGANNode(Node):
     # presets: see Node.preset_widgets
     preset_widgets = True
+    # 'size' picks which model is loaded: setup, not a preset value
+    preset_exclude = ('size',)
 
     @staticmethod
     def factory(name, data, args=None):
