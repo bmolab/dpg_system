@@ -17,7 +17,7 @@ then the projector closes the connection, so every command uses a fresh one.
 
 Corner correction is eight values, VXX:GMFIn=+00000 (set) / QVX:GMFIn (query):
 
-    code   range (VMZ, WUXGA)   inlet
+    code   range (VMZ, WUXGA)   widget
     GMFI1  0 .. +300            upper left  V
     GMFI2  0 .. +300            upper right V
     GMFI3  -300 .. 0            lower left  V
@@ -27,8 +27,11 @@ Corner correction is eight values, VXX:GMFIn=+00000 (set) / QVX:GMFIn (query):
     GMFI8  0 .. +480            lower left  H
     GMFI9  -480 .. 0            lower right H
 
-Each value can only move its corner inward, so the inlets are 'inward
-amounts' (0 .. max) and the node supplies the sign. The corner for each code
+Each corner is one row: its inlet carries the H widget, and the V widget sits
+beside it (an option drawn inline, so it has no pin of its own). A pair 'h v'
+into a corner's inlet sets both; a single number sets H. Each value can only
+move its corner inward, so the widgets are 'inward amounts' (0 .. max) and the
+node supplies the sign. The corner for each code
 was checked on a ceiling-mounted PT-VMZ (2026-12-10); corners are as seen on
 the screen with the projector's PROJECTION METHOD set to match its mounting.
 VMW (WXGA) models range 320/200, BMX (XGA) 256/192: set the 'model' option.
@@ -55,6 +58,8 @@ import re
 import socket
 import threading
 
+import numpy as np
+
 import dearpygui.dearpygui as dpg
 
 from dpg_system.node import Node
@@ -67,7 +72,17 @@ def register_panasonic_projector_nodes():
 
 PORT = 1024
 
-# (inlet label, command code, sign of 'inward', is vertical)
+# Rows of the node: one inlet per corner, its H widget on the inlet and its V
+# widget beside it on the same line, (corner, H code, V code).
+CORNER_ROWS = [
+    ('upper left', 'GMFI6', 'GMFI1'),
+    ('upper right', 'GMFI7', 'GMFI2'),
+    ('lower left', 'GMFI8', 'GMFI3'),
+    ('lower right', 'GMFI9', 'GMFI4'),
+]
+
+# (label, command code, sign of 'inward', is vertical), in the order of the
+# 'corners' outlet: the four H values, then the four V values.
 CORNERS = [
     ('upper left H', 'GMFI6', +1, False),
     ('upper right H', 'GMFI7', -1, False),
@@ -80,6 +95,8 @@ CORNERS = [
 ]
 
 # model family -> (horizontal max, vertical max)
+CORNER_WIDTH = 60
+
 MODEL_RANGES = {
     'VMZ (WUXGA)': (480, 300),
     'VMW (WXGA)': (320, 200),
@@ -183,12 +200,19 @@ class PanasonicCornerNode(Node):
         self.pending = {}
         self.pending_lock = threading.Lock()
 
+        # code -> the widget holding it: an inlet for H, an inline option for V.
         self.corner_inputs = {}
-        for name, code, sign, vertical in CORNERS:
-            self.corner_inputs[code] = self.add_input(
+        self.corner_ports = []
+        for name, h_code, v_code in CORNER_ROWS:
+            port = self.add_input(
                 name, widget_type='drag_int', default_value=0, min=0,
-                max=self.v_max if vertical else self.h_max,
-                callback=lambda c=code: self.corner_changed(c))
+                max=self.h_max, widget_width=CORNER_WIDTH,
+                callback=lambda n=name: self.corner_received(n))
+            # Patches saved when H and V were separate inlets kept their cords
+            # on '<corner> H'; those reconnect here.
+            port.name_archive.append(name + ' H')
+            self.corner_inputs[h_code] = port
+            self.corner_ports.append(port)
         self.message_input = self.add_input('in', triggers_execution=True)
 
         self.status_label = self.add_status('')
@@ -208,6 +232,25 @@ class PanasonicCornerNode(Node):
         self.model_option.widget.combo_items = list(MODEL_RANGES.keys())
         self.print_debug_option = self.add_option('print debug', widget_type='checkbox',
                                                   default_value=False)
+
+        # The V of each corner, drawn on its inlet's row. The names move to
+        # the left of the row; '##' keeps dpg from drawing them again.
+        for (name, h_code, v_code), port in zip(CORNER_ROWS, self.corner_ports):
+            option = self.add_option(name + ' V', widget_type='drag_int',
+                                     default_value=0, min=0, max=self.v_max,
+                                     width=CORNER_WIDTH,
+                                     callback=lambda c=v_code: self.corner_changed(c))
+            self.corner_inputs[v_code] = option
+            if port.widget is not None and option.widget is not None:
+                port.widget.prefix_label = name
+                port.widget._label = '##' + name
+                option.widget._label = '##' + name + ' V'
+                port.widget.set_tooltip(name + ': horizontal, how far the corner is pulled in')
+                option.widget.set_tooltip(name + ': vertical, how far the corner is pulled in')
+                option.inline_with = port.widget
+        if self.corner_ports[0].widget is not None:
+            self.corner_ports[0].widget.header_labels = ('H', 'V')
+        self.rows_aligned = False
 
     # -- lifecycle ------------------------------------------------------
 
@@ -252,6 +295,27 @@ class PanasonicCornerNode(Node):
             if c == code:
                 return sign, (self.v_max if vertical else self.h_max)
         raise KeyError(code)
+
+    def corner_received(self, name):
+        """A corner's inlet: a pair 'h v' sets both, one number sets H."""
+        for corner, h_code, v_code in CORNER_ROWS:
+            if corner == name:
+                break
+        else:
+            return
+        data = self.corner_inputs[h_code]()
+        if isinstance(data, np.ndarray):
+            data = data.tolist()
+        if isinstance(data, (list, tuple)):
+            if len(data) == 0:
+                return
+            if len(data) >= 2:
+                v = any_to_int(data[1])
+                self.corner_inputs[v_code].set(v, propagate=False)
+                self.corner_changed(v_code)
+            h = any_to_int(data[0])
+            self.corner_inputs[h_code].set(h, propagate=False)
+        self.corner_changed(h_code)
 
     def corner_changed(self, code):
         # Opening a patch must not move a projector's image; the node reads
@@ -356,7 +420,41 @@ class PanasonicCornerNode(Node):
             self.shown_status = text
             self.status_label.set(text)
 
+    def align_rows(self):
+        """Line the H and V widgets up under their captions.
+
+        The corner names are proportional text, and nothing can be measured
+        until a frame has been drawn, so this runs from the frame task until it
+        succeeds. Returns True once settled.
+        """
+        widths = []
+        for port in self.corner_ports:
+            if port.widget is None:
+                return True
+            measured = port.widget.measure_prefix()
+            if measured is None:
+                return False
+            widths.append(measured)
+        column = max(widths) + 8
+        for port in self.corner_ports:
+            port.widget.set_prefix_column(column)
+        header = self.corner_ports[0].widget
+        targets = []
+        for item in (header, self.corner_inputs[CORNER_ROWS[0][2]].widget):
+            if item is None or not dpg.does_item_exist(item.uuid):
+                return False
+            try:
+                targets.append(dpg.get_item_rect_min(item.uuid)[0])
+            except Exception:
+                return False
+        # Everything reads 0 until the node has really been drawn.
+        if any(not target for target in targets):
+            return False
+        return header.align_header(targets)
+
     def frame_task(self):
+        if not self.rows_aligned:
+            self.rows_aligned = self.align_rows()
         while True:
             try:
                 kind, payload = self.events.get_nowait()

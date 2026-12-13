@@ -2959,12 +2959,15 @@ class App:
                     else:
                         found_output = True
 
-                if dest_input_index < len(dest_node.inputs):
-                    dest_input = dest_node.inputs[dest_input_index]
+                # An index past the end still finds its input by name: a node
+                # that has lost inlets since the patch was saved keeps the
+                # cords to the ones that remain.
+                if dest_input_index < len(dest_node.inputs) or dest_input_name != '':
+                    dest_input = dest_node.inputs[dest_input_index] if dest_input_index < len(dest_node.inputs) else None
                     found_input = True
                     if dest_input_name != '':
                         found_input = False
-                        if dest_input.get_label() != dest_input_name:
+                        if dest_input is None or dest_input.get_label() != dest_input_name:
                             for index, input in enumerate(dest_node.inputs):
                                 if input.get_label() == dest_input_name:
                                     dest_input_index = index

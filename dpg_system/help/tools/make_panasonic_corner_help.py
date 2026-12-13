@@ -27,8 +27,10 @@ status line says 'projector needs a password' or 'password wrong' when the login
 is the problem. The password is saved with your patch, so keep that in mind
 before sharing one.
 
-THE EIGHT CORNER INPUTS:
-Each corner moves horizontally (H) and vertically (V). The numbers are how far
+THE FOUR CORNER ROWS:
+Each corner is one row, with its horizontal (H) and vertical (V) amounts side
+by side. The row's inlet takes a pair 'h v' to set both, or a single number to
+set H alone; V has no pin of its own. The numbers are how far
 the corner is pulled IN toward the middle of the image, in projector pixels:
 0 is no correction. On a VMZ (1920 x 1200) H goes to 480 and V to 300; set the
 'model' option for a VMW or BMX.
@@ -70,8 +72,9 @@ panasonic_corner 10.1.1.141
 
 INPUTS and PARAMETERS:
 
-upper left H ... lower right V:
-How far each corner is pulled in, horizontally (H) or vertically (V).
+upper left ... lower right:
+How far each corner is pulled in: H on the inlet, V beside it. Send 'h v' to
+set both, or one number for H.
 
 in:
 read / bang (read the projector's values now); send (push the inputs' values);
@@ -85,7 +88,8 @@ print debug (every command and reply in the console).
 OUTPUTS:
 
 corners:
-The eight inward amounts, in input order, after each read.
+The eight inward amounts after each read: the four H values (upper left,
+upper right, lower left, lower right), then the four V values.
 
 reply:
 The projector's reply to a 'cmd'.
@@ -125,7 +129,7 @@ demo = [
     {'key': 'c5', 'comment': True, 'text': "'reply': the answer to a cmd",
      'pos': (620, 520)},
 ]
-links = [('pr', '', 'pj', 'upper left H'),
+links = [('pr', '', 'pj', 'upper left'),
          ('m_read', 'message out', 'pj', 'in'),
          ('m_send', 'message out', 'pj', 'in'),
          ('m_reset', 'message out', 'pj', 'in'),
