@@ -3596,6 +3596,11 @@ class XYPadNode(Node):
     """A 2D XY pad. Can be momentary (auto-returns to center) or persistent.
 
     Uses a plot with a visual drag point marker. Click and drag to set position.
+    The 'bipolar' option, on by default, spans -range..range with a crosshair
+    at zero; off, 0..range with no crosshair, and the momentary rest point at
+    the pad's centre. A drag that wanders off the pad keeps following on
+    whichever axis still has room.
+
     Hold Option while dragging for fine adjustment: the dot then moves from
     where it is, at a tenth of the mouse's travel (Option+Shift: a hundredth),
     without jumping.
@@ -3638,6 +3643,7 @@ class XYPadNode(Node):
         self.relative_rate = 1.0
         self.anchor_mouse = (0.0, 0.0)
         self.anchor_value = (0.0, 0.0)
+        self._reset_screen_map()
         self.last_x = 0.0
         self.last_y = 0.0
 
@@ -3678,6 +3684,11 @@ class XYPadNode(Node):
         )
         self.range_option = self.add_option(
             'range', widget_type='drag_float', default_value=self.range_val,
+            callback=self._range_changed
+        )
+        # Off: both axes run 0 to range rather than -range to range.
+        self.bipolar_option = self.add_option(
+            'bipolar', widget_type='checkbox', default_value=True,
             callback=self._range_changed
         )
         self.width_option = self.add_option(
@@ -3731,16 +3742,12 @@ class XYPadNode(Node):
                 dpg.mvYAxis, label='', tag=self.y_axis_tag,
                 no_tick_labels=True, no_gridlines=False
             )
-            dpg.set_axis_limits(self.x_axis_tag, -self.range_val, self.range_val)
-            dpg.set_axis_limits(self.y_axis_tag, -self.range_val, self.range_val)
+            low, high = self._limits()
+            dpg.set_axis_limits(self.x_axis_tag, low, high)
+            dpg.set_axis_limits(self.y_axis_tag, low, high)
 
-            # Crosshair lines at origin
-            dpg.add_inf_line_series(
-                x=[0.0], parent=self.y_axis_tag, tag=self.crosshair_v_tag
-            )
-            dpg.add_hline_series(
-                x=[0.0], parent=self.y_axis_tag, tag=self.crosshair_h_tag
-            )
+            # Crosshair lines at the centre of the pad
+            self._add_crosshair()
 
             # Visual marker for current position
             self._build_scatter_theme()
@@ -3769,7 +3776,8 @@ class XYPadNode(Node):
         dpg.delete_item(self.vectors_layer_tag, children_only=True)
         # Drawing in a plot is in plot units, thickness and head size too:
         # convert from pixels at 100%, and the plot scales them with the zoom.
-        unit = 2.0 * self.range_val / max(self.pad_width, 1)
+        low, high = self._limits()
+        unit = (high - low) / max(self.pad_width, 1)
         arrows, guides = [], []
         for row in self.vector_rows:
             try:
@@ -3830,16 +3838,28 @@ class XYPadNode(Node):
                     self.relative = False
 
                 if self.dragging:
+                    over_pad = dpg.is_item_hovered(self.plot_tag)
+                    if over_pad:
+                        self._sample_screen_map()
                     if fine is not None or self.relative:
                         x, y = self._relative_position(fine)
-                    else:
+                    elif over_pad:
                         # Read mouse position in plot data coordinates
                         plot_pos = dpg.get_plot_mouse_pos()
                         if plot_pos is None:
                             return
                         x, y = plot_pos[0], plot_pos[1]
-                    x = max(-self.range_val, min(self.range_val, x))
-                    y = max(-self.range_val, min(self.range_val, y))
+                    else:
+                        # Off the pad the plot stops reporting the mouse:
+                        # convert from the screen ourselves, so whichever
+                        # axis still has room keeps following.
+                        position = self._screen_to_pad(dpg.get_mouse_pos(local=False))
+                        if position is None:
+                            return
+                        x, y = position
+                    low, high = self._limits()
+                    x = max(low, min(high, x))
+                    y = max(low, min(high, y))
                     self._move_marker(x, y)
                     self.y_output.send(y)
                     self.x_output.send(x)
@@ -3847,10 +3867,11 @@ class XYPadNode(Node):
                 if self.dragging:
                     self.dragging = False
                     if self.momentary_option():
-                        # Momentary: snap back to center
-                        self._move_marker(0.0, 0.0)
-                        self.y_output.send(0.0)
-                        self.x_output.send(0.0)
+                        # Momentary: snap back to the centre of the pad
+                        centre = sum(self._limits()) / 2.0
+                        self._move_marker(centre, centre)
+                        self.y_output.send(centre)
+                        self.x_output.send(centre)
                     else:
                         # Persistent: send final position once
                         self.y_output.send(self.last_y)
@@ -3871,23 +3892,108 @@ class XYPadNode(Node):
             self.relative_rate = rate
             self.anchor_mouse = mouse
             self.anchor_value = (self.last_x, self.last_y)
-        units_x = 2.0 * self.range_val / max(self.zoomed(self.pad_width), 1)
-        units_y = 2.0 * self.range_val / max(self.zoomed(self.pad_height), 1)
+        scale = self._screen_scale()
+        units_x, units_y = abs(scale[0]), abs(scale[1])
         x = self.anchor_value[0] + (mouse[0] - self.anchor_mouse[0]) * units_x * rate
         # Screen y grows downward; the pad's y grows upward.
         y = self.anchor_value[1] - (mouse[1] - self.anchor_mouse[1]) * units_y * rate
         return x, y
 
+    # -- screen pixels to pad values -----------------------------------------
+    # The plot reports the mouse in pad values only while the mouse is over
+    # it. Over the pad, each frame pairs the mouse's screen position with
+    # that reading: two pairs MAP_SPREAD pixels apart on an axis fix its
+    # scale, and any pair fixes the offset. Off the pad the pairing converts
+    # the screen position instead. Until two pairs exist the scale is
+    # estimated from the plot's size.
+    MAP_SPREAD = 20.0
+    PLOT_PADDING = 10.0     # ImPlot's PlotPadding at 100%
+
+    def _reset_screen_map(self):
+        self.map_scale = None       # pad value per screen pixel, (x, y)
+        self.map_offset = None
+        self.map_base = [None, None]
+
+    def _screen_scale(self):
+        scale = getattr(self, 'map_scale', None)
+        if scale is not None:
+            return scale
+        low, high = self._limits()
+        width, height = dpg.get_item_rect_size(self.plot_tag)
+        if not width or not height:
+            width, height = self.zoomed(self.pad_width), self.zoomed(self.pad_height)
+        pad = 2.0 * self.zoomed(self.PLOT_PADDING)
+        # Screen y grows downward; the pad's y grows upward.
+        self.map_scale = [(high - low) / max(width - pad, 1.0),
+                          -(high - low) / max(height - pad, 1.0)]
+        return self.map_scale
+
+    def _sample_screen_map(self):
+        mouse = dpg.get_mouse_pos(local=False)
+        plot_pos = dpg.get_plot_mouse_pos()
+        if mouse is None or plot_pos is None:
+            return
+        scale = self._screen_scale()
+        for axis in (0, 1):
+            base = self.map_base[axis]
+            if base is None:
+                self.map_base[axis] = (mouse[axis], plot_pos[axis])
+            elif abs(mouse[axis] - base[0]) >= self.MAP_SPREAD:
+                scale[axis] = (plot_pos[axis] - base[1]) / (mouse[axis] - base[0])
+                self.map_base[axis] = (mouse[axis], plot_pos[axis])
+        self.map_offset = (plot_pos[0] - scale[0] * mouse[0],
+                           plot_pos[1] - scale[1] * mouse[1])
+
+    def _screen_to_pad(self, mouse):
+        if self.map_offset is None or mouse is None:
+            return None
+        scale = self._screen_scale()
+        return (self.map_offset[0] + scale[0] * mouse[0],
+                self.map_offset[1] + scale[1] * mouse[1])
+
+    def _limits(self):
+        """(low, high) of both axes: -range..range, or 0..range when the
+        bipolar option is off. The option reads None before the node is
+        created, which counts as on."""
+        option = getattr(self, 'bipolar_option', None)
+        bipolar = option() if option is not None else None
+        if bipolar is None or bipolar:
+            return -self.range_val, self.range_val
+        return 0.0, self.range_val
+
+    def _add_crosshair(self):
+        """The crosshair marks zero, so only a bipolar pad has one."""
+        low, high = self._limits()
+        centre = (low + high) / 2.0
+        for tag, horizontal in ((self.crosshair_v_tag, False), (self.crosshair_h_tag, True)):
+            if dpg.does_item_exist(tag):
+                dpg.delete_item(tag)
+            if low == 0.0:
+                continue
+            kwargs = {'before': self.scatter_tag} if dpg.does_item_exist(self.scatter_tag) else {}
+            dpg.add_inf_line_series(x=[centre], horizontal=horizontal,
+                                    parent=self.y_axis_tag, tag=tag, **kwargs)
+
     def _range_changed(self):
         self.range_val = self.range_option()
-        dpg.set_axis_limits(self.x_axis_tag, -self.range_val, self.range_val)
-        dpg.set_axis_limits(self.y_axis_tag, -self.range_val, self.range_val)
+        self._reset_screen_map()
+        low, high = self._limits()
+        dpg.set_axis_limits(self.x_axis_tag, low, high)
+        dpg.set_axis_limits(self.y_axis_tag, low, high)
+        if dpg.does_item_exist(self.y_axis_tag):
+            self._add_crosshair()
+            # Keep the dot inside the new range.
+            x = max(low, min(high, self.last_x))
+            y = max(low, min(high, self.last_y))
+            if (x, y) != (self.last_x, self.last_y):
+                self._move_marker(x, y)
         self._draw_vectors()
 
     def _size_changed(self):
         # The options are the size at 100%; what is drawn follows the zoom.
         self.pad_width = self.width_option()
         self.pad_height = self.height_option()
+        self._reset_screen_map()
         dpg.set_item_width(self.plot_tag, self.zoomed(self.pad_width))
         dpg.set_item_height(self.plot_tag, self.zoomed(self.pad_height))
         rh = getattr(self, 'resize_handle', None)
