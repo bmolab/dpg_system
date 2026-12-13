@@ -776,6 +776,7 @@ class ProfileNode(BasePlotNode):
         self.continuous_output = self.add_option(label='continuous output', widget_type='checkbox', default_value=False)
 
         self.was_drawing = False
+        self.mouse_was_down = False
         self.add_frame_task()
         self.last_pos = [0, 0]
         self.hold_format = self.format
@@ -851,10 +852,14 @@ class ProfileNode(BasePlotNode):
 
         is_hovered = dpg.is_item_hovered(self.plotter)
         mouse_down = dpg.is_mouse_button_down(0)
+        # Drawing starts only on the press itself: a press that began
+        # elsewhere and then slid over the plot must not draw on it.
+        just_pressed = mouse_down and not self.mouse_was_down
+        self.mouse_was_down = mouse_down
 
         # Handle starting and stopping the drawing action
         if mouse_down:
-            if is_hovered and not self.was_drawing:
+            if just_pressed and is_hovered and not self.was_drawing:
                 # Start drawing
                 self.was_drawing = True
                 ProfileNode.mousing_plot = self.plotter

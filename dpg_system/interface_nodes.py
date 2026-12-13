@@ -3627,6 +3627,7 @@ class XYPadNode(Node):
         self.pad_height = 150
         self.marker_size = 8
         self.dragging = False
+        self.mouse_was_down = False
         self.last_x = 0.0
         self.last_y = 0.0
 
@@ -3803,10 +3804,13 @@ class XYPadNode(Node):
     def frame_task(self):
         try:
             mouse_down = dpg.is_mouse_button_down(0)
-            is_hovered = dpg.is_item_hovered(self.plot_tag)
+            # A drag starts only on the press itself: a press that began
+            # elsewhere and then slid over the pad must not grab it.
+            just_pressed = mouse_down and not self.mouse_was_down
+            self.mouse_was_down = mouse_down
 
             if mouse_down:
-                if is_hovered and not self.dragging:
+                if just_pressed and not self.dragging and dpg.is_item_hovered(self.plot_tag):
                     # Mouse just pressed on our plot — start dragging
                     self.dragging = True
 
@@ -4555,6 +4559,7 @@ class BarEditor:
 
         self.painting = False
         self.last_index = -1
+        self.was_down = False
 
     # -- construction --------------------------------------------------------
 
@@ -4732,6 +4737,10 @@ class BarEditor:
             return
         left_down = dpg.is_mouse_button_down(0)
         right_down = dpg.is_mouse_button_down(1)
+        # Painting starts only on the press itself: a press that began
+        # elsewhere and then slid over the bars must not paint them.
+        just_pressed = (left_down or right_down) and not self.was_down
+        self.was_down = left_down or right_down
 
         if not (left_down or right_down):
             self.painting = False
@@ -4739,7 +4748,7 @@ class BarEditor:
             return
 
         if not self.painting:
-            if not self.hovered():
+            if not just_pressed or not self.hovered():
                 return
             self.painting = True
             self.last_index = -1
