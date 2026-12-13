@@ -1414,8 +1414,11 @@ class SliderInt(IntWidget):
 
 
 class SliderFineDrag:
-    """Option-drag on a slider for fine adjustment: the handle stops tracking
-    the mouse and moves at a tenth of its travel (Option+Shift: a hundredth).
+    """Option-drag on a slider or knob for fine adjustment: the handle stops
+    tracking the mouse and moves at a tenth of its travel (Option+Shift: a
+    hundredth). A knob already turns by sideways travel; it turns the same
+    way here, at that fraction of its usual speed, with its indicator line
+    drawn in place of its own as a slider's handle is.
 
     ImGui sets an active slider's value from the mouse's position every
     frame and draws its handle under the mouse, so it cannot be slowed from
@@ -1454,9 +1457,15 @@ class SliderFineDrag:
     hidden_theme = None
     drawlist = None
 
+    # Dear PyGui's knob turns by the mouse's sideways travel: this much of
+    # its range per pixel, and sweeps between these angles (screen y down).
+    KNOB_PIXELS = 200.0
+    KNOB_ANGLE_MIN = math.pi * 0.75
+    KNOB_ANGLE_MAX = math.pi * 2.25
+
     @classmethod
     def slider_kinds(cls):
-        return (SliderFloat, SliderInt, VerticalSliderFloat)
+        return (SliderFloat, SliderInt, VerticalSliderFloat, KnobFloat)
 
     @classmethod
     def poll(cls):
@@ -1464,7 +1473,10 @@ class SliderFineDrag:
             cls._poll()
         except Exception as exc:
             print(f'slider fine drag: {exc}')
-            cls.disarm()
+            try:
+                cls.disarm()
+            except Exception:
+                cls.forget()
 
     @classmethod
     def _poll(cls):
@@ -1502,18 +1514,26 @@ class SliderFineDrag:
             return
         if not pressed:
             cls.arm(hovered)
-            cls.hold(hovered, mouse)
+            if cls.widget is hovered:
+                cls.hold(hovered, mouse)
         elif dpg.is_item_active(hovered.uuid):
             # Option arriving during an ordinary drag: take it over here.
             cls.arm(hovered)
-            cls.hover_mouse = mouse
-            cls.drag(mouse, rate)
+            if cls.widget is hovered:
+                cls.hover_mouse = mouse
+                cls.drag(mouse, rate)
 
     @classmethod
     def arm(cls, widget):
         config = dpg.get_item_configuration(widget.uuid)
+        # A knob is configured with min_value/max_value but reports them as
+        # min_scale/max_scale.
+        low = config.get('min_value', config.get('min_scale'))
+        high = config.get('max_value', config.get('max_scale'))
+        if low is None or high is None:
+            return
+        cls.real_limits = (low, high)
         cls.widget = widget
-        cls.real_limits = (config['min_value'], config['max_value'])
         cls.saved_theme = dpg.get_item_theme(widget.uuid)
         cls.value = dpg.get_value(widget.uuid)
         cls.dragging = False
@@ -1547,7 +1567,10 @@ class SliderFineDrag:
         travel = mouse[axis] - cls.anchor_mouse[axis]
         if vertical:
             travel = -travel    # up is more
-        per_pixel = (high - low) / max(cls.track(widget)[2], 1.0)
+        if isinstance(widget, KnobFloat):
+            per_pixel = (high - low) / cls.KNOB_PIXELS
+        else:
+            per_pixel = (high - low) / max(cls.track(widget)[2], 1.0)
         value = cls.anchor_value + travel * per_pixel * rate
         if value < low or value > high:
             value = min(max(value, low), high)
@@ -1570,7 +1593,8 @@ class SliderFineDrag:
     @classmethod
     def disarm(cls):
         widget = cls.widget
-        if widget is not None and dpg.does_item_exist(widget.uuid):
+        if (widget is not None and cls.real_limits is not None
+                and dpg.does_item_exist(widget.uuid)):
             low, high = cls.real_limits
             # The widget's own limits win if they changed meanwhile.
             if widget.min is not None:
@@ -1636,6 +1660,15 @@ class SliderFineDrag:
         if widget is None or cls.value is None or high == low:
             return
         t = min(max((cls.value - low) / (high - low), 0.0), 1.0)
+        color = cls.GRAB_ACTIVE_COLOR if active else cls.GRAB_COLOR
+        if isinstance(widget, KnobFloat):
+            left, top = dpg.get_item_rect_min(widget.uuid)
+            right = dpg.get_item_rect_max(widget.uuid)[0]
+            p0, p1 = cls.knob_line(left, top, right, t)
+            # The knob draws its line in the active grab color always.
+            dpg.draw_line(p0, p1, color=cls.GRAB_ACTIVE_COLOR, thickness=2,
+                          parent=cls.drawlist)
+            return
         start, grab, usable, rect = cls.track(widget)
         pad = cls.GRAB_PADDING
         if isinstance(widget, VerticalSliderFloat):
@@ -1646,8 +1679,18 @@ class SliderFineDrag:
             centre = start + t * usable
             p0 = (centre - grab * 0.5, rect[1] + pad)
             p1 = (centre + grab * 0.5, rect[3] - pad)
-        color = cls.GRAB_ACTIVE_COLOR if active else cls.GRAB_COLOR
         dpg.draw_rectangle(p0, p1, color=color, fill=color, parent=cls.drawlist)
+
+    @classmethod
+    def knob_line(cls, left, top, right, t):
+        """The knob's indicator line at fraction t, by Dear PyGui's KnobFloat:
+        from 0.4 of the radius out to 2 pixels inside the rim."""
+        radius = (right - left) * 0.5
+        cx, cy = left + radius, top + radius
+        angle = cls.KNOB_ANGLE_MIN + (cls.KNOB_ANGLE_MAX - cls.KNOB_ANGLE_MIN) * t
+        c, s = math.cos(angle), math.sin(angle)
+        inner, outer = radius * 0.4, radius - 2.0
+        return (cx + c * inner, cy + s * inner), (cx + c * outer, cy + s * outer)
 
     @classmethod
     def _hidden_theme(cls):
