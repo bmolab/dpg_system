@@ -246,7 +246,7 @@ class MindRoveNode(Node):
         self.stream_input = self.add_input('stream', widget_type='checkbox', default_value=False,
                                            callback=self.stream_changed)
         self.message_input = self.add_input('in', triggers_execution=True)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.envelope_output = self.add_output('envelope')
         self.emg_output = self.add_output('emg')
@@ -441,7 +441,7 @@ class MindRoveNode(Node):
     def set_status(self, text):
         if text != self.shown_status:
             self.shown_status = text
-            dpg.set_value(self.status_label.widget.uuid, text)
+            self.status_label.set(text)
 
     def frame_task(self):
         while True:

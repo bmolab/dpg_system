@@ -1294,7 +1294,7 @@ class App:
 
     # Widget kinds that hover never tracked: nothing to step with the arrow
     # keys and no resize to start, so they are not offered as the hovered item.
-    untracked_widget_kinds = ('checkbox', 'button', 'label', 'table', 'spacer')
+    untracked_widget_kinds = ('checkbox', 'button', 'label', 'status', 'table', 'spacer')
 
     @property
     def hovered_item(self):
@@ -3589,6 +3589,8 @@ class App:
                     # Option-drag fine adjustment on sliders: before the
                     # callbacks, and before the frame that sees a press.
                     SliderFineDrag.poll()
+                    # Status lines refit to their node's width now and then.
+                    StatusLabel.poll()
                     jobs = dpg.get_callback_queue()  # retrieves and clears queue
                     try:
                         dpg.run_callbacks(jobs)

@@ -11,6 +11,7 @@ import os
 import threading
 import time
 import textwrap
+import weakref
 from pathlib import Path
 
 
@@ -853,7 +854,7 @@ class BasePropertyWidget:
     def _setup_interaction(self):
         """Binds callbacks to the generated UUIDs."""
         # text_display's uuid is a child_window, which takes no value callback.
-        if self.widget in ['spacer', 'label', 'table', 'text_display']:
+        if self.widget in ['spacer', 'label', 'status', 'table', 'text_display']:
             return
 
         # Specific widgets use 'clickable_changed', others 'value_changed'
@@ -941,7 +942,7 @@ class BasePropertyWidget:
         for uid in self.uuids:
             dpg.bind_item_theme(uid, item_theme)
             # A table cannot be enabled or disabled; its cells can (see TableWidget).
-            if self.widget not in ('label', 'text_display', 'table'):
+            if self.widget not in ('label', 'status', 'text_display', 'table'):
                 if enable_item:
                     dpg.enable_item(uid)
                 else:
@@ -2250,6 +2251,192 @@ class Label(BasePropertyWidget):
             dpg.set_value(self.uuid, label_string)
 
 
+class StatusLabel(Label):
+    """A status line that never widens its node.
+
+    A status that changes length every few moments made its node grow and
+    shrink with it. This one takes the width the node already has from its
+    other widgets (and its title), cuts longer text off with '...', and
+    shows the whole text in a tooltip when it has been cut. Only the first
+    line is shown; the tooltip has all of it.
+
+    Made by Node.add_status(text, min_width=None); set it like a label.
+    min_width (pixels at 100%) is a floor for nodes whose status was their
+    widest element. App.run_loop calls poll() once a frame; every POLL_FRAMES
+    frames it refits the status lines in view, which follows zoom, options
+    being shown and other widgets resizing.
+    """
+    POLL_FRAMES = 10
+    REWALK_POLLS = 30           # re-gather the node's other widgets this often
+    FALLBACK_CHARS = 24         # before anything can be measured
+    ELLIPSIS = '...'            # the fonts carry no U+2026
+
+    _instances = weakref.WeakSet()
+    _frame = 0
+
+    def __init__(self, *args, min_width=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.min_width = min_width
+        self.full_text = self._label or ''
+        self.shown_text = None
+        self.clipped = False
+        self.status_tooltip = None
+        self.status_tooltip_text = None
+        self._siblings = None
+        self._polls = 0
+        StatusLabel._instances.add(self)
+
+    def _draw_widget(self):
+        dpg.add_text('', tag=self.uuid)
+        self.status_tooltip_text = dpg.generate_uuid()
+        with dpg.tooltip(parent=self.uuid, delay=0.3, show=False) as self.status_tooltip:
+            dpg.add_text('', tag=self.status_tooltip_text, wrap=480)
+        self.shown_text = None
+        self._siblings = None
+        self.refit()
+
+    def _convert_and_set(self, data):
+        text = any_to_string(data)
+        if text == self.full_text and self.shown_text is not None:
+            return
+        self.full_text = text
+        self.value = text
+        self.refit()
+
+    def apply_zoom(self, ratio, exact):
+        # Text follows the zoom by itself; only the fit has to be redone.
+        self.shown_text = None
+        self.refit()
+
+    @classmethod
+    def poll(cls):
+        cls._frame += 1
+        if cls._frame % cls.POLL_FRAMES:
+            return
+        editor = Node.app.get_current_editor() if Node.app is not None else None
+        for status in list(cls._instances):
+            node = status.node
+            if node is None or getattr(node, 'my_editor', None) is not editor:
+                continue
+            try:
+                if dpg.does_item_exist(status.uuid) and dpg.is_item_visible(status.uuid):
+                    status._polls += 1
+                    if status._polls % cls.REWALK_POLLS == 0:
+                        status._siblings = None
+                    status.refit()
+            except Exception as exc:
+                print(f'status line: {exc}')
+
+    # -- fitting -------------------------------------------------------------
+
+    def refit(self):
+        if not dpg.does_item_exist(self.uuid):
+            return
+        lines = self.full_text.split('\n')
+        first = lines[0]
+        glyph = self._glyph_width()
+        room = self._room()
+        if glyph > 0 and room is not None:
+            chars = max(int(room / glyph), 1)
+        else:
+            chars = self.FALLBACK_CHARS
+        if self.min_width and glyph > 0:
+            chars = max(chars, int(self._zoomed(self.min_width) / glyph))
+        if len(first) <= chars:
+            shown = first
+        else:
+            keep = max(chars - len(self.ELLIPSIS), 1)
+            shown = first[:keep].rstrip() + self.ELLIPSIS
+        clipped = shown != self.full_text
+        if shown != self.shown_text:
+            dpg.set_value(self.uuid, shown)
+            self.shown_text = shown
+        if self.status_tooltip is not None and dpg.does_item_exist(self.status_tooltip):
+            if clipped:
+                dpg.set_value(self.status_tooltip_text, self.full_text)
+            if clipped != self.clipped:
+                dpg.configure_item(self.status_tooltip, show=clipped)
+        self.clipped = clipped
+
+    def _room(self):
+        """Pixels from the start of the status to the node's right edge as
+        its other widgets and title set it; None if not yet drawn."""
+        node = self.node
+        if node is None or not dpg.does_item_exist(node.uuid):
+            return None
+        state = dpg.get_item_state(self.uuid)
+        if not state.get('visible') or 'rect_min' not in state:
+            return None
+        left = state['rect_min'][0]
+        right = 0.0
+        for item in self._sibling_items():
+            if not dpg.does_item_exist(item):
+                continue
+            state = dpg.get_item_state(item)    # one lookup: rect and visibility
+            if state.get('visible') and 'rect_max' in state:
+                right = max(right, state['rect_max'][0])
+        title = node.label if not node._title_bar_hidden() else ''
+        if title:
+            node_left = dpg.get_item_rect_min(node.uuid)[0]
+            editor = getattr(node, 'my_editor', None)
+            pad = editor.node_padding()[0] if editor is not None else 4
+            right = max(right, node_left + self._zoomed(pad) + len(title) * self._glyph_width())
+        if right <= left:
+            return 0.0
+        return right - left
+
+    def _sibling_items(self):
+        """The node's other leaf items: what sets its width besides this.
+        Gathered by walking the node, so cached."""
+        if self._siblings is not None:
+            return self._siblings
+        skip = {self.uuid}
+        found = []
+
+        def walk(item):
+            for children in dpg.get_item_children(item).values():
+                for child in children:
+                    if child in skip or child == self.status_tooltip:
+                        continue
+                    grand = dpg.get_item_children(child)
+                    if any(grand.values()):
+                        walk(child)
+                    else:
+                        found.append(child)
+
+        walk(self.node.uuid)
+        self._siblings = found
+        return found
+
+    def _glyph_width(self):
+        """On-screen advance of one character (the fonts are monospaced),
+        measured over a run as TextEditor does."""
+        # From what the node knows, not dpg.get_item_font, which walks every
+        # item in the app (get_item_info).
+        node = self.node
+        font_id = None
+        if node is not None:
+            base = getattr(node, '_base_font', None)
+            if base:
+                font_id = zoomed_font(node, base)
+            else:
+                editor = getattr(node, 'my_editor', None)
+                font_id = getattr(editor, 'zoom_font', None) or getattr(node.app, 'font_24', None)
+        run = 'M' * 64
+        try:
+            if font_id:
+                size = dpg.get_text_size(run, font=font_id)
+                scale = dpg.get_global_font_scale() or 1.0
+            else:
+                size = dpg.get_text_size(run)
+                scale = 1.0
+        except Exception:
+            return 0
+        if not size or size[0] <= 0:
+            return 0
+        return (size[0] / len(run)) * scale
+
+
 class Spacer(BasePropertyWidget):
     def _draw_widget(self):
         dpg.add_spacer(label='', height=13)
@@ -2687,6 +2874,7 @@ class WidgetFactory:
         'color_picker': ColorPicker,
         'button': Button,
         'label': Label,
+        'status': StatusLabel,
         'spacer': Spacer,
         'table': TableWidget,
         'drag_float_n': DragFloatN
@@ -3717,6 +3905,13 @@ class Node:
         self.ordered_elements.append(new_property)
         return new_property
 
+    def add_status(self, text: str = '', min_width: Optional[int] = None):
+        """A status line that never widens the node: longer text is cut
+        off, and the whole of it is shown in a tooltip (StatusLabel)."""
+        new_property = NodeProperty(text, node=self, widget_type='status', min_width=min_width)
+        self.ordered_elements.append(new_property)
+        return new_property
+
     def add_spacer(self) -> None:
         new_property = NodeProperty('', node=self, widget_type='spacer')
         # self.properties.append(new_property)
@@ -3798,7 +3993,7 @@ class Node:
             ports = [(port, excluded) for port in list(self.inputs) + list(self.properties)]
             ports += [(option, skipped_options) for option in self.options]
             for port, leave_out in ports:
-                if port.widget is None or port.widget.widget in ('button', 'label', 'spacer', 'text_display'):
+                if port.widget is None or port.widget.widget in ('button', 'label', 'status', 'spacer', 'text_display'):
                     continue
                 if port.widget._label.strip('#') in leave_out:
                     continue
@@ -4103,17 +4298,17 @@ class Node:
 
     def add_handler_to_widgets(self):
         for input_ in self.inputs:
-            if input_.widget and input_.widget.widget not in['checkbox', 'button', 'combo', 'knob_float', 'label', 'table', 'text_display']:
+            if input_.widget and input_.widget.widget not in['checkbox', 'button', 'combo', 'knob_float', 'label', 'status', 'table', 'text_display']:
                 for uuid in input_.widget.uuids:
                     dpg.bind_item_handler_registry(uuid, "widget handler")
 
         for property_ in self.properties:
-            if property_.widget is not None and property_.widget.widget not in ['checkbox', 'button', 'spacer', 'label', 'table', 'text_display']:
+            if property_.widget is not None and property_.widget.widget not in ['checkbox', 'button', 'spacer', 'label', 'status', 'table', 'text_display']:
                 for uuid in property_.widget.uuids:
                     dpg.bind_item_handler_registry(uuid, "widget handler")
 
         for option in self.options:
-            if option.widget is not None and option.widget.widget not in ['checkbox', 'button', 'spacer', 'label', 'table']:
+            if option.widget is not None and option.widget.widget not in ['checkbox', 'button', 'spacer', 'label', 'status', 'table']:
                 for uuid in option.widget.uuids:
                     dpg.bind_item_handler_registry(uuid, "widget handler")
 

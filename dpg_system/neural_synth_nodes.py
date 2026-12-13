@@ -157,7 +157,7 @@ class NeuralSynthNode(Node):
         self.init_input = self.add_input('init', callback=self.init_received)
         self.mask_input = self.add_input('mask', callback=self.mask_received)
         self.octave_in_input = self.add_input('octave in', callback=self.octave_in_received)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.frame_output = self.add_output('frame')
         self.status_output = self.add_output('status')
@@ -703,7 +703,7 @@ class NeuralAtlasNode(Node):
         self.walk_input = self.add_input('walk', widget_type='combo', widget_width=110,
                                          default_value='neighbour')
         self.walk_input.widget.combo_items = list(self.WALKS)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.direction_output = self.add_output('direction')
         self.cell_output = self.add_output('cell')
@@ -951,7 +951,7 @@ class NeuralProbeNode(Node):
                                         callback=self.setting_changed)
         self.flatten_input = self.add_input('flatten', widget_type='drag_float', default_value=0.0,
                                             min=0.0, max=1.0, callback=self.flatten_changed)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.features_output = self.add_output('features')
         self.strengths_output = self.add_output('strengths')
@@ -1068,7 +1068,7 @@ class NeuralWordsNode(Node):
         self.layer_input.widget.combo_items = self.layers
         self.count_input = self.add_input('count', widget_type='drag_int', default_value=8, min=1, max=100,
                                           callback=self.setting_changed)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.words_output = self.add_output('words')
         self.scores_output = self.add_output('scores')

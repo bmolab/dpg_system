@@ -170,7 +170,7 @@ class ShellyNode(Node):
                                         min=0, max=100, callback=self.led_changed)
         self.message_input = self.add_input('in', triggers_execution=True)
 
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.state_output = self.add_output('on')
         self.power_output = self.add_output('power (W)')
@@ -459,7 +459,7 @@ class ShellyNode(Node):
     def set_status(self, text):
         if text != self.shown_status:
             self.shown_status = text
-            dpg.set_value(self.status_label.widget.uuid, text)
+            self.status_label.set(text)
 
     def frame_task(self):
         while True:

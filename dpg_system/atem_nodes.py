@@ -86,7 +86,7 @@ class AtemSwitcherNode(Node):
 
         self.state_output = self.add_output('state')
 
-        self.status_property = self.add_property('status', widget_type='text_input', default_value='disconnected')
+        self.status_property = self.add_status('disconnected')
         self.show_options_property = self.add_property('show_connection_options', widget_type='checkbox', callback=self.show_options_local)
         self.ip_property = self.add_option('ip', widget_type='text_input', default_value=self.default_ip, callback=self.ip_changed)
         self.print_debug_opt = self.add_option('print_debug', widget_type='checkbox', default_value=False)

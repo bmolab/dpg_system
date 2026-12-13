@@ -503,7 +503,7 @@ class EOSAvoidNode(Node, OSCBase, OSCSender):
         self.homes_here_button = self.add_property('homes here', widget_type='button', callback=self.homes_here)
         self.spread_homes_button = self.add_property('spread homes', widget_type='button', callback=self.spread_homes)
         self.spread_radius_property = self.add_property('spread radius', widget_type='drag_float', default_value=1.5)
-        self.status_display = self.add_label('')
+        self.status_display = self.add_status('')
         self.live_display = self.add_label('')
 
         self.focus_out = self.add_output('focus')

@@ -277,7 +277,7 @@ class SpeechPitchNode(SignalTap, Node):
                                                     default_value=0.05)  # seconds — fast-off: cut gate quickly
 
         # Status label
-        self.status_label = self.add_label(f'backend: {default_backend}')
+        self.status_label = self.add_status(f'backend: {default_backend}')
 
         # Outputs
         self.f0_output = self.add_output('f0')
@@ -1159,7 +1159,7 @@ class SpeechVoiceQualityNode(SignalTap, Node):
 
         # Backend label
         backend_name = 'parselmouth' if _parselmouth_available else 'cepstral (fallback)'
-        self.status_label = self.add_label(f'backend: {backend_name}')
+        self.status_label = self.add_status(f'backend: {backend_name}')
 
         # Outputs
         self.hnr_output = self.add_output('hnr')

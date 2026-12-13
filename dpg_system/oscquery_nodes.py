@@ -71,7 +71,7 @@ class OSCQueryServiceNode(Node, OSCBase):
             callback=self.on_service_selected
         )
 
-        self.status_label = self.add_property('status', widget_type='label')
+        self.status_label = self.add_status('')
         self.refresh_button = self.add_input('refresh', widget_type='button',
                                              callback=self.refresh_services)
 
@@ -1355,7 +1355,7 @@ class OSCQueryHostNode(Node, OSCBase):
         # UI
         self.service_label = self.add_property('service', widget_type='label')
         self.port_label = self.add_property('port', widget_type='label')
-        self.status_label = self.add_property('status', widget_type='label')
+        self.status_label = self.add_status('')
 
     def custom_create(self, from_file):
         """Start the service once the node is fully created."""

@@ -51,7 +51,7 @@ class PJLinkNode(Node):
 
         self.input_code_property.widget.combo_items = list(self.input_dict.keys())
 
-        self.status_property = self.add_property('status', widget_type='text_input', default_value='')
+        self.status_property = self.add_status('')
         self.response_output = self.add_output('response')
 
         self.show_options_property = self.add_property('show_connection_options', widget_type='checkbox', callback=self.show_options_local)

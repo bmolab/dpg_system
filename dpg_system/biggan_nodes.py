@@ -296,7 +296,7 @@ class BigGANNode(Node):
         self.seed_input = self.add_input('seed', widget_type='drag_int', default_value=0,
                                          callback=self.seed_changed)
         self.randomize_input = self.add_input('randomize', widget_type='button', callback=self.randomize_pressed)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.frame_output = self.add_output('frame')
         self.latent_output = self.add_output('latent out')
@@ -631,7 +631,7 @@ class ClassInjectNode(Node):
         self.fade_input = self.add_input('fade', widget_type='drag_float', default_value=5.0, min=0.0)
         self.fade_input.widget.speed = 0.05
         self.clear_input = self.add_input('clear', widget_type='button', widget_width=0, callback=self.clear)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
         self.output = self.add_output('class mix')
 
     def inject_received(self):
@@ -760,7 +760,7 @@ class LatentWalkerNode(Node):
         self.reach_input.widget.speed = 0.01
         self.length_input = self.add_input('length', widget_type='drag_float', default_value=1.0, min=0.0)
         self.length_input.widget.speed = 0.01
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
         self.latent_output = self.add_output('latent')
         self.directions_option = self.add_option('directions', widget_type='drag_int', default_value=1)
 

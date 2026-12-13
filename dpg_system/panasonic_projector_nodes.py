@@ -191,7 +191,7 @@ class PanasonicCornerNode(Node):
                 callback=lambda c=code: self.corner_changed(c))
         self.message_input = self.add_input('in', triggers_execution=True)
 
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
 
         self.corners_output = self.add_output('corners')
         self.reply_output = self.add_output('reply')
@@ -354,7 +354,7 @@ class PanasonicCornerNode(Node):
     def set_status(self, text):
         if text != self.shown_status:
             self.shown_status = text
-            dpg.set_value(self.status_label.widget.uuid, text)
+            self.status_label.set(text)
 
     def frame_task(self):
         while True:

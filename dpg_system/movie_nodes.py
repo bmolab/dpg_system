@@ -994,7 +994,7 @@ class MovieWriterNode(Node):
                                            callback=self.record_changed)
         self.path_input = self.add_input('path', widget_type='text_input', widget_width=240,
                                          default_value=initial_path)
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
         self.count_output = self.add_output('frames')
         self.file_output = self.add_output('file')
 

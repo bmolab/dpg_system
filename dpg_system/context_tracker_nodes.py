@@ -777,7 +777,7 @@ class ContextTrackerNode(Node):
         self.actor_decay = self.add_option('actor decay', widget_type='drag_float', default_value=0.5)
         self.max_actors = self.add_option('max actors', widget_type='drag_int', default_value=6)
         # Display current state
-        self.status_label = self.add_label('')
+        self.status_label = self.add_status('')
         # --- Outputs ---
         self.context_output = self.add_output('context out')
         self.dict_output = self.add_output('context dict')

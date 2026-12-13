@@ -93,7 +93,7 @@ class NVXKVMNode(Node):
         # Also switchable from a patch: a name, or a 1-based index.
         self.select_input = self.add_input('select', triggers_execution=True)
 
-        self.status_property = self.add_label('')
+        self.status_property = self.add_status('')
         self.active_output = self.add_output('active target')
 
     # -- creation -------------------------------------------------------
@@ -116,7 +116,7 @@ class NVXKVMNode(Node):
         """Main-thread only."""
         if text != self.shown_status:
             self.shown_status = text
-            dpg.set_value(self.status_property.widget.uuid, text)
+            self.status_property.set(text)
 
     def refresh_button_labels(self):
         """Mark the live target. Main-thread only."""
