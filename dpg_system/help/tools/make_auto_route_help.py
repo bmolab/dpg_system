@@ -58,8 +58,11 @@ Give each new address an outlet. On when it was typed with no addresses.
 include address in output (option):
 Keep the address on the front of what goes out.
 
-address count / address 0 ... (options):
-The outlets' addresses.
+address count (options):
+How many outlets there are, up to 32. Lower it to drop the last ones.
+
+address 0 ... (options):
+One per outlet, in order: the address it routes. Change one to rename that outlet.
 
 OUTPUTS:
 

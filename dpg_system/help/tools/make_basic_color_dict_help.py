@@ -598,8 +598,11 @@ The data to pass through. Receiving it triggers the node.
 A single value or a list; a list is checked element by element and only the 
 matching elements are changed.
 
-find / replace:
-The value to look for and what to put in its place.
+find:
+The value to look for. In text it is matched wherever it occurs, even inside a longer word; numbers must match exactly.
+
+replace:
+What to put in its place.
 
 replace pairs (dict_replace):
 Adds one substitution to the table. Send a two-element list - the thing to 

@@ -44,8 +44,11 @@ With no arguments it lands on channels 1 and 2.
 
 INPUTS and PARAMETERS:
 
-left / right:
-The signal. Patch 'right' for stereo; with only 'left' patched, both channels carry it.
+left:
+The signal, or its left channel. With only 'left' patched, both channels carry it.
+
+right:
+The right channel. Patch it for stereo.
 
 fader:
 The handle, 0 to 1, unity at 0.75. Patchable: automation rides the same taper as the hand.

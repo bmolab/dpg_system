@@ -152,8 +152,11 @@ node send - so the points can stay put while their readings change.
 points:
 Where the readings were taken: rows of x y. Held.
 
-width, height (int boxes, also inlets):
-How many cells across and down.
+width:
+How many cells across, 32 by default. At least 2.
+
+height:
+How many cells down, 32 by default. At least 2.
 
 x min, x max, y min, y max (float boxes, also inlets):
 The area the grid covers, when auto range is off.

@@ -82,15 +82,27 @@ INPUTS and PARAMETERS:
 point cloud in:
 An (N, 3) tensor. Receiving it does the work.
 
-left / right / top / bottom / front / back (m):
-The box. Top is the smaller of the vertical pair.
+left / right (m):
+The box's sideways limits, in metres. -6 and 6 by default.
+
+top / bottom (m):
+The box's vertical limits, in metres. Top is the smaller number, as on screen. -6 and 6 by default.
+
+front / back (m):
+The box's near and far limits, as distance from the camera in metres. 0.1 and 10 by default.
 
 voxel size (m):
 The size of a cell. The box divided by this is the shape of the volume, so
 halving it makes the grid eight times bigger.
 
-output point cloud / output voxels / output voxels cloud:
-Which of the three to produce.
+output point cloud:
+Send the points inside the box. Off by default.
+
+output voxels:
+Send the dense volume, depth by height by width. Off by default.
+
+output voxels cloud:
+Send one point per occupied cell. On by default.
 
 OUTPUTS: 
 

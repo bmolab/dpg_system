@@ -88,14 +88,20 @@ The wavelet widths - the frequency axis. A list, typed or sent.
 frame size:
 How much history to hold.
 
-unskew / unskew_scale:
-Line the scales up in time, and how far back each is taken to refer.
+unskew:
+Write each scale's value back to the moment it describes, so an event lines up across all the rows. The whole frame is then sent instead of the newest column.
+
+unskew_scale:
+How far back each scale is taken to refer, as a multiple of its width. 5 by default.
 
 scale based attenuation:
 Divide each scale by its width so the rows are comparable. Leave on.
 
-device / dtype (t.ultracwt):
-Where it runs.
+device (t.ultracwt):
+Where the transform runs: cpu, or a GPU when there is one.
+
+dtype (t.ultracwt):
+The number type the tensors use.
 
 OUTPUTS: 
 

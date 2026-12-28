@@ -233,8 +233,14 @@ vae 784 512 4
 
 INPUTS and PARAMETERS:
 
-input in / forward in / latent in:
-As above.
+input in:
+Encodes, takes the mean of what the encoder produces, and decodes that. The same input always gives the same output. Only the first row of a batch is used.
+
+forward in:
+The full training-style pass: encodes, draws a random sample from the encoder's distribution, and decodes it. Each time gives a slightly different result. Every row of a batch is used.
+
+latent in:
+Decodes latent numbers you supply, cut into rows of the latent size.
 
 model path:
 The saved weights file. Required.

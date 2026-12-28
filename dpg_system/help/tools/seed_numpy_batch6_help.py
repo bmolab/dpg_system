@@ -56,8 +56,11 @@ INPUTS and PARAMETERS:
 (button):
 Makes the values and sends them.
 
-start, stop (float boxes, also inlets):
-The first and last exponents. Both ends are included.
+start:
+The first exponent: the first value is 'base' raised to this. 0 by default.
+
+stop:
+The last exponent, which is included. 3 by default.
 
 steps (int box, also an inlet):
 How many values.
@@ -117,9 +120,11 @@ INPUTS and PARAMETERS:
 (button):
 Makes the values and sends them.
 
-start, stop (float boxes, also inlets):
-The first and last values, both included. Neither can be 0, and both must be on the
-same side of zero (a ratio cannot take you across it).
+start:
+The first value, 1 by default. It cannot be 0, and must be on the same side of zero as stop - a ratio cannot take you across it.
+
+stop:
+The last value, included, 1000 by default. It cannot be 0, and must be on the same side of zero as start.
 
 steps (int box, also an inlet):
 How many values.

@@ -98,9 +98,17 @@ INPUTS and PARAMETERS:
 osc to send (eos_console):
 A raw OSC message: a list, address first, then the values.
 
-name / ip / target port / source port (eos_console):
-Which desk, where, and the two ports. Defaults are name 'eos', 10.1.3.11,
-1101 out and 1102 back.
+name (eos_console):
+The name the eos_send family uses to find this desk. 'eos' by default.
+
+ip (eos_console):
+The desk's network address, 10.1.3.11 by default.
+
+target port (eos_console):
+The port messages are sent to on the desk, 1101 by default.
+
+source port (eos_console):
+The port this node listens on for the desk's replies, 1102 by default.
 
 handle in main loop (eos_console option):
 Pass incoming messages on from the app's main loop rather than the network
@@ -119,10 +127,11 @@ The Eos parameter name.
 user (eos_send and family):
 The desk user number in the path. 99 by default.
 
-min / max (eos_send and family):
-The range of the input.
+min (eos_send and family):
+The lowest value the input widget allows. 0 by default, -360 for pan and tilt.
 
-The line under the inputs is the composed path, for reading only.
+max (eos_send and family):
+The highest value the input widget allows. 100 by default, 360 for pan and tilt.
 
 target name (eos_send and family, option):
 Which eos_console to send through. 'eos' by default; must match its name.
@@ -217,9 +226,11 @@ color_source 7
 
 INPUTS and PARAMETERS:
 
-intensity / red / green / blue / lime:
-The five parameters, whole numbers 0 to 100, 0 at the start. Each sends when it
-changes, whether moved by hand or set by a message.
+intensity:
+The channel's intensity, a whole number 0 to 100, 0 at the start. Sends when it changes, whether moved by hand or set by a message.
+
+red / green / blue / lime:
+That colour's level on the channel, a whole number 0 to 100, 0 at the start. Sends when it changes, whether moved by hand or set by a message.
 
 target name:
 Which eos_console (or other OSC target) to send through. 'eos' by default.

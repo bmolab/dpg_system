@@ -148,19 +148,26 @@ or between minus range and plus range when the bipolar option is checked.
 bipolar (random only):
 When checked, the spread is centred on zero rather than starting there.
 
-mean / dev:
-On the bell-curve nodes: the centre of the distribution, and how far values 
-typically stray from it. About two thirds of values land within one deviation 
-of the mean. On random.vonmisesvariate these are named mu and kappa, 
-and kappa works the other way round - larger kappa means MORE tightly clustered.
+mean:
+The centre of the bell curve, 0 by default. On random.lognormvariate it is the centre of the logarithm.
 
-alpha / beta / lambda:
-The shape parameters of the gamma, beta, Weibull, Pareto and exponential 
-distributions. Drag them and watch the histogram; that is faster than 
-reasoning about them.
+dev:
+How far values typically stray from the mean, 1 by default. About two thirds of values land within one deviation of it.
 
-low / high / mode:
-On random.triangular: the two limits, and the most likely value in between.
+alpha:
+The first shape parameter of the gamma, beta and Weibull distributions, and the only one of random.paretovariate. 1 by default. Drag it and watch the histogram.
+
+beta:
+The second shape parameter of the gamma, beta and Weibull distributions. 0.5 by default.
+
+lambda:
+On random.expovariate: how often events happen on average. The average wait is 1 divided by this. 1 by default.
+
+low / high:
+On random.triangular: the two limits. No value lands outside them. -1 and 1 by default.
+
+mode:
+On random.triangular: the most likely value, between the limits. 0 by default.
 
 OUTPUTS: 
 

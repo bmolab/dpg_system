@@ -3594,6 +3594,8 @@ class App:
                     SliderFineDrag.poll()
                     # Status lines refit to their node's width now and then.
                     StatusLabel.poll()
+                    # Port tooltips, a few per frame after nodes are made.
+                    HelpTooltips.poll()
                     jobs = dpg.get_callback_queue()  # retrieves and clears queue
                     try:
                         dpg.run_callbacks(jobs)

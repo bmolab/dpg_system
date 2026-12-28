@@ -206,12 +206,17 @@ INPUTS and PARAMETERS:
 tensor in:
 The image. Receiving it runs the filter.
 
-kernel size / sigma (k.gaussian_blur):
-How far the smoothing reaches, and the window it is computed in. Sigma is
-clamped above zero - a blur of nothing is not a blur.
+kernel size (k.gaussian_blur):
+The window the blur is computed in, in pixels: an odd number, 3 to 29. 9 by default.
 
-sigma_1 / sigma_2 (k.dog_response_single):
-The two scales whose difference is the answer.
+sigma (k.gaussian_blur):
+How far the smoothing reaches, in pixels. 0.5 by default. It is clamped above zero - a blur of nothing is not a blur.
+
+sigma_1 (k.dog_response_single):
+The finer of the two blurs, in pixels. 1.0 by default.
+
+sigma_2 (k.dog_response_single):
+The coarser of the two blurs, in pixels. 1.6 by default. The gap from sigma_1 sets the size of detail it answers to.
 
 OUTPUTS: 
 

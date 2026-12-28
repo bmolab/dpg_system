@@ -131,8 +131,14 @@ INPUTS and PARAMETERS:
 line 1 start:
 A point, as x y. Receiving it triggers the calculation.
 
-line 1 end / line 2 start / line 2 end:
-The other three points. They are stored until line 1 start arrives.
+line 1 end:
+The end point of line 1. Stored until 'line 1 start' arrives.
+
+line 2 start:
+The start point of line 2. Stored until 'line 1 start' arrives.
+
+line 2 end:
+The end point of line 2. Stored until 'line 1 start' arrives.
 
 direction matters:
 Only count a crossing ahead of line 1 (nearer its end than its start).

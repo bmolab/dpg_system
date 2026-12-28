@@ -66,26 +66,44 @@ sampler_voice
 
 INPUTS and PARAMETERS:
 
-load / path:
-The file for this voice.
+load:
+Click to choose a sound file for this voice, or send a path to load it straight away.
+
+path:
+The file this voice holds. It is saved with the patch, so the sound reloads when the patch opens.
 
 play:
 Start it.
 
-sample start / sample end:
-Which part of the file to play.
+sample start:
+Where playback starts in the file, in samples. Reset to the start of the file on each load.
 
-pitch / volume:
-Transposition and level.
+sample end:
+Where playback ends, in samples. Set to the end of the file on each load.
 
-loop / loop start:
-Whether it repeats, and from where.
+pitch:
+Playback rate: 1 is the original pitch, 2 an octave up, 0.5 an octave down. 0.01 to 4.
+
+volume:
+The voice's level, 0 to 2. 1 by default.
+
+loop:
+Ticked, the voice repeats between loop start and loop end instead of stopping.
+
+loop start:
+Where each repeat begins, in samples.
 
 voice index (multi_voice_sampler):
 Which voice the other inlets refer to.
 
-master volume / stop engine / restart engine (sampler_engine):
-The engine.
+master volume (sampler_engine):
+The overall level of everything the engine plays, 0 to 2. 1 by default.
+
+stop engine (sampler_engine):
+Stops the engine and its audio output.
+
+restart engine (sampler_engine):
+Rebuilds the engine. Useful after changing the audio device, or when the sampler has gone silent for no visible reason.
 
 OUTPUTS: 
 
@@ -93,8 +111,11 @@ output level:
 What the engine is producing - the fastest way to tell whether anything is
 happening.
 
-position / active_voices:
-Where playback has reached, and how many voices are sounding.
+position:
+Where the selected voice has reached in its file, in samples, sent every frame while voices are playing.
+
+active_voices:
+Which of the 128 voices are sounding, as a 4 by 32 grid of 1s and 0s.
 
 RELATED:
 sampler_osc~ in the synth system treats recorded material as a modular
@@ -175,14 +196,17 @@ polyphonic_sampler~
 
 INPUTS and PARAMETERS:
 
-trigger / stop:
-Start and stop a sound. A sound id plays that sound; a bang plays the one shown
-in 'sound_id'.
+trigger:
+Play a sound. A sound id plays that sound; [id, pitch, volume] scales its pitch and volume; a bang plays the one shown in 'sound_id'.
 
-load / load_set:
-One file, or a set of them at once. A path sent to 'load' goes into the sound
-shown in 'sound_id'; [sound_id, path] chooses. record~'s path outlet patched
-here loads each new take as you stop recording.
+stop:
+A sound id releases every voice playing that sound. [id, pitch] releases only those at that pitch.
+
+load:
+One audio file. A path goes into the sound shown in 'sound_id'; [sound_id, path] chooses. A bang opens a file dialog. record~'s path outlet patched here loads each new take as you stop recording.
+
+load_set:
+A whole set at once: a folder (its files take consecutive ids in name order) or a saved set file. [start_id, path] places the set elsewhere; a bang opens a dialog.
 
 sound_id:
 Which loaded sound.
@@ -190,11 +214,20 @@ Which loaded sound.
 fade:
 The [sound_id, level] list. See above.
 
-sample_start / sample_end / volume:
-The part to play and how loud.
+sample_start:
+Where the sound shown in 'sound_id' starts playing, in samples.
 
-start_voice / voice_count:
-Which of the engine's voices this node may use.
+sample_end:
+Where it stops playing, in samples.
+
+volume:
+Its volume, 0 to 2. 1 by default.
+
+start_voice:
+The first of the engine's voices this node may use. 64 by default.
+
+voice_count:
+How many voices from there. 16 by default, so at most 16 sounds at once.
 
 OUTPUTS: 
 
@@ -335,8 +368,14 @@ magnitude, components or signed components.
 start_sid:
 The first sound id.
 
-gain / threshold / curve:
-The shaping. See above - this is where the work is.
+gain:
+Multiplies each level after the curve, 0 to 10; the result is capped at 1. 1 by default.
+
+threshold:
+Values below this are silenced, compared before the curve. 0 to 1, 0 by default. Set it above what a still body produces.
+
+curve:
+Each value is raised to this power, 0.1 to 4. Above 1 makes the level rise late and steeply. 1 by default.
 
 top_n (effort_fader):
 Keep only the strongest few. 0 for all.

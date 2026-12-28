@@ -85,11 +85,20 @@ oscq_service lights
 
 INPUTS and PARAMETERS:
 
-service name / available services / refresh (oscq_service):
-Which service to connect to, what was found, and look again.
+service name (oscq_service):
+The name (or alias) of the service to connect to. It is looked for on the network, and an osc_device is made for it with the address and port already filled in.
 
-search / browser (oscq_browse):
-Type to search across services; the list drills down as you select.
+available services (oscq_service):
+The services found on the network. Picking one connects to it, as if its name had been typed.
+
+refresh (oscq_service):
+Looks again and updates 'available services'. Press it if something was turned on after the patch started.
+
+search (oscq_browse):
+Type words to search the parameters of every service at once; a path matches when all the words appear in it. Clear it to go back to the list.
+
+browser (oscq_browse):
+The list. A click selects an entry and sends its path; a double-click opens a container, or builds the node for a parameter.
 
 add url:
 Reach a service that does not announce itself, by address.
@@ -97,17 +106,31 @@ Reach a service that does not announce itself, by address.
 subset:
 Which numbered channels to build. '1-8', '1,3,5', '1-3,7,9-11'.
 
-create / create all / go to:
-Build the selection, build everything here, or jump to what was made.
+create:
+Builds nodes for what is selected - a single parameter, a whole container, or an entire service. 'subset' limits which numbered channels are built.
 
-layout / create as:
-How to arrange the new nodes, and whether they are widgets, senders or
-receivers.
+create all:
+Builds nodes for everything listed at the current level, or for every search result.
+
+go to:
+Leaves the search results and opens the folder that holds the selected one.
+
+layout:
+How the new nodes are arranged: horizontal (the default), vertical, or tree.
+
+create as:
+What gets built: widget (the default, a control you operate), send (transmits a value you give it), or receive (reports what the device says).
 
 OUTPUTS: 
 
-selected path / service info / param info:
-What is selected, and what is known about it.
+selected path:
+The entry clicked in the list, as service:path (or just the service name).
+
+service info:
+From oscq_service: the service it connected to, as name, IP address and OSC port. oscq_browse does not send on it at present.
+
+param info:
+When a parameter is clicked, its description from the service - type, range and so on - as data.
 
 address space (oscq_service):
 The whole namespace, as data.

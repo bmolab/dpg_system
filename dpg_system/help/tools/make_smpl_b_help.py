@@ -82,8 +82,14 @@ config:
 Betas, gender and total mass, from smpl_beta_editor. The mass matters directly - 
 every torque scales with it.
 
-reset_state / reset_noise_stats / reset_floor:
-Clear the running estimates.
+reset_state:
+Clear everything carried from frame to frame, so the next frame starts fresh. Use it when a new take begins.
+
+reset_noise_stats:
+Start the noise statistics gathered over a take again, for evaluating a new file.
+
+reset_floor:
+Put the estimated floor back to 'floor_height'.
 
 worker_process:
 On by default. The calculation runs in a process of its own, so it does not 
@@ -185,33 +191,83 @@ smpl_ragdoll
 
 INPUTS and PARAMETERS:
 
-pose / trans / config:
-The driven pose, its translation, and the body's size and mass.
+pose:
+The driven pose: SMPL axis-angle (24 or 52 joints) or the 20-joint Shadow quaternion layout. This triggers the node.
+
+trans:
+The root's captured translation, which a driven root follows.
+
+config:
+The SMPL config dictionary: frame rate, gender and betas (body shape). A change rebuilds the body.
 
 weights:
 Per-joint blend, from ragdoll_blend_ui.
 
-release / catch / reset:
-Hand joints to physics, take them back, start again.
+release:
+Ramp every free joint's weight to 0 over 'ramp_ms', handing it to physics.
+
+catch:
+Ramp the free joints back to 'blend_weight', reeling them in to the capture without a snap. Does nothing if 'blend_weight' is 0.
+
+reset:
+Start the simulation again from the captured pose, with the weights set at once rather than ramped.
 
 free_joints:
 Which joints may be released.
 
-blend_weight / ramp_ms / blend_soft / blend_firm:
-How far from driven to free, and how the transition is shaped.
+blend_weight:
+The weight 'catch' returns to, from 0 (free) to 1 (fully driven by the capture). 1 by default.
 
-gravity / total_mass / limit_stiffness / friction / self_collision:
-The physics.
+ramp_ms:
+How long a change of weight takes, in milliseconds. 120 by default.
 
-floor_enable / floor_height / floor_auto:
-The ground it lands on.
+blend_soft:
+How many degrees a partly driven joint gives under its usual load at weight 0. 180 by default.
 
-motor_strength / spring_rate / partial_damping / gravity_comp:
-How strongly a partly-released joint is still driven.
+blend_firm:
+How many degrees it gives at weight 1. 1 by default; weights between are spaced evenly in ratio.
 
-substeps / substep_rate:
-Simulation accuracy. More is stabler and slower - raise it if limbs jitter or 
-pass through each other.
+gravity:
+A multiplier on real gravity. 1 by default.
+
+total_mass:
+The body's mass in kilograms. 75 by default.
+
+limit_stiffness:
+A multiplier on the springs that hold each joint inside its range. 1 by default.
+
+friction:
+Friction between the body and the floor. 0.8 by default.
+
+self_collision:
+Let limbs collide with each other. On by default.
+
+floor_enable:
+Whether there is a floor at all. On by default.
+
+floor_height:
+The floor's height in metres, or with 'floor_auto' on, an offset added to the estimate. 0 by default.
+
+floor_auto:
+Let the floor follow the captured body's lowest point. On by default.
+
+motor_strength:
+A multiplier on the spring stiffness of a partly released joint. 1 by default.
+
+spring_rate:
+The most of its error a spring may close each second. 60 by default.
+
+partial_damping:
+Damping on a partly released joint's spring: 1 is critical, so no overshoot. 0.5 by default.
+
+gravity_comp:
+How much of the weight below a partly released joint its 'muscle' carries. 1 by default.
+
+substeps:
+The most simulation steps taken per frame. 4 by default. Raise it if limbs jitter or pass through each other.
+
+substep_rate:
+How many steps a second the simulation aims for, in hertz. 240 by default. More is stabler and slower.
 
 worker_process:
 On by default. The physics runs in a process of its own, so it does not 
@@ -220,17 +276,40 @@ capture on its own thread (shadow in direct mode) that competition made the
 output lag further and further behind. The results are the same either way. 
 Toggling it restarts the simulation.
 
-up_axis / axis_permutation / quat_format:
-As on smpl_torque, and with the same warning: this node does the conversion 
-itself, so do not also do it upstream.
+up_axis:
+Which axis is up in the pose coming in: Y (the default) or Z. This node does the conversion itself, so do not also do it upstream.
+
+axis_permutation:
+How the incoming axes map onto SMPL's, as on smpl_torque. 'x, z, -y' by default. Do not also convert upstream.
+
+quat_format:
+The order of quaternions coming in: wxyz (the default) or xyzw.
 
 OUTPUTS: 
 
-pose / smpl_pose / trans:
-The blended result.
+pose:
+The blended pose, in the same layout that came in.
 
-blend_weights / support / contact_forces / energy_removed / free_torque_vectors:
-What the simulation is doing and what it found."""
+smpl_pose:
+The blended pose as SMPL axis-angle, whatever layout came in.
+
+trans:
+The simulated root position.
+
+blend_weights:
+Each joint's current blend weight, 0 free to 1 driven.
+
+support:
+Whether the body is held up, 0 to 1. Falling support is the body giving way, available before it visibly does.
+
+contact_forces:
+Where the body is touching, and how hard.
+
+energy_removed:
+The energy the simulation took out this frame - what collisions and damping absorbed.
+
+free_torque_vectors:
+What the released joints are experiencing, as a torque per joint."""
 
 demo = [
     {'key': 'sh', 'init': 'shadow', 'pos': (30, 62), 'w': 280, 'h': 320},

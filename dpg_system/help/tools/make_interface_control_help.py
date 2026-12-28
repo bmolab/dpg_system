@@ -117,8 +117,11 @@ Whether the dot springs back to the centre when released.
 range:
 How far each axis runs either side of centre.
 
-width / height / marker size:
-The size of the pad, and of the dot.
+width / height:
+The size of the pad, in pixels. 150 by 150 by default.
+
+marker size:
+The size of the dot, in pixels. 8 by default.
 
 marker color:
 The colour of the dot (yellow unless set).
@@ -284,11 +287,20 @@ to do it and sending values as it travels.
 duration:
 How long a triggered sweep takes, in seconds.
 
-x max / y min / y max:
-The ranges the curve spans, which set what the values coming out actually mean.
+x max:
+How far the curve runs along x, from 0. 1 by default. Points beyond it are pulled back inside.
 
-width / height:
-The size of the editor.
+y min:
+The bottom of the curve's range: the lowest value it can send. 0 by default.
+
+y max:
+The top of the curve's range: the highest value it can send. 1 by default.
+
+width:
+The width of the editor, in pixels. 300 by default.
+
+height:
+The height of the editor, in pixels. 150 by default.
 
 OUTPUTS: 
 
@@ -362,26 +374,47 @@ sequencer becomes a bank of mappings rather than a bank of values.
 reset:
 Return to the first step.
 
-step / steps:
-The step now playing, and how many there are altogether.
+step:
+The step now playing, counted from 0.
+
+steps:
+How many steps there are, 1 to 64. 8 by default.
 
 direction:
 Which way to run through the steps.
 
-edit step / follow play / show other steps:
-Which step the editor is showing, whether it follows the one playing, and 
-whether the others are drawn faintly behind it for comparison.
+edit step:
+Which step the editor is showing, counted from 0.
 
-copy shape / paste shape / copy to all steps:
-Move a curve between steps. "copy to all steps" is how you start from one 
-shape everywhere and then vary it.
+follow play:
+When on, the editor moves to each step as it plays. It pauses while you drag, and clicking a bar in the profile turns it off.
 
-x max / y min / y max:
-The ranges, which set what the numbers coming out mean.
+show other steps:
+Draw the other steps faintly behind the one being edited, for comparison.
 
-show profile / profile height:
-Draw the whole sequence's shape as one strip, so you can see the arc across all 
-the steps rather than one at a time.
+copy shape:
+Copy the curve of the step being edited.
+
+paste shape:
+Replace the curve of the step being edited with the copied one.
+
+copy to all steps:
+Give every step the curve being edited. This is how you start from one shape everywhere and then vary it.
+
+x max:
+The top of the input range: 'x' runs from 0 to this. 1 by default.
+
+y min:
+The bottom of the output range, the lowest value that comes out. 0 by default.
+
+y max:
+The top of the output range, the highest value that comes out. 1 by default.
+
+show profile:
+Draw the whole sequence's shape as one strip, one bar per step, so you can see the arc across all the steps rather than one at a time.
+
+profile height:
+The height of that strip in pixels, 20 to 400. 80 by default.
 
 OUTPUTS: 
 

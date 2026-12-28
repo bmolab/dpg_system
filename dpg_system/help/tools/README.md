@@ -70,6 +70,40 @@ coverage. `extract_interface.py` records it through the class chain and
 `check_coverage.py` reads that. Fixing this reclaimed 21 labels that were
 already documented.
 
+### make_tooltips.py
+Builds `help/tooltips.json`, the hover text for every port, from the INPUTS and
+OUTPUTS sections of the help pages. Each entry there -- a port name on its own
+line ending in a colon, then its description -- becomes that port's tooltip.
+
+    python3 make_tooltips.py            # write tooltips.json, print totals
+    python3 make_tooltips.py --misses   # also list headings matching no port
+
+**Rerun it after editing help prose or renaming a port**, and regenerate
+`iface.json` first: a heading is matched against the ports the node really
+declares. A heading ending in a node name in brackets -- `message (button_set)`
+-- applies to that node only, which is how one page serving a family tells its
+members apart; any other bracket is taken as a note on the widget
+(`scale (drag float, also an inlet)`) and dropped. `--misses` is the checklist:
+headings whose name does not match the code, and documented nodes that get no
+tooltip at all.
+
+**Give each port its own entry.** A heading that names several ports
+(`volume / input_code:`) gives every one of them the same text, prefixed with
+the heading so the reader can see it is shared. That is right for ports that
+really share a meaning (`left in / right in`) and wrong for a sentence with a
+clause per port ("what to answer, what to put before it, ..."): write those as
+separate entries. A qualifier naming several nodes, `out (combine, kombine)`,
+covers aliases. Both page layouts are read (top-level `nodes`, and `patches`
+for pages with a subpatcher), and a section ends at the end of its text block.
+
+Text written in code wins: `add_input(..., tooltip='...')` (also on
+`add_option`, `add_property` and every `add_*_output`), or `port.set_tooltip()`.
+Use that for ports a help page cannot name in advance, like `fader 1 ... fader N`.
+The app puts tooltips on a few per frame after a node is made (`HelpTooltips`
+in node.py), because creating one costs time in proportion to every item in
+the app, so making them during a load would make big patches load
+quadratically slower.
+
 ### relayout.py  (needs the conda env)
 
 **It matches nodes by `app.created_nodes`, not `node.loaded_uuid`.** The load

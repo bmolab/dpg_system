@@ -269,11 +269,17 @@ INPUTS and PARAMETERS:
 quaternion:
 The rotation, or the stream of them.
 
-q1 / q2 (quaternion_relative):
-The two rotations - the result takes you from q1 to q2.
+q1 (quaternion_relative):
+The rotation to start from. Receiving it triggers the node.
 
-reference / freeze ref (quaternion_distance):
-What to measure against, and a way to capture it.
+q2 (quaternion_relative):
+The rotation to arrive at - the result takes you from q1 to q2.
+
+reference (quaternion_distance):
+The rotation to measure against. Receiving one also ticks 'freeze ref', so it is held.
+
+freeze ref (quaternion_distance):
+Holds the reference. Off, the reference follows the input, so the distance is from the previous rotation.
 
 distanceAxis:
 Which axis to measure along, when you want the difference in one direction 
@@ -284,8 +290,11 @@ Skip the square root.
 
 OUTPUTS: 
 
-quaternion difference / q_diff:
-The rotation between the two.
+quaternion difference:
+quaternion_diff's result: how much the rotation turned since the previous one, as a quaternion.
+
+q_diff:
+quaternion_relative's result: the rotation that takes you from q1 to q2.
 
 distance:
 How far apart, as a number.
@@ -614,8 +623,11 @@ Which axis is up, for azimuth, elevation and level twist - the world's up, or
 the device's up in its neutral pose once one is set. y is the default; 
 pipo_motion's world has z up. Can be given as the second argument.
 
-set neutral / clear neutral:
-Capture the pose being held as zero, or go back to the world frame.
+set neutral:
+Take the pose being held as zero: twist, azimuth and elevation are measured from it from then on.
+
+clear neutral:
+Forget the neutral pose and measure from the world again.
 
 twist reference:
 level or shortest arc, as above.

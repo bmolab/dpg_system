@@ -88,9 +88,14 @@ The text it begins from.
 delay:
 Seconds between steps. 1.0 by default.
 
-temperature / top_k / top_p:
-The ordinary sampling controls: 0.7, 50 and 0.9 by default. In this skeleton
-top_k and top_p are read, and temperature is not used at all.
+temperature:
+How adventurous the choice of word is. 0.7 by default. In this skeleton it is not used at all.
+
+top_k:
+Choose only among this many likeliest words. 50 by default.
+
+top_p:
+Choose only among the likeliest words that together make up this share of the probability, 0 to 1. 0.9 by default.
 
 intervention_active:
 Steering on or off. Off by default.
@@ -101,8 +106,14 @@ How hard to push, a whole number. 0 by default.
 interventions:
 The features, as a text list of [index, description, weight]. '[]' by default.
 
-start / pause / reset:
-Run, hold, stop and clear.
+start:
+Begin generating from the prompt, or carry on after a pause.
+
+pause:
+Hold generation where it is.
+
+reset:
+Stop and clear the generated text.
 
 OUTPUTS:
 

@@ -72,32 +72,80 @@ INPUTS and PARAMETERS:
 on / off:
 Load the model and be ready. Twenty gigabytes, so this is what takes the time.
 
-prompt / pre-prompt / streaming_prompt:
-What to answer, what to put before it, and text arriving a piece at a time.
+prompt:
+Text to answer. Arriving here starts a reply, with any pre-prompt put in front.
+
+pre-prompt:
+Text put in front of the next prompt, once, then forgotten. Nothing is generated when it arrives.
+
+streaming_prompt:
+Text arriving a piece at a time, as it is typed, shown in the layout as it grows. '<backspace>' takes a character back; a double Enter submits it as the next prompt.
 
 system_prompt:
 Who it is being. Set before starting.
 
-polite_stop / interrupt / hard interrupt:
-The three stops, in increasing rudeness.
+polite_stop:
+Finish the current sentence, then stop.
 
-step (+-1) / choice (+-1):
-One token at a time, and which of the alternatives.
+interrupt:
+Stop at the next token: the model is made to end its reply there.
 
-temperature / top_k / top_p / min_p / repeat_penalty / seed:
-The sampling.
+hard interrupt:
+End the reply at once, from outside, without waiting for the model. For when it will not stop.
 
-target_length / max_tokens / stop_bias:
-A length to aim at, a length not to exceed, and how hard the aim pushes.
+step (+-1):
+While stepping, +1 makes one more token and -1 takes the last one back.
+
+choice (+-1):
+Swaps the token just made for the next (+1) or previous (-1) of the model's alternatives at that place.
+
+temperature:
+How adventurous the choices are. Low is predictable, 1 is the model's own spread, high wanders.
+
+top_k:
+Only the k likeliest tokens are considered.
+
+top_p:
+Only the likeliest tokens that together make up this share of the probability are considered.
+
+min_p:
+Tokens less likely than this fraction of the likeliest one are dropped.
+
+repeat_penalty:
+Makes tokens used recently less likely. Above 1 discourages repetition.
+
+seed:
+Where the randomness starts. The same seed and settings give the same reply.
+
+target_length:
+A length to aim at, in tokens of answer. Near it, the reply is nudged to end at the next sentence end.
+
+max_tokens:
+A length not to exceed, in tokens. -1 means no limit.
+
+stop_bias:
+How hard the nudge toward target_length pushes.
 
 slowdown:
 Pace the output for reading.
 
-score_incoming_text / reset_input_score:
-Measure how predictable incoming text is, exactly.
+score_incoming_text:
+When on, incoming text is scored token by token against what the model expected there: how predictable it is. Sent from input_token_score and input_cumulative_score.
 
-show_probs / display_mode / sigmoid scaler / sigmoid offset:
-The candidate list, and what the layout colours each token by.
+reset_input_score:
+Start the running score again from zero.
+
+show_probs:
+Collect the candidate list for each token and show it in llm_layout.
+
+display_mode:
+What the layout colours each token by: temperature, entropy, probability or unnormed_probability.
+
+sigmoid scaler:
+How steeply a raw score turns into the unnormed_probability colour.
+
+sigmoid offset:
+Where that curve is centred.
 
 thinking:
 Whether it reasons before answering.
@@ -105,9 +153,14 @@ Whether it reasons before answering.
 thinking in layout:
 Whether that reasoning is also shown in llm_layout, in its 'thinking colour'.
 
-keep thinking in context / read prompt as it arrives / candidates shown:
-Keep earlier reasoning, read words as they arrive, and how many alternatives to
-collect.
+keep thinking in context:
+Keep earlier turns' reasoning in the context instead of dropping it.
+
+read prompt as it arrives:
+Read words into the model as they arrive rather than on submit. On by default.
+
+candidates shown:
+How many alternatives to collect for each token.
 
 OUTPUTS: 
 

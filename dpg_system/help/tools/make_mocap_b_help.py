@@ -284,8 +284,11 @@ The frame number.
 joints:
 The names of the flagged joints.
 
-jerk values / jerk index:
-The flagged values, and the joint numbers they belong to.
+jerk values:
+The flagged jerk values for the chosen event.
+
+jerk index:
+The joint numbers those values belong to.
 
 prev_acc / acc:
 Whatever the report stored under those names.
@@ -382,8 +385,17 @@ Discard the collected readings and start again. Sends the empty result.
 max points:
 How many readings to keep, newest first. Default 2000.
 
-offset (uT) / radius (uT) / fit residual / samples:
-The current fit, and how many readings it is based on.
+offset (uT):
+The centre of the fitted sphere, x y z in microtesla: the offset the sensor adds to the field.
+
+radius (uT):
+The radius of the fitted sphere, in microtesla: the strength of the field the sensor sees.
+
+fit residual:
+How far the readings sit from the fitted sphere on average (root mean square), in microtesla. Small means a clean fit.
+
+samples:
+How many readings the fit is based on. It needs at least 8.
 
 OPTIONS:
 
@@ -403,8 +415,11 @@ sphere around the origin.
 center:
 The offset, x y z.
 
-radius / residual:
-The fit, as above.
+radius:
+The radius of the fitted sphere: the strength of the field the sensor sees.
+
+residual:
+How far the readings sit from the fitted sphere on average (root mean square). Small means a clean fit.
 
 RELATED:
 shadow_sensor supplies the readings from a suit.
@@ -627,8 +642,17 @@ corrected and sent.
 positions in:
 Optional Shadow joint positions, 37 or 20 rows, for the body's axes.
 
-take file / sym ranges / relax / fit:
-Fit the per-arm correction from a take - see above.
+take file:
+The Shadow take (.npz) to fit from, and the file 'export armfix' corrects.
+
+sym ranges:
+Frame ranges where the arms are held mirror-symmetric, as 'a:b,a:b'.
+
+relax:
+One frame range with the arms relaxed, as 'a:b' - a walk with the arms swinging works.
+
+fit:
+Fit the per-arm correction from the take over those frames. The live preview updates.
 
 load fit npz:
 Load a saved fit instead.
@@ -636,8 +660,26 @@ Load a saved fit instead.
 symmetric:
 Tie the two abduction dials. On by default.
 
-twist / abduct_l / abduct_r / flex / elbow / wrist / wtwist:
-The dials, in degrees.
+twist:
+Turn both upper arms about their own bone, in degrees, mirror-symmetric.
+
+abduct_l:
+Swing the left arm out from the side, in degrees. With 'symmetric' on, it sets both arms.
+
+abduct_r:
+Swing the right arm out from the side, in degrees. Ignored while 'symmetric' is on.
+
+flex:
+Swing both arms forward or back, in degrees.
+
+elbow:
+Open or close both elbows about their hinge, in degrees.
+
+wrist:
+Bend both wrists about their hinge, in degrees.
+
+wtwist:
+Roll both hands about their own long axis, in degrees.
 
 reset dials:
 Set every dial to zero. The fit is kept.
@@ -842,8 +884,11 @@ diff array:
 This frame's change per joint. Arriving here runs the test, so send the other
 inputs first.
 
-previous frame array / previous diff array:
-The previous frame's speed and change per joint.
+previous frame array:
+The previous frame's speed per joint, held until the next 'diff array'. A burst starting from near rest is one sign of a glitch.
+
+previous diff array:
+The previous frame's change per joint. Compared with the current 'diff array' to find sudden jumps.
 
 frame:
 The frame number. Frame 0 is skipped, since it has no previous frame, and
@@ -857,9 +902,11 @@ name.
 threshold 1 / threshold 2 previous / threshold low / jerk threshold pct:
 The tests above.
 
-save burst files / save path:
-Write everything found so far to a JSON file. The default is burst_files.json
-in your home folder; a path starting with ~ means your home folder.
+save burst files:
+Writes everything found so far to the JSON file named in 'save path'.
+
+save path:
+Where 'save burst files' writes. burst_files.json in your home folder by default; a path starting with ~ means your home folder.
 
 clear:
 Forget everything found so far, and send the empty result.
@@ -1123,8 +1170,11 @@ INPUTS and PARAMETERS:
 quaternions in:
 The pose. Each one updates both averages and sends both outputs.
 
-smoothing A (0-1) / smoothing B (0-1):
-The two averages - see above.
+smoothing A (0-1):
+The quicker of the two averages: the share of the old average kept each frame. 0 follows the input exactly, near 1 follows slowly. 0.8 by default.
+
+smoothing B (0-1):
+The slower of the two averages: the share of the old average kept each frame. 0.9 by default. The further it is from A, the larger and slower the measure; equal to A, the result is always zero.
 
 restart calculation:
 Start the averages again from the next pose.

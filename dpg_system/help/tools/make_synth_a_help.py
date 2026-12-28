@@ -147,8 +147,11 @@ vco~ 110 3 12 saw
 
 INPUTS and PARAMETERS:
 
-frequency (vco~, phasor~) / rate (lfo~):
-The base frequency in Hz. vco~ defaults to 110, lfo~ and phasor~ to 1.
+frequency (vco~, phasor~):
+The base frequency in Hz, set by the argument. vco~ defaults to 110, phasor~ to 1; on phasor~ a negative frequency runs the ramp backwards.
+
+rate (lfo~):
+How fast it cycles, in Hz. 1 by default, or the argument.
 
 pitch (vco~):
 Added in octaves, exponentially.
@@ -174,14 +177,26 @@ vco~: saw, square, triangle, sine, noise, pink (the last two ignore pitch).
 lfo~: sine, triangle, saw (falling), ramp (rising), square, sample_hold, 
 smooth_random, noise.
 
-depth / offset (lfo~):
-Scales the output, then adds to it.
+depth (lfo~):
+Scales the output, 1 by default. Applied before offset.
+
+offset (lfo~):
+Added to the output after depth, 0 by default.
 
 reset (lfo~, phasor~):
 A rising edge past 0.5 restarts the cycle at the 'start phase' option.
 
-period / start / end / phase (phasor~):
-As described above.
+period (phasor~):
+The length of one cycle in seconds. Above 0 it takes over from frequency - patch sampler_osc~'s 'length' here and one cycle scans the whole file at natural speed.
+
+start (phasor~):
+Where the ramp begins, 0 by default. Narrow start and end to sweep a window rather than the whole file.
+
+end (phasor~):
+Where the ramp ends, 1 by default. Narrow start and end to sweep a window rather than the whole file.
+
+phase (phasor~):
+Shifts the ramp by this fraction of a cycle without changing its speed. 0 by default.
 
 enable:
 Off fades out over a few milliseconds, then stops computing altogether, so 
@@ -195,8 +210,11 @@ OUTPUTS:
 left out / right out (vco~), signal (lfo~):
 The signal.
 
-phase / wrap (phasor~):
-The ramp, and a pulse at each turn-over.
+phase (phasor~):
+The ramp itself, rising from start to end once per cycle.
+
+wrap (phasor~):
+A one-sample pulse each time the ramp turns over, for firing an adsr~ or anything else once per cycle.
 
 RELATED:
 sig~ brings a control value into the audio graph.
@@ -263,8 +281,11 @@ starting value, which the output glides up to from 0 as the patch starts.
 glide:
 Seconds to cover about two thirds of a change. Default 0.02.
 
-scale / offset:
-The output is value times scale, plus offset. Defaults 1 and 0.
+scale:
+Multiplies the value, 1 by default. The output is value times scale, plus offset.
+
+offset:
+Added after scaling, 0 by default.
 
 enable:
 Off fades out over a few milliseconds, then stops computing.
@@ -445,26 +466,45 @@ sampler_osc~ granular
 
 INPUTS and PARAMETERS:
 
-rate / pitch:
-Speed as a multiplier, and transposition in octaves. Defaults 1 and 0.
+rate:
+Playback speed as a plain multiplier: 2 is twice as fast, negative plays backwards. Default 1. Ignored in scrub and follow.
+
+pitch:
+Transposition in octaves, on top of 'rate'. Default 0. Ignored in scrub and follow.
 
 position:
 0 to 1 across the loop window. Used by scrub, follow and granular.
 
-loop start / loop end:
-The window, as fractions of the file. Defaults 0 and 1.
+loop start:
+The start of the window, as a fraction of the file from 0 to 1. Default 0.
 
-grain size / grain rate / jitter (granular):
-Grain length in seconds (default 0.08), grains per second (default 20), 
-and how far, as a fraction of the window, each grain may land from 
-'position' at random (default 0).
+loop end:
+The end of the window, as a fraction of the file from 0 to 1. Default 1.
+
+grain size (granular):
+Grain length in seconds. Default 0.08.
+
+grain rate (granular):
+How many grains start per second. Default 20.
+
+jitter (granular):
+How far each grain may land from 'position' at random, as a fraction of the window. Default 0.
 
 trigger:
 A signal; each rising edge past 0.5 restarts from the start of the window 
 (from its end, playing backwards).
 
-mode, load, path, start:
-The mode; open a file chooser; load a file by path; restart.
+mode:
+loop, oneshot, scrub, follow or granular - what moves the playhead.
+
+load:
+Opens a file chooser.
+
+path:
+Loads the file at this path. A bang opens the chooser.
+
+start:
+Restarts playback from the start of the window.
 
 enable:
 Off fades out over a few milliseconds, then stops computing; the playhead 
@@ -757,8 +797,11 @@ left carrier / right carrier:
 The signal the shape is imposed on. With nothing in 'right carrier', 
 'right out' carries the same as 'left out'.
 
-attack / release:
-Follower times in seconds. Defaults 0.002 and 0.04.
+attack:
+How fast each band's follower rises, in seconds. 0.002 by default.
+
+release:
+How fast it falls, in seconds. 0.04 by default. Long releases smear the modulator into a wash.
 
 sibilance:
 0 to 1. Default 0.
@@ -884,21 +927,38 @@ The knob, summed with whatever is patched here. Patch an envelope.
 response (vca~):
 linear or exponential.
 
-in 1, in 2, ... / level 1, level 2, ... / master (mix~):
-The inputs, their levels and the overall level, all starting at 1.
+in 1, in 2, ... (mix~):
+The signals to mix, one per inlet.
 
-in / position (pan~):
-The signal, and where it sits: -1 to +1.
+level 1, level 2, ... (mix~):
+The level of the matching input, 1 by default.
+
+master (mix~):
+The overall level, applied to the mix of all the inputs. 1 by default.
+
+in (pan~):
+The signal to pan.
+
+position (pan~):
+Where it sits: -1 is hard left, +1 hard right.
 
 left / right (fader~, fader_out~):
 The signal; patch 'right' for stereo.
 
-fader / pan / mute (fader~, fader_out~):
-The handle (0 to 1, unity at 0.75), the equal-power pan (-1 to +1), and the
-cut.
+fader (fader~, fader_out~):
+The handle, 0 to 1 on a desk taper: unity at 0.75, +6 dB at the top, silence at the bottom.
 
-bypass (vca~, pan~) / enable (mix~):
-The switch on the node's face.
+pan (fader~, fader_out~):
+Equal-power pan, -1 left to +1 right. 0, the centre, by default.
+
+mute (fader~, fader_out~):
+Silences the channel without moving the handle, so unmuting comes back to the same level. Ramped, so it does not click.
+
+bypass (vca~, pan~):
+Ticked, the input passes straight through untouched and processing stops. Off by default.
+
+enable (mix~):
+Ticked, the mixer runs. Unticked, it fades out over a few ms and then stops altogether. On by default.
 
 OUTPUTS:
 

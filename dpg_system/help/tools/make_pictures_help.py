@@ -49,8 +49,11 @@ INPUTS and PARAMETERS:
 on/off:
 Start and stop receiving.
 
-source / refresh sources:
-Which NDI sender, and look again for more.
+source:
+Which NDI sender to receive. The menu is empty until 'refresh sources' has looked.
+
+refresh sources:
+Search the network for NDI senders, for up to two seconds, and fill the 'source' menu.
 
 output_type:
 numpy (height by width by 4) or torch (4 by height by width).

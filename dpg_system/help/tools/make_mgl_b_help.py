@@ -64,17 +64,41 @@ INPUTS and PARAMETERS:
 mgl chain in:
 The chain. This triggers the node.
 
-radius / height / size / width / depth:
-The dimensions, depending on the shape.
+radius:
+The radius of mgl_sphere, mgl_geo_sphere, mgl_cylinder and mgl_disk. Default 0.5.
 
-slices / segments / rings / subdivisions:
-How finely the shape is divided. More is smoother and slower.
+height:
+mgl_cylinder's length. Default 1.
+
+size:
+mgl_box's size, as x y z. Default 1 1 1.
+
+width:
+mgl_plane's width. Default 1.
+
+depth:
+mgl_plane's depth. Default 1.
+
+slices:
+How many pieces mgl_cylinder and mgl_partial_disk are divided into around their centre. Default 32. More is smoother and slower.
+
+segments:
+How many pieces mgl_disk is divided into around its centre. Default 32. More is smoother and slower.
+
+rings:
+How many rings mgl_disk is divided into from the centre out. Default 1.
+
+subdivisions:
+How finely mgl_geo_sphere (default 2, up to 5) and mgl_plane (default 1) are divided. More is smoother and slower.
 
 hole_ratio (mgl_disk):
 Turns a disk into a ring.
 
-start angle / sweep angle (mgl_partial_disk):
-Where the wedge begins and how far it goes round.
+start angle (mgl_partial_disk):
+Where the wedge begins, in degrees. Default 0.
+
+sweep angle (mgl_partial_disk):
+How far the wedge goes round from the start, in degrees. Default 90. Patch a stream here to draw a value as an arc.
 
 vector (mgl_line):
 The direction and length of the line.
@@ -188,9 +212,11 @@ The mesh, as above.
 scale:
 Size multiplier, 1 by default.
 
-center / fit:
-As above.
-""" + SHAPE_INPUTS + """
+center:
+Moves the mesh so its average corner sits at the origin. On by default; applied when the next mesh arrives.
+
+fit:
+Scales the mesh to just fit inside a box from -1 to 1 on every axis. On by default; applied when the next mesh arrives.
 
 holding:
 What it is drawing, as above.
@@ -280,9 +306,14 @@ Size multiplier, 1 by default.
 center:
 Centre of mass to the origin, on load.
 
-uv_mode / uv_scale / generate_uv:
-Texture coordinates, as above.
-""" + SHAPE_INPUTS + """
+uv_mode:
+Where texture coordinates come from: original (the file's own) or made from the shape - sphere, cylinder, plane_xy, plane_xz or box. Applied when the file loads.
+
+uv_scale:
+Multiplies the texture coordinates, so above 1 the image repeats. 1 by default. Applied when the file loads.
+
+generate_uv:
+Loads the file again, with the current uv_mode, uv_scale and center.
 
 OUTPUTS:
 
@@ -543,8 +574,11 @@ The chain. This triggers the drawing.
 array:
 The lines, as above.
 
-line_width / perspective_width:
-Width in pixels, 1 by default, and whether it shrinks with distance.
+line_width:
+The width of the lines in pixels, 1 by default.
+
+perspective_width:
+When on, lines get thinner with distance from the camera. Off by default.
 
 alpha_fade / fade_rate:
 The fade along each line. Off, and 1, by default.
@@ -557,8 +591,14 @@ Whether speed shows, and how, as above.
 selected_lines:
 Line numbers to draw.
 
-use_line_colors / color index / color_control:
-Per-line colours, as above.
+use_line_colors:
+When on, each line is drawn in its own colour, set with 'color index' and 'color_control'. Off, all lines share the base colour.
+
+color index:
+Which line 'color_control' colours, counting from 0. -1 recolours every line, including ones not drawn yet.
+
+color_control:
+A colour picker: the colour chosen is given to the line named by 'color index'. The colours are saved with the patch.
 
 OUTPUTS:
 
@@ -819,8 +859,11 @@ Sphere radius per unit of joint_data. 0.1 by default.
 joint_data:
 One value (or one row) per joint.
 
-limb_lengths / limb_scale:
-The base skeleton and the factors over it, as above.
+limb_lengths:
+The base skeleton: the limb_lengths dict from smpl_beta_editor, which resizes each segment.
+
+limb_scale:
+Factors over the base, segment by segment - a dict, or a message such as 'left_upper_arm 3.0 0.5 0.5' (length, width, depth), 'left 0.7' or 'reset'.
 
 skeleton_mode:
 shadow or smpl.
@@ -845,8 +888,14 @@ OUTPUTS:
 mgl chain out:
 The chain, continuing.
 
-joint_callback / joint_data / joint_id:
-Once per joint per render, as above.
+joint_callback:
+'draw', once per joint per render, with the chain moved to that joint. Patch something here to draw it at every joint.
+
+joint_data:
+That joint's entry of joint_data, sent just before joint_callback.
+
+joint_id:
+That joint's number, sent just before joint_callback.
 
 RELATED:
 body_proportions edits limb_scale by hand. mgl_body_orientation is this
@@ -1029,8 +1078,11 @@ Whether the disks are drawn.
 disk_scale:
 Radius per radian (or per unit of size). 0.5 by default.
 
-disk_slices / disk_ring_width:
-Roundness, and ring width as a fraction of the radius.
+disk_slices:
+How many segments each disk is drawn with, 6 to 128 - more is rounder. 32 by default.
+
+disk_ring_width:
+The ring's width as a fraction of the disk's radius, 0.1 by default.
 
 disk_scales:
 A list of per-disk factors.
@@ -1122,8 +1174,11 @@ The chain. 'draw' draws the disks.
 scale:
 Radius per radian (or per unit of size, for four-number rows).
 
-slices / ring_width:
-Roundness, and ring width as a fraction of the radius. 0.1 by default.
+slices:
+How many segments each disk is drawn with, 6 to 128 - more is rounder. 32 by default, or the third argument.
+
+ring_width:
+The ring's width as a fraction of the disk's radius, 0.1 by default.
 
 axis-angle:
 One row per disk, as above. It is kept until new rows arrive.
@@ -1209,8 +1264,11 @@ x y z force, one row per contact. Kept until new contacts arrive.
 area_scale:
 Disk area per unit of force. 0.001 by default.
 
-min_radius / max_radius:
-Limits on the radius. 0 and 0.5 by default.
+min_radius:
+The smallest a disk is drawn. 0 by default.
+
+max_radius:
+The largest a disk is drawn. 0.5 by default.
 
 height_offset:
 Lift above the contact height. 0.001 by default.
@@ -1218,8 +1276,20 @@ Lift above the contact height. 0.001 by default.
 segments:
 Roundness. 24 by default.
 
-mode / cull / point_size / round / texture:
-As for the other mgl shapes.
+mode:
+How it is drawn: solid, wireframe or points. Solid by default.
+
+cull:
+Skip back faces. On by default.
+
+point_size:
+The size of points in pixels, in points mode. 4 by default.
+
+round:
+Draw points as round dots rather than squares. On by default.
+
+texture:
+An image mapped onto the surface - a texture, or an array or tensor.
 
 OUTPUTS:
 

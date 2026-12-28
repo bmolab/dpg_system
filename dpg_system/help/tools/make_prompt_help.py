@@ -230,8 +230,11 @@ Live text: phrase-and-weight pairs, newest at one end. Sends a new prompt.
 context:
 Enduring text, in the same form. Sends a new prompt.
 
-prefix / suffix:
-What goes before and after, never dropped. Sends a new prompt.
+prefix:
+Text that always goes first and is never dropped to fit the budget. Sends a new prompt when it arrives.
+
+suffix:
+Text that always goes last and is never dropped to fit the budget. Sends a new prompt when it arrives.
 
 clear:
 Forgets the phrases and the context (not the prefix or suffix) and sends what
@@ -243,14 +246,20 @@ context_first (the default) or phrases_first.
 newest phrase at:
 end (the default) or start - which end of the phrase list is newest.
 
-char budget / max chunks:
-How long the result may get: 300 characters and 8 phrases by default.
+char budget:
+The most characters the prompt may hold, 300 by default. Over it, the oldest phrases go first, then the weakest context.
+
+max chunks:
+The most separate pieces the prompt may hold, 8 by default. Over it, the oldest phrases go first, then the weakest context.
 
 dedupe scale:
 How far to fade a context item that is already being said. Default 0.25.
 
-prefix weight / suffix weight:
-The weights given to the prefix and suffix. Default 1.
+prefix weight:
+The weight given to the prefix, 1 by default.
+
+suffix weight:
+The weight given to the suffix, 1 by default.
 
 strength:
 Multiplies every weight in the result, prefix and suffix included. Default 1.

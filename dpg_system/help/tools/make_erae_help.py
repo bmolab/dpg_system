@@ -85,14 +85,23 @@ Ask the size of the current zone; the answer comes out of 'zone size'.
 clear:
 Wipe the current zone's display.
 
-pixel / rect / image:
-Drawing, as above.
+pixel:
+Draws one pixel: x y r g b, colours 0 to 255.
+
+rect:
+Draws a filled rectangle: x y w h r g b, colours 0 to 255.
+
+image:
+Draws an image - height x width x 3, or grey height x width - at 'image x', 'image y'.
 
 backdrop:
 An image to keep under the halos when 'show touches' is on.
 
-in port / out port:
-The device. The API travels on 'Erae 2 MIDI', not the '(MPE)' port.
+in port:
+The MIDI port the pad's API replies arrive on. Use 'Erae 2 MIDI', not the '(MPE)' port.
+
+out port:
+The MIDI port the API commands and drawing are sent on. Use 'Erae 2 MIDI', not the '(MPE)' port.
 
 product:
 Erae 2 or Erae Touch - they differ by one byte in the address.
@@ -100,17 +109,29 @@ Erae 2 or Erae Touch - they differ by one byte in the address.
 action as name:
 Send 'down' 'move' 'up' in place of 0 1 2.
 
-image x / image y:
-Where the bottom-left corner of an image lands in the zone.
+image x:
+Where the left edge of an image lands in the zone, in pixels. Default 0.
+
+image y:
+Where the bottom edge of an image lands in the zone, in pixels. Default 0.
 
 show touches:
 Paint a pressure halo under every finger in the zone.
 
-halo color / background:
-The ring, and the zone with no fingers on it.
+halo color:
+The colour of the ring drawn under each finger.
 
-halo min radius / halo max radius / halo width:
-The ring's radius in pixels at zero and at full pressure, and its thickness.
+background:
+The colour of the zone where there are no fingers.
+
+halo min radius:
+The ring's radius in pixels at zero pressure. Default 1.
+
+halo max radius:
+The ring's radius in pixels at full pressure. Default 5.
+
+halo width:
+The ring's thickness in pixels. Default 1.
 
 pressure range:
 The z value that counts as full pressure - 1 for the Erae 2.

@@ -80,11 +80,17 @@ The commands above.
 clear:
 Empty it.
 
-font path / font size:
-The typeface and its size (40).
+font path:
+The path of a font file. Empty uses Inconsolata.
 
-brightness / alpha power:
-The grey level of the text, and how word weights map to it.
+font size:
+The size of the text. 40 by default.
+
+brightness:
+How bright the text is drawn - it scales every word's level. 1 by default.
+
+alpha power:
+How a word's weight becomes its brightness: the weight is raised to this power. The default 0.1 lifts faint words close to full; 1 uses the weights as they are.
 
 leading:
 Line spacing, 60.
@@ -206,8 +212,11 @@ temperature, entropy or probability - the scale for each token's value.
 include prompt:
 Show the prompt as well as the answer.
 
-prompt colour / thinking colour (options):
-The colours of the prompt and of the model's thinking.
+prompt colour:
+The colour of the prompt in the layout. Pale blue by default.
+
+thinking colour:
+The colour of the model's thinking, when it is shown in the layout. Grey by default.
 
 OUTPUTS:
 

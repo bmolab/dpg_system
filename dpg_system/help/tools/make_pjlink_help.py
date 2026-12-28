@@ -105,9 +105,14 @@ Hold the current frame.
 volume / input_code:
 Sound level, and which input.
 
-ip / port / password:
-Where the projector is, and how to authenticate. Port 4352 unless something
-unusual is going on.
+ip:
+The projector's network address.
+
+port:
+The projector's port. 4352 unless something unusual is going on.
+
+password:
+The projector's PJLink password, used in the handshake when it asks for one. Set it before connecting.
 
 custom_cmd:
 A raw PJLink command, sent as typed.

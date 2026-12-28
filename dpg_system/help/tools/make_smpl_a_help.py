@@ -421,12 +421,14 @@ shadow_to_smpl
 
 INPUTS and PARAMETERS:
 
-pose / positions:
-The source pose, and the positions the root translation is taken from - 
-shadow_to_smpl reads the root from positions[4].
+pose:
+The Shadow pose: 37 local quaternions (w x y z), or the 20 active joints. A new pose triggers the conversion.
+
+positions:
+The joint positions, Y-up. The root translation is read from positions[4] (row 5 for 20-joint data), and a single x y z is used as it is. Without it, trans is zero.
 
 config:
-The body config, where the conversion needs to know the body's size.
+Accepted but ignored at present: the conversion no longer uses the body's size or gender, so nothing sent here changes the output.
 
 output_format:
 Quaternions or axis-angle.

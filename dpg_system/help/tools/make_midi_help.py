@@ -54,8 +54,14 @@ midi_in
 
 INPUTS and PARAMETERS:
 
-port / in port / out port:
-Which device.
+port:
+On midi_in and midi_out: which device, from the menu.
+
+in port:
+On midi_device: the device it listens to.
+
+out port:
+On midi_device: the device it sends to.
 
 midi to send:
 Raw messages out.
@@ -129,19 +135,28 @@ midi_note_in
 
 INPUTS and PARAMETERS:
 
-port / channel:
-Which device and which channel.
+port:
+Which MIDI device to listen to.
 
-midi to send / velocity (midi_note_out):
-The note number and how hard.
+channel:
+Which MIDI channel, 1 to 16.
+
+midi to send:
+The note number to send, 0 to 127. A list sets note, velocity and channel together.
+
+velocity:
+How hard, 0 to 127. 64 by default, or the first argument.
 
 pressure (midi_poly_pressure_out):
 The pressure for that note.
 
 OUTPUTS: 
 
-note out / velocity out:
-Which note and how hard.
+note out:
+The note number of each note on or off.
+
+velocity out:
+Its velocity, 0 to 127, sent just before the note number.
 
 pressure out:
 The per-note pressure.
@@ -225,8 +240,11 @@ The value, 0 to 127.
 program to send:
 Which program.
 
-port / channel:
-Which device and channel.
+port:
+Which MIDI device to listen to or send to.
+
+channel:
+Which MIDI channel, 1 to 16.
 
 OUTPUTS: 
 
@@ -306,11 +324,17 @@ midi_pitchbend_in
 
 INPUTS and PARAMETERS:
 
-pitchbend to send / aftertouch to send:
-The value going out.
+pitchbend to send:
+The bend to send, 0 to 16383. 8192 is no bend.
 
-port / channel:
-Which device and channel.
+aftertouch to send:
+The pressure to send, 0 to 127.
+
+port:
+Which MIDI device to listen to or send to.
+
+channel:
+Which MIDI channel, 1 to 16.
 
 OUTPUTS: 
 

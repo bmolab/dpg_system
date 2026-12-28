@@ -82,11 +82,17 @@ spacy_similarity
 
 INPUTS and PARAMETERS:
 
-phrase in / phrase 2 in:
-The two phrases to compare. Either one arriving recomputes the answer.
+phrase in:
+The phrase. spacy_vector turns it into a vector; spacy_similarity compares it with 'phrase 2 in', recomputing when either arrives.
 
-input / input2 (spacy_confusion):
-Two LISTS of words. input2 becomes the rows, input the columns.
+phrase 2 in:
+The second phrase to compare, on spacy_similarity. Either one arriving recomputes the answer.
+
+input (spacy_confusion):
+A list of words or phrases: these become the columns. Arriving, it recomputes the grid against the last input2.
+
+input2 (spacy_confusion):
+A list of words or phrases: these become the rows. Nothing is computed until it has arrived.
 
 OUTPUTS: 
 

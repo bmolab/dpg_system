@@ -200,8 +200,11 @@ slider spends most of its length on values you do not care about.
 
 OUTPUTS: 
 
-float out / int out:
-The value, sent whenever it changes. Which one depends on the argument.
+float out:
+The value, sent whenever it changes, on a knob that holds decimal values - the default, 0 to 1.
+
+int out:
+The value, sent whenever it changes, on a knob given a whole-number range, such as knob 100.
 
 RELATED:
 knob is the same control in less room. 
@@ -253,8 +256,11 @@ current value.
 """ + WIDGET_OPTIONS + """
 OUTPUTS: 
 
-float out / int out:
-The value, sent whenever it changes. Which one depends on the argument.
+float out:
+The value, sent whenever it changes, on a knob that holds decimal values - the default, 0 to 1.
+
+int out:
+The value, sent whenever it changes, on a knob given a whole-number range, such as knob 100.
 
 RELATED:
 slider is the same control laid out straight, and has a power option to bend 
@@ -388,9 +394,11 @@ What the button actually sends. The default is the word "bang".
 Change it and the button sends that instead - which turns a button into a 
 one-click way of firing any fixed value or command.
 
-flash_duration / color (button):
-How long the button lights up when clicked, and what colour it is. 
-Worth setting when several buttons sit together and you want them told apart.
+flash_duration (button):
+How long the button lights up when clicked, in seconds. Default 0.1.
+
+color (button):
+The button's colour. Worth setting when several buttons sit together and you want them told apart.
 
 width / height (button):
 Its size.
@@ -404,12 +412,17 @@ label 1, label 2, ... (button_set):
 The labels, editable after the fact. Renaming a button renames the message it 
 sends, the inlet, and the message that presses it, all at once.
 
-width / height / uniform_width / flash_duration (button_set):
-Buttons fit their labels unless a width is set here, and stand at the height of 
-their text unless a height is; uniform_width squares the column off to the 
-widest one. Height is worth raising for anything meant to be hit in a hurry, or 
-on a touchscreen. flash_duration is how long a button lights up when it is 
-pressed - which is what tells you a button the PATCH pressed went off at all.
+width (button_set):
+The width of every button in pixels. At 0, the default, buttons fit their labels.
+
+height (button_set):
+The height of every button in pixels. At 0, the default, they stand at the height of their text. Worth raising for anything meant to be hit in a hurry, or on a touchscreen.
+
+uniform_width (button_set):
+Squares the column off to the widest button. On by default.
+
+flash_duration (button_set):
+How long a button lights up when pressed, in seconds. Default 0.1. It is what tells you a button the PATCH pressed went off at all.
 
 colours (button_set):
 Wire a color node straight into a button and it colours that button. A colour - 
@@ -489,18 +502,20 @@ The box itself. Click it, or send it something:
   set <value>   changes it the same way WITHOUT sending anything, for putting 
                 a toggle in step with something it should not then trigger
 
-set / reset (set_reset):
-Turn the state on and off. Anything sent works; only the arrival matters.
+set (set_reset):
+Turns it on and sends 1. Anything sent works; only the arrival matters.
+
+reset (set_reset):
+Turns it off and sends 0. Anything sent works; only the arrival matters.
 
 bind to:
 A variable name. A bound toggle and its variable are the same thing.
 
-prefix / prefix_as_label:
-Word(s) sent in front of the value. A prefix of "record" makes the toggle send 
-"record 1" and "record 0" - a message rather than a bare number, ready for a 
-node that reads the first word as a command. With prefix_as_label the prefix 
-is also drawn as a name in front of the toggle, so a chromeless toggle still 
-says what it is for.
+prefix:
+Word(s) sent in front of the value. A prefix of "record" makes the toggle send "record 1" and "record 0" - a message rather than a bare number, ready for a node that reads the first word as a command.
+
+prefix_as_label:
+Whether the prefix is also drawn as a name in front of the box, so a chromeless toggle still says what it is for. On by default.
 
 font size:
 The size of the box and its name - 24, 30, 36 or 48.

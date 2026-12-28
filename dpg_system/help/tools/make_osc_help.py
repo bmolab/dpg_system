@@ -55,15 +55,26 @@ INPUTS and PARAMETERS:
 name:
 What this connection is called. Everything else refers to it by this.
 
-ip / port / target port / source port:
-Where to send, and what to listen on.
+ip:
+The address to send to (osc_target, osc_device).
+
+port:
+On osc_target, the port to send to; on osc_source and osc_source_async, the port to listen on.
+
+target port:
+The port osc_device sends to.
+
+source port:
+The port osc_device listens on.
 
 osc to send:
 Messages out.
 
-use_queue / handle in main loop:
-Hand incoming messages to the main loop rather than acting on the network 
-thread. See above.
+use_queue:
+Hand incoming messages to the main loop rather than acting on the network thread. Off by default; tick it if OSC drives anything that draws or touches widgets.
+
+handle in main loop:
+Hand incoming messages to the main loop rather than acting on the network thread. On by default; leave it on if OSC drives anything that draws or touches widgets.
 
 sources (osc_manager):
 The registry of what exists.
@@ -134,8 +145,11 @@ osc_route /fader /button /encoder
 
 INPUTS and PARAMETERS:
 
-source name / target name:
-Which connection, by the name you gave it.
+source name:
+On osc_receive: which incoming connection to listen on - the name you gave an osc_source or osc_device.
+
+target name:
+On osc_send: which outgoing connection to send through - the name you gave an osc_target or osc_device.
 
 address:
 The OSC address. On osc_receive this is what to listen for; on osc_send it is 
@@ -224,11 +238,8 @@ A position, a colour, a set of weights - several numbers under one address.
 'rows' and 'columns' shape it, so a grid of values is one node and one address 
 rather than a node each.
 
-'mode' AND 'address':
-The widgets with a 'mode' option can send their value in more than one form - 
-as the address's argument, or with the selection encoded into the address 
-itself, which is what some devices expect from a menu or a radio group. 
-If a remote device ignores a menu that looks correct, this is the setting.
+THE 'mode' OPTION:
+The widgets with a 'mode' option take part in OSCQuery in one of three ways. local (the default) publishes the widget as a parameter of this app. proxy mirrors a parameter on the remote service named in 'target name', at 'address'. peer does that and also takes the updates the service pushes. If a widget does not follow a remote device, check that 'mode', 'target name' and 'address' agree.
 
 SYNTAX:
 osc_slider <path>
@@ -245,14 +256,17 @@ The OSC address.
 target name:
 Which connection to send on.
 
-mode / address:
-How the value is encoded, on the widgets that offer a choice.
+mode:
+How the widget takes part in OSCQuery: local (the default) publishes it as a parameter of this app; proxy mirrors a parameter on the remote service named in 'target name'; peer does that and also takes the updates the service pushes.
 
-rows / columns (osc_vector):
-The shape of the value.
+address:
+The OSC address the widget sends to and listens at. A leading / is added if missing.
 
-Everything else - min, max, format, width, font size, bind to - works as it 
-does on the plain widget.
+rows (osc_vector):
+How many rows of values.
+
+columns (osc_vector):
+How many values in each row.
 
 OUTPUTS: 
 
@@ -551,8 +565,14 @@ did.
 
 OUTPUTS: 
 
-yaw / pitch / roll:
-Orientation, as angles.
+yaw:
+The heading - the turn about the sensor's vertical z axis, as the sensor sends it. Needs 'send yaw'.
+
+pitch:
+The tilt about the sensor's y axis, as the sensor sends it. Needs 'send pitch'.
+
+roll:
+The roll about the sensor's x axis, along its length, as the sensor sends it. Needs 'send roll'.
 
 acc:
 Acceleration.

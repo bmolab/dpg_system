@@ -12,6 +12,7 @@ import threading
 import time
 import textwrap
 import weakref
+import collections
 from pathlib import Path
 
 
@@ -194,7 +195,132 @@ class ResizeHandle:
         self.zoom_aware = zoom_aware
 
 
+# Width, in pixels, at which hover text wraps onto a new line.
+TOOLTIP_WRAP = 420
+
+# Every tooltip container made by this module. A tooltip is a child item of
+# the widget it belongs to, so anything that walks a node's items to measure
+# it (StatusLabel) must step over these: a shown tooltip is a visible item
+# far to the right, and would make the node look as wide as its text.
+TOOLTIP_ITEMS = set()
+
+
+def attach_label_tooltip(port, text, delay=0.5):
+    """Hover text on a port drawn as its name only (an outlet, or an inlet
+    with no widget). Does nothing until the name has been drawn; set it
+    through the port's tooltip, and HelpTooltips puts it on after create."""
+    target = getattr(port, 'label_uuid', None)
+    if target is None or not dpg.does_item_exist(target):
+        return
+    tip = getattr(port, 'label_tooltip_text_uuid', None)
+    if tip is not None and dpg.does_item_exist(tip):
+        dpg.set_value(tip, text or '')
+        return
+    if not text:
+        return
+    with dpg.tooltip(parent=target, delay=delay) as tooltip:
+        port.label_tooltip_text_uuid = dpg.add_text(text, wrap=TOOLTIP_WRAP)
+    TOOLTIP_ITEMS.add(tooltip)
+
+
+class HelpTooltips:
+    """Hover text on every port, from code or from the node's help page.
+
+    A port's own tooltip (add_input(..., tooltip=...), or set_tooltip in
+    code) wins. Otherwise the text is the help page's description of that
+    port, read from help/tooltips.json, which help/tools/make_tooltips.py
+    builds from the INPUTS and OUTPUTS sections of the help pages.
+
+    Tooltips are put on a few at a time, after the node exists, from the main
+    loop (poll). Creating one costs time in proportion to every item in the
+    app, so making them while a patch loads would make big patches load
+    quadratically slower.
+    """
+    _table = None
+    _queue = collections.deque()
+    budget = 0.002  # seconds of tooltip creation per frame
+
+    @classmethod
+    def table(cls):
+        if cls._table is None:
+            path = Path(__file__).parent / 'help' / 'tooltips.json'
+            try:
+                with open(path) as f:
+                    cls._table = json.load(f)
+            except Exception as e:
+                print('could not read help/tooltips.json:', e)
+                cls._table = {}
+        return cls._table
+
+    @staticmethod
+    def port_name(label):
+        # '###in' hides its label; 'freq##2' shows 'freq'. A few nodes label
+        # a port with a number.
+        label = '' if label is None else str(label)
+        if label.startswith('#'):
+            return label.lstrip('#')
+        return label.split('##')[0]
+
+    @classmethod
+    def schedule(cls, node):
+        # Hover text is a nicety: nothing here may stop a node being made.
+        try:
+            cls._schedule(node)
+        except Exception as e:
+            print(f"tooltips for '{node.label}' skipped:", e)
+
+    @classmethod
+    def _schedule(cls, node):
+        try:
+            page = cls.table().get(node.help_stem(), {})
+        except Exception:
+            page = {}
+        shared = page.get('*', {})
+        own = page.get(node.label, {})
+
+        def from_help(kind, name):
+            text = own.get(kind, {}).get(name)
+            return text if text is not None else shared.get(kind, {}).get(name)
+
+        for port in node.ordered_elements:
+            if isinstance(port, NodeOutput):
+                kind, label, widget = 'out', port.get_save_label(), None
+            elif isinstance(port, NodeInput):
+                kind, label, widget = 'in', port.get_label(), port.widget
+            elif isinstance(port, NodeProperty):
+                kind, label, widget = 'in', port.label, port.widget
+            else:
+                continue
+            text = port.tooltip or from_help(kind, cls.port_name(label))
+            if text:
+                cls._queue.append((port, widget, text))
+
+    @classmethod
+    def poll(cls):
+        if not cls._queue:
+            return
+        start = time.perf_counter()
+        while cls._queue and time.perf_counter() - start < cls.budget:
+            port, widget, text = cls._queue.popleft()
+            try:
+                if widget is not None:
+                    # Already given one in code (set_tooltip): that one stays.
+                    if not widget.tooltip_text and dpg.does_item_exist(widget.uuid):
+                        widget.set_tooltip(text)
+                elif port.label_tooltip_text_uuid is None:
+                    attach_label_tooltip(port, text)
+            except Exception:
+                # A widget kind that takes no tooltip, or a node deleted
+                # while its tooltips were waiting: it just goes without.
+                pass
+
+
 class NodeOutput:
+    # Hover text written in code (add_output(..., tooltip=...)); it wins over
+    # the help page's description of this outlet.
+    tooltip = None
+    label_tooltip_text_uuid = None
+
     def __init__(self, label: str = "output", node=None, pos=None):
         self.uuid = -1
         self._label = label
@@ -218,6 +344,10 @@ class NodeOutput:
 
     def get_save_label(self) -> str:
         return self.save_name if self.save_name is not None else self._label
+
+    def set_tooltip(self, text, delay=None):
+        self.tooltip = text
+        attach_label_tooltip(self, text)
 
     def set_label(self, name: str) -> None:
         self._label = name
@@ -572,6 +702,10 @@ class NodeDisplay:
 
 
 class NodeProperty:
+    # Hover text written in code (add_option(..., tooltip=...)); it wins over
+    # the help page's description of this option.
+    tooltip = None
+
     def __init__(self, label: str = "", uuid=None, node=None, widget_type=None, width=80, triggers_execution=False, trigger_button=False, default_value=None, min=None, max=None, **kwargs):
         self.label = label
         if uuid == None:
@@ -667,6 +801,7 @@ class NodeProperty:
             self.widget.set_label(new_name)
 
     def set_tooltip(self, text, delay=None):
+        self.tooltip = text
         if self.widget:
             self.widget.set_tooltip(text, delay)
 
@@ -880,7 +1015,8 @@ class BasePropertyWidget:
         """Create the dpg tooltip container bound to this widget's item."""
         self.tooltip_text_uuid = dpg.generate_uuid()
         with dpg.tooltip(parent=self.uuid, delay=self.tooltip_delay) as self.tooltip_uuid:
-            dpg.add_text(self.tooltip_text, tag=self.tooltip_text_uuid)
+            dpg.add_text(self.tooltip_text, tag=self.tooltip_text_uuid, wrap=TOOLTIP_WRAP)
+        TOOLTIP_ITEMS.add(self.tooltip_uuid)
 
     def set_tooltip(self, text, delay=None):
         """Attach or update a hover tooltip on this widget.
@@ -2396,10 +2532,13 @@ class StatusLabel(Label):
         def walk(item):
             for children in dpg.get_item_children(item).values():
                 for child in children:
-                    if child in skip or child == self.status_tooltip:
+                    if child in skip or child == self.status_tooltip or child in TOOLTIP_ITEMS:
                         continue
-                    grand = dpg.get_item_children(child)
-                    if any(grand.values()):
+                    # A widget carrying a tooltip has it as a child, and is
+                    # still a leaf as far as width goes.
+                    grand = [g for gs in dpg.get_item_children(child).values()
+                             for g in gs if g not in TOOLTIP_ITEMS]
+                    if grand:
                         walk(child)
                     else:
                         found.append(child)
@@ -2899,6 +3038,11 @@ def PropertyWidget(label: str = "", uuid=None, node=None, widget_type=None, **kw
 
 
 class NodeInput:
+    # Hover text written in code (add_input(..., tooltip=...)); it wins over
+    # the help page's description of this inlet.
+    tooltip = None
+    label_tooltip_text_uuid = None
+
     def __init__(self, label: str = "", uuid=None, node=None, widget_type=None, widget_uuid=None, widget_width=80, triggers_execution=False, trigger_button=False, default_value=None, min=None, max=None, cross_thread_latest=False, **kwargs):
         self._label = label
         if uuid is None:
@@ -2964,8 +3108,11 @@ class NodeInput:
             dpg.set_item_label(self.widget.uuid, self._label)
 
     def set_tooltip(self, text, delay=None):
+        self.tooltip = text
         if self.widget is not None:
             self.widget.set_tooltip(text, delay)
+        else:
+            attach_label_tooltip(self, text)
 
     def set_input(self, widget_input: 'NodeInput') -> None:
         self.input = widget_input
@@ -3923,7 +4070,9 @@ class Node:
                     triggers_execution: bool = False, trigger_button: bool = False,
                     default_value: Any = None, min: Optional[float] = None,
                     max: Optional[float] = None, callback: Optional[Callable] = None, **kwargs) -> 'NodeProperty':
+        tooltip = kwargs.pop('tooltip', None)
         new_property = NodeProperty(label, uuid, self, widget_type, width, triggers_execution, trigger_button, default_value, min, max, **kwargs)
+        new_property.tooltip = tooltip
         self.properties.append(new_property)
         self.ordered_elements.append(new_property)
         if callback is not None:
@@ -3940,7 +4089,9 @@ class Node:
         if self.show_options_check is None and self.app.easy_mode:
             self.show_options_check = self.add_property('show options', widget_type='checkbox', default_value=False, callback=self.show_hide_options)
 
+        tooltip = kwargs.pop('tooltip', None)
         new_option = NodeProperty(label, uuid, self, widget_type, width, triggers_execution, trigger_button, default_value, min, max, **kwargs)
+        new_option.tooltip = tooltip
         self.options.append(new_option)
         self.ordered_elements.append(new_option)
         if callback is not None:
@@ -4054,21 +4205,28 @@ class Node:
                 print('could not read help_index.json:', e)
         return Node._help_index
 
+    def help_stem(self, help_path=None):
+        """The help file this node opens: 'trig' for trig_help.json."""
+        if help_path is None:
+            help_path = Path(__file__).parent / 'help'
+        if self.help_file_name is not None:
+            # Accept both spellings: 't.special' and 't.special_help'. The
+            # suffix is appended here, so a name that already carries it
+            # would otherwise resolve to 't.special_help_help.json'.
+            stem = self.help_file_name
+            if stem.endswith('_help'):
+                stem = stem[:-len('_help')]
+            return stem
+        # A node's own name wins; otherwise fall back to its family.
+        stem = self.label
+        if not (help_path / (stem + '_help.json')).exists():
+            stem = Node.load_help_index(help_path).get(self.label, self.label)
+        return stem
+
     def get_help(self):
         help_path = Path('dpg_system') / 'help'
         if os.path.exists(str(help_path.resolve())):
-            if self.help_file_name is not None:
-                # Accept both spellings: 't.special' and 't.special_help'. The
-                # suffix is appended here, so a name that already carries it
-                # would otherwise resolve to 't.special_help_help.json'.
-                stem = self.help_file_name
-                if stem.endswith('_help'):
-                    stem = stem[:-len('_help')]
-            else:
-                # A node's own name wins; otherwise fall back to its family.
-                stem = self.label
-                if not (help_path / (stem + '_help.json')).exists():
-                    stem = Node.load_help_index(help_path).get(self.label, self.label)
+            stem = self.help_stem(help_path)
             temp_path = help_path / (stem + '_help.json')
             if temp_path.exists():
                 # if patcher is already open?
@@ -4133,8 +4291,9 @@ class Node:
                  callback: Optional[Callable] = None,
                  trigger_callback: Optional[Callable] = None,
                  **kwargs) -> 'NodeInput':
-        # print('add_input()', kwargs)
+        tooltip = kwargs.pop('tooltip', None)
         new_input = NodeInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max, **kwargs)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback, trigger_callback=trigger_callback)
         return new_input
 
@@ -4156,8 +4315,9 @@ class Node:
                      widget_width: int = 80, triggers_execution: bool = False,
                      trigger_button: bool = False, default_value: Optional[int] = None,
                      min: Optional[int] = None, max: Optional[int] = None,
-                     callback: Optional[Callable] = None) -> 'NodeIntInput':
+                     callback: Optional[Callable] = None, tooltip: Optional[str] = None) -> 'NodeIntInput':
         new_input = NodeIntInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback)
         return new_input
 
@@ -4166,8 +4326,9 @@ class Node:
                        widget_width: int = 80, triggers_execution: bool = False,
                        trigger_button: bool = False, default_value: Optional[float] = None,
                        min: Optional[float] = None, max: Optional[float] = None,
-                       callback: Optional[Callable] = None) -> 'NodeFloatInput':
+                       callback: Optional[Callable] = None, tooltip: Optional[str] = None) -> 'NodeFloatInput':
         new_input = NodeFloatInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback)
         return new_input
 
@@ -4176,8 +4337,9 @@ class Node:
                        widget_width: int = 80, triggers_execution: bool = False,
                        trigger_button: bool = False, default_value: Any = None,
                        min: Optional[float] = None, max: Optional[float] = None,
-                       callback: Optional[Callable] = None) -> 'NodeBoolInput':
+                       callback: Optional[Callable] = None, tooltip: Optional[str] = None) -> 'NodeBoolInput':
         new_input = NodeBoolInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback)
         return new_input
 
@@ -4186,8 +4348,9 @@ class Node:
                          widget_width: int = 80, triggers_execution: bool = False,
                          trigger_button: bool = False, default_value: Any = None,
                          min: Optional[float] = None, max: Optional[float] = None,
-                         callback: Optional[Callable] = None) -> 'NodeStringInput':
+                         callback: Optional[Callable] = None, tooltip: Optional[str] = None) -> 'NodeStringInput':
         new_input = NodeStringInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback)
         return new_input
 
@@ -4196,8 +4359,9 @@ class Node:
                        widget_width: int = 80, triggers_execution: bool = False,
                        trigger_button: bool = False, default_value: Any = None,
                        min: Optional[float] = None, max: Optional[float] = None,
-                       callback: Optional[Callable] = None) -> 'NodeListInput':
+                       callback: Optional[Callable] = None, tooltip: Optional[str] = None) -> 'NodeListInput':
         new_input = NodeListInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback)
         return new_input
 
@@ -4206,8 +4370,9 @@ class Node:
                         widget_width: int = 80, triggers_execution: bool = False,
                         trigger_button: bool = False, default_value: Any = None,
                         min: Optional[float] = None, max: Optional[float] = None,
-                        callback: Optional[Callable] = None) -> 'NodeArrayInput':
+                        callback: Optional[Callable] = None, tooltip: Optional[str] = None) -> 'NodeArrayInput':
         new_input = NodeArrayInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback)
         return new_input
 
@@ -4216,56 +4381,65 @@ class Node:
                          widget_width: int = 80, triggers_execution: bool = False,
                          trigger_button: bool = False, default_value: Any = None,
                          min: Optional[float] = None, max: Optional[float] = None,
-                         callback: Optional[Callable] = None) -> 'NodeTensorInput':
+                         callback: Optional[Callable] = None, tooltip: Optional[str] = None) -> 'NodeTensorInput':
         new_input = NodeTensorInput(label, uuid, self, widget_type, widget_uuid, widget_width, triggers_execution, trigger_button, default_value, min, max)
+        new_input.tooltip = tooltip
         self.install_input(new_input, callback=callback)
         return new_input
 
-    def add_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeOutput':
+    def add_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeOutput':
         new_output = NodeOutput(label, self, pos)
+        new_output.tooltip = tooltip
         self.outputs.append(new_output)
         self.ordered_elements.append(new_output)
         return new_output
 
-    def add_int_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeIntOutput':
+    def add_int_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeIntOutput':
         new_output = NodeIntOutput(label, self, pos)
+        new_output.tooltip = tooltip
         self.outputs.append(new_output)
         self.ordered_elements.append(new_output)
         return new_output
 
-    def add_float_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeFloatOutput':
+    def add_float_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeFloatOutput':
         new_output = NodeFloatOutput(label, self, pos)
+        new_output.tooltip = tooltip
         self.outputs.append(new_output)
         self.ordered_elements.append(new_output)
         return new_output
 
-    def add_bool_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeBoolOutput':
+    def add_bool_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeBoolOutput':
         new_output = NodeBoolOutput(label, self, pos)
+        new_output.tooltip = tooltip
         self.outputs.append(new_output)
         self.ordered_elements.append(new_output)
         return new_output
 
-    def add_string_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeStringOutput':
+    def add_string_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeStringOutput':
         new_output = NodeStringOutput(label, self, pos)
+        new_output.tooltip = tooltip
         self.outputs.append(new_output)
         self.ordered_elements.append(new_output)
         return new_output
 
-    def add_list_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeListOutput':
+    def add_list_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeListOutput':
         new_output = NodeListOutput(label, self, pos)
+        new_output.tooltip = tooltip
         self.outputs.append(new_output)
         self.ordered_elements.append(new_output)
         return new_output
 
-    def add_array_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeArrayOutput':
+    def add_array_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeArrayOutput':
         new_output = NodeArrayOutput(label, self, pos)
+        new_output.tooltip = tooltip
         self.outputs.append(new_output)
         self.ordered_elements.append(new_output)
         return new_output
 
-    def add_tensor_output(self, label: str = "output", pos: Optional[List[float]] = None) -> 'NodeTensorOutput':
+    def add_tensor_output(self, label: str = "output", pos: Optional[List[float]] = None, tooltip: Optional[str] = None) -> 'NodeTensorOutput':
         if torch_available:
             new_output = NodeTensorOutput(label, self, pos)
+            new_output.tooltip = tooltip
             self.outputs.append(new_output)
             self.ordered_elements.append(new_output)
             return new_output
@@ -4417,6 +4591,7 @@ class Node:
         self.set_options_visible(False)
         if self.presentation_state != 'hidden':
             self.set_visibility('show_all')
+        HelpTooltips.schedule(self)
         self.created = True
 
     def show_hide_options(self) -> None:

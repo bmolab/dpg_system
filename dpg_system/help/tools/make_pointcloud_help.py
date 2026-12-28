@@ -88,8 +88,11 @@ point cloud:
 The cloud: an (N, 3) array of points, or a cloud frame. Receiving it does
 the work.
 
-min (x,y,z) / max (x,y,z):
-The box, in metres. Default -3 -3 0 to 3 3 6.
+min (x,y,z):
+The low corner of the box: the smallest x, y and z kept, in metres. -3 -3 0 by default.
+
+max (x,y,z):
+The high corner of the box: the largest x, y and z kept, in metres. 3 3 6 by default.
 
 invert:
 Keep the outside instead.
@@ -287,8 +290,11 @@ The cloud. Receiving it does the work.
 voxel size (cm):
 The grid resolution. The most consequential number here. Default 5.
 
-distance compensation / sense:
-How the weights are corrected for distance, and their overall gain.
+distance compensation:
+How the weights make up for far points being sparser: multiplied by the distance from the camera ('linear') or its square ('squared', the default), or not at all ('none').
+
+sense:
+The overall gain on the weights, 0 to 4, 1 by default. Doubling it brightens four times under 'squared', twice otherwise.
 
 min points:
 The density floor - voxels holding fewer points than this are dropped.
@@ -489,14 +495,32 @@ work.
 threshold:
 The noise floor to gate or squeeze away. 0 is off.
 
-min cutoff / beta:
-The one euro filter's two controls.
+min cutoff:
+How still an idle cluster looks, in Hz: lower is smoother but lags on slow drift. 1 by default. Set beta to 0 and lower this until idle clusters stop shimmering.
+
+beta:
+How quickly the smoothing lets go as a cluster moves: higher lags less. 0.005 by default. Raise it until a real arrival stops lagging.
 
 motion:
 Send the change in each box rather than its level.
 
-gate / filter / d cutoff / smooth / knee / decay (options):
-As above.
+gate:
+What the threshold does: 'gate' zeroes anything at or below it, 'squeeze' (the default) subtracts it so values start from zero, 'none' skips it.
+
+filter:
+Which smoothing: 'one euro' (the default), 'adaptive' (the original C++ filter) or 'none'.
+
+d cutoff:
+The cutoff, in Hz, for one euro's own speed estimate. 1 is the paper's value and rarely wants changing.
+
+smooth:
+For 'adaptive': the most smoothing, applied while a cluster is idle, 0 to 0.999. 0.8 by default.
+
+knee:
+For 'adaptive': how big a change releases the smoothing completely. 0 by default.
+
+decay:
+A constant taken off every value each frame, so a cluster cannot rest on a residue. 0 by default.
 
 OUTPUTS:
 
@@ -595,16 +619,41 @@ The draw, from the chain.
 voxel cloud:
 The frame from pc_voxel or pc_cluster_filter.
 
-sensitivity / frame sensitivity:
-Gain on the sum for the fill and for the outline. The outline wants the higher
-of the two.
+sensitivity:
+Gain on each box's sum for the filled cube. Default 1, roughly right for a room.
 
-hue / saturation / alpha:
-The colour it is drawn in.
+frame sensitivity:
+Gain on the same sum for the outline. Default 4, so the outline lights up while the fill is still coming up.
 
-show fill / show frames / color mode / hue spread / threshold / fill / blend
-(options):
-As above.
+hue:
+The hue the boxes are drawn in, 0 to 1. Default 0.33. In 'per box' colour mode, the hue the walk starts from.
+
+saturation:
+How saturated the colour is, 0 to 1. Default 1.
+
+alpha:
+How opaque the boxes are, 0 to 1. Default 1.
+
+show fill (options):
+Draw the filled cubes. On by default.
+
+show frames (options):
+Draw the outlines. On by default.
+
+color mode (options):
+uniform gives every box the same hue; per box walks the hue by 'hue spread' so neighbouring boxes can be told apart.
+
+hue spread (options):
+How far the hue moves from one box to the next in 'per box' mode. Default 0.13.
+
+threshold (options):
+Hides boxes below this brightness, 0 to 1, rather than drawing them nearly black. Default 0.
+
+fill (options):
+Each cube's size as a fraction of its box, so the lattice reads as separate cells. Default 0.9.
+
+blend (options):
+additive (the default) or alpha. Additive does not depend on the order the boxes are drawn in.
 
 OUTPUTS:
 
@@ -718,9 +767,14 @@ The cloud. Receiving it does the work.
 voxel size (cm):
 The model's resolution.
 
-learn / frames / min hits:
-Start learning, over how many frames (60), requiring how many hits per voxel
-(20).
+learn:
+Starts learning the empty room. Press it with the cloud already running and the crop set, and nobody in the volume.
+
+frames:
+How many frames to learn over. 60 by default.
+
+min hits:
+In how many of those frames a voxel must be occupied to count as background. 20 by default.
 
 dilate (voxels):
 Grow the learned background to catch surface jitter. 1 is usually right.
@@ -728,8 +782,11 @@ Grow the learned background to catch surface jitter. 1 is usually right.
 clear:
 Forget the background.
 
-min (x,y,z) / max (x,y,z) (options):
-The volume, used only when the frame carries no crop.
+min (x,y,z) (options):
+The low corner of the volume, -3 -3 0 by default. Used only when the frame carries no crop.
+
+max (x,y,z) (options):
+The high corner of the volume, 3 3 6 by default. Used only when the frame carries no crop.
 
 OUTPUTS:
 
@@ -820,11 +877,17 @@ The grid the density is counted on.
 min points:
 The spatial filter: fewest points a voxel may hold, 2 by default.
 
-persistence / decay:
-The temporal filter, 0 to 1 (0 is off), and its memory (0.7).
+persistence:
+The temporal filter: drop voxels occupied less often than this, 0 to 1. 0, the default, turns it off.
 
-min (x,y,z) / max (x,y,z) (options):
-The volume, used only when the frame carries no crop.
+decay:
+How long the occupancy memory is: closer to 1 is longer. Default 0.7.
+
+min (x,y,z) (options):
+The low corner of the volume, -3 -3 0 by default. Used only when the frame carries no crop.
+
+max (x,y,z) (options):
+The high corner of the volume, 3 3 6 by default. Used only when the frame carries no crop.
 
 OUTPUTS:
 

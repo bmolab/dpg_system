@@ -84,8 +84,11 @@ INPUTS and PARAMETERS:
 text in:
 The text. Receiving it starts a translation.
 
-source language / dest language:
-From and to, by name.
+source language:
+The language the text is in, by name. English by default; automatic detection is the usual choice for speech.
+
+dest language:
+The language to translate into, by name. French by default.
 
 use queue:
 Handle requests one after another in the background. Leave on.

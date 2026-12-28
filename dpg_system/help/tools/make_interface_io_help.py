@@ -88,8 +88,11 @@ is there.
 wrap:
 Whether long lines fold to fit the width or run off the edge.
 
-height / width:
-The size of the box.
+height:
+The height of the box in pixels, 200 by default. You can also drag its corner.
+
+width:
+The width of the box in pixels. You can also drag its corner.
 
 max_lines (text_display):
 How many lines to keep. Older ones fall off the top once it is full, 
@@ -103,13 +106,22 @@ being dragged to the bottom.
 copy to clipboard (text_display):
 Takes the whole contents, for pasting somewhere else.
 
-font size / bind to / parameter name:
-As on the other text widgets.
+font size:
+The size of the text: 24 (the default), 30, 36 or 48.
+
+bind to:
+A variable name. The box then shows and sets that variable, shared with anything else bound to the same name.
+
+parameter name:
+Only on the param_ versions: the name sent in front of the contents.
 
 OUTPUTS: 
 
-string out / list out / message out:
-The contents, as a single string, as a list of words, or as a message.
+string out:
+The contents, as a single string, line breaks kept.
+
+list out / message out:
+Not on text or text_display - these belong to the list and message widgets, which send their contents as a list of words or as a message.
 
 A NOTE ON WRAPPING:
 Only these two can wrap. The single-line string and message widgets cannot 
@@ -219,8 +231,14 @@ INPUTS and PARAMETERS:
 color in:
 A colour to set the picker to.
 
-cyan / magenta / yellow (color_cmy):
-The three components, settable individually.
+cyan (color_cmy):
+The cyan component, 0 to 100.
+
+magenta (color_cmy):
+The magenta component, 0 to 100.
+
+yellow (color_cmy):
+The yellow component, 0 to 100.
 
 hue_wheel (color):
 Whether to show a wheel or a square. A matter of preference.
@@ -235,8 +253,11 @@ value.
 
 OUTPUTS: 
 
-out / cmy:
-The colour, as a list of components.
+out:
+From color: the colour as a list of red, green and blue (and alpha, if on), each 0 to 1.
+
+cmy:
+From color_cmy: the colour as a list of cyan, magenta and yellow, each 0 to 100.
 
 RELATED:
 color_convert turns the result into any other space, and rescales it - 
@@ -413,9 +434,11 @@ in:
 The button. Clicking it, or sending anything here, moves the view - 
 so the patch can navigate itself as well as offering the click.
 
-h_offset / v_offset (pan_view):
-How far to move, in pixels. Positive and negative give you the two directions, 
-so a set of four buttons is four pan_views with different offsets.
+h_offset (pan_view):
+How far to move sideways, in patch pixels at 100% zoom. Positive looks further right, negative further left.
+
+v_offset (pan_view):
+How far to move up or down, in patch pixels at 100% zoom. Positive looks further down, negative further up.
 
 title:
 The button's label - "left", "next page", whatever the move means.

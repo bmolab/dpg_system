@@ -40,22 +40,34 @@ combine " "
 
 INPUTS and PARAMETERS:
 
-separator (combine):
+separator (combine, kombine):
 What goes between the parts. A space by default.
 
 <one inlet per part> (combine):
 The pieces. The first triggers the output.
 
-in / join with (join):
-The list, and what to put between its elements.
+in (join):
+The list to join. A string is split at spaces first.
 
-in / split at (split):
-The string, and what to cut on.
+join with (join):
+What goes between the elements. A space by default, or the node's argument.
+
+in (split):
+The string to cut. A list is joined with spaces first. Each arrival sends the pieces.
+
+split at (split):
+What to cut on. It starts as the node's argument and can be changed at any time. Blank cuts at spaces; <return> cuts at line ends.
 
 OUTPUTS: 
 
-out / string out / substrings out:
-The assembled string, or the list of pieces.
+out (combine, kombine):
+The parts joined into one string, with the separator between them.
+
+string out (join):
+The list joined into one string.
+
+substrings out (split):
+The pieces, as a list.
 
 A NOTE ON SEPARATORS:
 Splitting on a separator and joining with the same one is not always a round 
@@ -607,8 +619,17 @@ The fragments.
 force string end:
 Send what has been collected now.
 
-enforce spaces / auto sentence end / end on return / skip framed by:
-As above.
+enforce spaces:
+Put a space between fragments that meet without one - but not before closing punctuation, nor after an opening bracket. Off by default.
+
+auto sentence end:
+End the sentence at a fragment ending in . ? ! ; or :, two dashes or two line breaks. An ellipsis does not count. On by default.
+
+end on return:
+End the sentence at a line break: what came before it is sent, and what follows starts the next one.
+
+skip framed by:
+A single character. Everything between a pair of it is left out of the sentence, such as *laughs* with '*'.
 
 OUTPUTS:
 
@@ -747,9 +768,11 @@ Anything arriving here drops the oldest phrase and sends the window.
 order:
 newest_at_end (the default) or newest_at_start.
 
-decay_rate / length_threshold:
-How fast the weights fall, per second, and how long a message must be before it
-is split at every kind of punctuation.
+decay_rate:
+How fast the weights fall, per second. Default 0.01, which reaches zero after 100 seconds.
+
+length_threshold:
+How many characters a message must have before it is split at every kind of punctuation, not just full stops. Default 100.
 
 OUTPUTS:
 
@@ -1002,14 +1025,20 @@ Emit the contents.
 clear:
 Empty it.
 
-load / save:
-Read from or write to a file. These open a file dialog.
+load:
+Reads a text file into the editor. Click to choose one in a file dialog, or send a path.
+
+save:
+Writes the contents to a file. Click to choose where in a file dialog, or send a path.
 
 name:
 What this block of text is called.
 
-editor width / editor height:
-The size of the area.
+editor width:
+The width of the text area, in pixels. 500 by default.
+
+editor height:
+The height of the text area, in pixels. 200 by default.
 
 OUTPUTS: 
 

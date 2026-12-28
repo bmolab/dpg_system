@@ -68,10 +68,14 @@ cohere_transcribe~
 
 INPUTS and PARAMETERS:
 
-on/off / audio device / in:
-Start listening, and where from. Patch a ~ signal into 'in' (adc~, a voice,
-stream~ for audio held as an array) to use that instead of a device - decided
-when it is switched on. It is converted to 16 kHz on the way in.
+on/off:
+Starts and stops listening. Whether it hears 'in' or the audio device is decided at the moment it is switched on.
+
+audio device:
+The input to listen to when nothing is patched into 'in'.
+
+in:
+A ~ signal to transcribe instead of a device - adc~, a voice, or stream~ for audio held as an array. Patch it before switching on. It is converted to 16 kHz on the way in.
 
 model:
 Which model. One for now: transcribe-2.0-nano.
@@ -87,8 +91,11 @@ update_interval:
 Seconds of new sound between re-readings. Each reading takes longer as the
 sentence grows, so the node falls back to fewer when it must.
 
-phrase_silence / sentence_silence:
-How long a pause closes a phrase, and how long closes a sentence.
+phrase_silence:
+How long a pause, in seconds, closes a phrase. 0.8 by default.
+
+sentence_silence:
+How long a pause, in seconds, closes a sentence. 2.5 by default.
 
 confirm_seconds:
 How much speech must follow a sentence mark before it is believed.

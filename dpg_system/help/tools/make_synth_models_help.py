@@ -77,28 +77,47 @@ modal~
 
 INPUTS and PARAMETERS:
 
-frequency / pitch:
-Where the model is tuned. pitch is exponential, in octaves.
+frequency:
+Where the model is tuned, in hertz - for modal~, where the first mode sits, with the others following their ratios.
+
+pitch:
+A transposition on top of 'frequency', in octaves: 1 is an octave up, -1 an octave down.
 
 material (modal~, drum~):
 Which mode table - the tuning that makes it a bell rather than a bar.
 
-hardness / position:
-What it is struck with and where it lands. Position changes which modes are 
-excited, which is why the same bell struck at the rim and at the crown are 
-different sounds.
+hardness:
+What it is struck with, 0 to 1. A soft mallet cannot reach the high modes; a hard one is nearly a click that reaches them all.
 
-decay / brightness:
-How long it rings and how much high end survives.
+position:
+Where the strike lands, 0 to 1. It changes which modes are excited, which is why the same bell struck at the rim and at the crown are different sounds. 0 is an even strike.
 
-excite in / sensitivity:
-Continuous excitation, and how much of it is taken.
+decay:
+How long it rings, in seconds - on modal~, the time the first mode takes to die away. The other modes scale with it.
 
-tension / snares (drum~):
-The downward pitch bend of a hard hit, and the wires under the head.
+brightness:
+How much high end survives, 0 to 1. Lower is duller, higher is brighter.
 
-drop / gravity / bounce (bounce~):
-The height, the acceleration and how much is returned each time.
+excite in:
+A signal that drives the model continuously while it is there - enveloped noise bows it, an effort stream makes the movement the excitation.
+
+sensitivity:
+How keenly the model hears 'excite in', 0 to 8. It goes well past 1 because a sparse excitation into a high bank needs real gain.
+
+tension (drum~):
+The downward pitch bend of a hard hit, 0 to 1: the head lands sharp and bends down through its ring. Tabla sits at the top.
+
+snares (drum~):
+The wires under the head, 0 to 1. They rattle while the drum speaks and die with it.
+
+drop (bounce~):
+The height, 0 to 1. Rising from zero drops the mallet from that height, and the bounces follow by themselves.
+
+gravity (bounce~):
+The time of the first fall, in seconds, 0.02 to 2. Everything after follows this timescale. 0.35 by default.
+
+bounce (bounce~):
+How much is returned at each contact, 0 to 0.99. Higher bounces longer before it blurs into a buzz. 0.75 by default.
 
 OUTPUTS: 
 
@@ -190,12 +209,17 @@ brass~ 116
 
 INPUTS and PARAMETERS:
 
-pressure / breath:
-How hard it is being blown, and the noise in the breath. 
-This is the playing interface - there is nothing else to trigger.
+pressure:
+How hard it is being blown, 0 to 1.5. This is the playing interface - there is nothing else to trigger.
 
-frequency / pitch:
-The instrument's size, and exponential transposition.
+breath:
+How much noise is in the breath, 0 to 1.
+
+frequency:
+The instrument's size, in Hz - for brass~, its pedal fundamental.
+
+pitch:
+Transposition in octaves on top of frequency: 1 is an octave up, -1 an octave down.
 
 lip (brass~):
 The embouchure. Sweep it to climb the harmonic series.
@@ -203,18 +227,53 @@ The embouchure. Sweep it to climb the harmonic series.
 embouchure (wind~):
 Where the air is directed - the difference between a note speaking and not.
 
-mute / stem / wah (brass~):
-What is in the bell.
+mute (brass~):
+The harmon mute: a sealed cavity in the bell. 0 is the open horn exactly; more sends sound back to the lips and strips the body from what escapes.
 
-flow / size / spread / chirp / gulp (bubbles~):
-The rate of bubbles, how big, how varied, and the character of each.
+stem (brass~):
+The mute's stem: out (0) is the bare small hole, thin and buzzy; in (1) is the tube the hand plays, which wah works on.
 
-speed / size / edge / wake (whoosh~):
-How fast the thing is moving, how big it is, how sharp its edge, and the 
-turbulence behind it.
+wah (brass~):
+The hand over the stem, sweeping the mute dark to bright. Only heard with mute up - patch a slow stream here and the horn talks.
 
-fill / tip / turn / swirl (vessel~):
-How much water, how far it is tipped, and how it moves.
+flow (bubbles~):
+The stream, 0 to 1.5: bubble arrivals ride it, and stillness is silent. This is the whole interface.
+
+size (bubbles~):
+How big the bubbles are, from fizz at 0 to glug at 1. 0.5 by default.
+
+spread (bubbles~):
+How varied the bubbles are - widens the range of sizes.
+
+chirp (bubbles~):
+The upward slide of each bubble as it dies: 0 is pings deep under the surface, higher is the gurgle.
+
+gulp (bubbles~):
+A deeper, quickly dying tone under each bubble's birth - the mouth-cavity breath of a glug. Off by default.
+
+speed (whoosh~):
+How fast the thing is moving, 0 to 1.5. Pitch is speed over size and loudness rises steeply with it; stillness is silent. Patch a limb speed straight in.
+
+size (whoosh~):
+The object, from a thin edge that sings high at 0 to a thick limb that rumbles at 1.
+
+edge (whoosh~):
+How bladelike it is: a taut wire whistles, a hand merely swishes.
+
+wake (whoosh~):
+How much of the broadband hiss of stirred air behind it is mixed in.
+
+fill (vessel~):
+How full, 0 to 1. Takes the pitch down about ten semitones from empty to full, nearly all of it in the last part below the rim.
+
+tip (vessel~):
+Degrees off level, 0 to 60. Barely moves the pitch; past about twenty degrees it makes it beat. Moving it sets the water sloshing.
+
+turn (vessel~):
+Where the water sits low against where it is struck, in degrees. Decides how much of the beat is heard; it comes round every ninety degrees.
+
+swirl (vessel~):
+The low point going round, in turns a second, -8 to 8. A shimmer locked to the hand rather than a beat; near the sloshing rate it builds the slop up.
 
 OUTPUTS: 
 
@@ -308,32 +367,70 @@ bow~ 196
 
 INPUTS and PARAMETERS:
 
-velocity / force (bow~, rub~):
-How fast the bow moves and how hard it presses. The whole bow arm.
+velocity (bow~, rub~):
+How fast the bow moves, 0 to 1.5. Nothing sounds until it moves.
+
+force (bow~, rub~):
+How hard the bow presses, 0 to 1. A faster bow needs more weight behind it to sound cleanly.
 
 position:
 Where on the string it is bowed.
 
-strain / resist / stretch (strain~):
-The bending, how much the material resists, and how far it gives.
+strain (strain~):
+The bending itself, 0 to 1 - patch a joint angle, a stretch or a slow fader. Movement releases sound; holding still is silent.
 
-squeal / grind / texture / pops (strain~):
-The characters the release can take.
+resist (strain~):
+How stiff the material is, from tissue paper at 0 to oak door at 1. More resistance gives sparser, bigger, louder releases. 0.5 by default.
 
-speed / load (motor~):
-Rotation and torque.
+stretch (strain~):
+How the body's resonances climb as the strain grows, up to an octave. Negative values make them fall instead.
 
-spin / size / settle / rush / twist (spin~):
-How fast it is spinning, how big it is, how quickly the lean bleeds away, 
-and the acceleration into the finish.
+squeal (strain~):
+How firmly the sliding surfaces grip the body. The top third sings, locking onto a resonance; full groans. It only sounds while actually sliding.
+
+grind (strain~):
+The continuous scrub of surfaces between the slips, following speed and load.
+
+texture (strain~):
+Where the grind sits: fine surfaces rub dark, coarse ones bright. Character, not level.
+
+pops (strain~):
+How often the material lets go, on an exponential scale: 0 never, 0.5 now and then (the default), 1 a rolling grumble of releases.
+
+speed (motor~):
+Rotation, 0 to 1.5. Pitch rises in step with it and loudness rises with it; at 0 it is silent. A velocity stream belongs here.
+
+load (motor~):
+Torque, 0 to 1. Each firing gets punchier and less regular, and the bearing grind rises. An effort or torque stream belongs here.
+
+spin (spin~):
+The lean, 0 to 1, and it only ever adds energy: hold it for the sound, let go for the tail. The main control - patch a movement here.
+
+size (spin~):
+The disc's radius in metres, which sets every rate. 0.012 is a coin, 0.12 a dinner plate.
+
+settle (spin~):
+Seconds from full lean to flat - the length of the tail.
+
+rush (spin~):
+Where in the tail the acceleration happens: 0 spreads it evenly, 0.7 is rolling friction, 1 holds still and then spends it all at the end.
+
+twist (spin~):
+How much spin was in the fall. 1 is a coin set true on its edge, rolling smoothly; 0 is one simply pushed over, which rattles to a stop.
 
 OUTPUTS: 
 
 out:
 The sound.
 
-velocity / force / tick (stroke~):
-The bow arm's two coordinated signals, and a pulse at each stroke.
+velocity (stroke~):
+The bow speed: a rounded trapezoid that crosses the awkward low-speed region quickly. Patch it to velocity on bow~ or rub~, with that knob at zero.
+
+force (stroke~):
+The bow pressure, leaning in where velocity dips at each turnaround. Patch it to force on bow~ or rub~, with that knob at zero.
+
+tick (stroke~):
+A one-sample pulse at each turnaround, so other things can happen in time with the bowing.
 
 grind / landing / rate / face (spin~):
 The separate parts of the settle, and where it ends up."""

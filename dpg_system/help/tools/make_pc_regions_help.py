@@ -245,8 +245,11 @@ capture cloud in:
 The cloud that capture, 'pick region' and 'cut' read. With nothing
 connected they read the live cloud.
 
-region / name:
-The current region's number and name.
+region:
+The number of the region being edited, 0 to 32000. Capture, 'clear region' and the name all work on it, and it follows when a region is picked.
+
+name:
+The current region's name. It shows the name whenever the region changes; type a new one to rename the region (an empty name is ignored).
 
 work in:
 voxels or boxes.

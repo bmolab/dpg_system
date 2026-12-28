@@ -103,29 +103,52 @@ Patched, it replaces 'audio device' - decided at the moment it is switched on.
 audio device:
 Which input to listen to when nothing is patched to 'in'.
 
-model / language / translate / backend:
-Which model, what language, whether to render English, and which engine.
+model:
+Which Whisper model. Larger is more accurate and slower.
+
+language:
+The language being spoken.
+
+translate:
+Render the speech into English instead of transcribing it.
+
+backend:
+Which engine runs the model: faster-whisper or whisper.cpp.
 
 OPTIONS:
 
 gain:
 Scales the incoming sound.
 
-silence_threshold / silence_period:
-What counts as nothing being said, and for how many blocks.
+silence_threshold:
+The level below which the input counts as silence, 0 to 1. 0.02 by default.
 
-confirmation_age / length_factor:
-How long a segment must stay unchanged before it is trusted.
+silence_period:
+How many blocks of silence end an utterance. 30 by default.
 
-minimum_confidence / min_trailing_confidence / minimum_lifespan:
-Filters on the model's own certainty.
+confirmation_age:
+How many rounds a segment must stay unchanged before it is trusted. 1 by default.
+
+length_factor:
+Shortens that wait as the text in progress grows: one round less for every this many characters. 150 by default.
+
+minimum_confidence:
+A segment less certain than this is never shown or sent, 0 to 1. 0.5 by default.
+
+min_trailing_confidence:
+Words at the end of a segment less certain than this are cut off, 0 to 1. 0.6 by default.
+
+minimum_lifespan:
+How many rounds a segment must have lasted before it is sent as a phrase. 4 by default.
 
 update_period:
 Milliseconds between analysis rounds. Shorter is more responsive and costs more.
 
-overlap / buffer_overflow_fraction:
-How much audio is carried across between rounds, and how full the buffer may
-get before it is emptied.
+overlap:
+How much audio is carried across between rounds, in milliseconds. 200 by default.
+
+buffer_overflow_fraction:
+How full the audio buffer may get before what it holds is sent and it is emptied, as a fraction. 0.9 by default.
 
 debug:
 Prints what it is deciding, in the console.
@@ -284,14 +307,29 @@ INPUTS and PARAMETERS:
 text to speak:
 A finished phrase to say.
 
-stream text / end of response:
-A phrase as it is being written, and the bang that says that is all of it.
+stream text:
+A phrase as it is being written, a piece at a time - from a language model, say. Speaking starts once 'characters before speaking' have gathered.
 
-voice / model:
-Who says it, and which of the service's models renders it.
+end of response:
+A bang saying the streamed phrase is complete: it speaks what is left and closes.
 
-speed / stability / similarity_boost / style exaggeration:
-How it is said.
+voice:
+Who says it - one of the voices on the account. The node's argument picks one by name.
+
+model:
+Which of the service's models renders it. Eleven Turbo v2.5 by default.
+
+speed:
+How fast it speaks, 0.7 to 1.2. 1 by default.
+
+stability:
+How steady the delivery is, 0 to 1. Low is more varied and expressive; high is more even. 0.02 by default.
+
+similarity_boost:
+How closely it holds to the original voice, 0 to 1. 1 by default.
+
+style exaggeration:
+How strongly the voice's own style is played up, 0 to 1. 0.5 by default.
 
 latency:
 0 to 5. Higher starts sooner and sounds worse.
@@ -300,14 +338,20 @@ characters before speaking:
 How much streamed text it gathers before it starts. Less is sooner, more is
 better spoken.
 
-stop / hard stop:
-Cut off now, and empty the line.
+stop:
+Cuts off what it is saying now, and drops every phrase waiting in line.
+
+hard stop:
+The same as stop: cuts off now and empties the line.
 
 accept input:
 Unticked, new text is ignored.
 
-level / enable:
-How loud (0 to 2), and whether it is on at all.
+level:
+How loud, 0 to 2. 1 by default.
+
+enable:
+Whether it is on at all. Off fades out over a few milliseconds and then stops working altogether.
 
 OUTPUTS:
 

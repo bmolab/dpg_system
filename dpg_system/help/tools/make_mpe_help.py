@@ -64,8 +64,11 @@ The device.
 mode:
 all channels, mpe lower, or mpe upper.
 
-bend range / master bend range:
-Semitones at full bend, per finger and for the master channel.
+bend range:
+Semitones at full bend, for each finger's channel. Default 48.
+
+master bend range:
+Semitones at full bend, for the master channel. Default 2.
 
 slide cc:
 Which controller carries the upward slide - 74 by convention.

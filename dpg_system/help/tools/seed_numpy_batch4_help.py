@@ -362,8 +362,11 @@ counts:
 The grid of counts, as a picture: one row per y cell and one column per x cell. Row
 0 is the lowest y, which a heat_map draws at the top.
 
-x edges, y edges:
-Where the cells start and end along each side. Sent before the counts.
+x edges:
+Where the cells start and end along x - one more value than 'bins'. Sent before the counts.
+
+y edges:
+Where the cells start and end along y - one more value than 'bins'. Sent before the counts.
 
 READING THE DEMO:
 Top: a thousand points, each coordinate the sum of four random numbers, so they pile

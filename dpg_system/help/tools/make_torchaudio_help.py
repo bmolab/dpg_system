@@ -47,8 +47,17 @@ INPUTS and PARAMETERS:
 stream:
 Start and stop.
 
-source / channels / sample_rate / sample format:
-Which input, and its format.
+source:
+Which input device.
+
+channels:
+How many channels to take from it. 1 by default.
+
+sample_rate:
+The rate to open the input at, 16000 by default. The 'sample_rate' outlet says what it really opened at.
+
+sample format:
+The number type of the samples: float (the default), int32 or int16.
 
 chunk_size:
 How many samples per block. See above.

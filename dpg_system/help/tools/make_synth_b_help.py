@@ -350,16 +350,26 @@ INPUTS and PARAMETERS:
 left in / right in:
 The signal.
 
-drive / bias / shape (fold~):
-How hard into the nonlinearity, how far off-centre, and which curve. 
-Bias matters more than it looks: an asymmetric curve makes even harmonics, 
-which is a warmer and more valve-like sound than the odd ones symmetry gives.
+drive (fold~):
+How hard the signal is pushed into the nonlinearity. 1 by default; the timbre moves most when this is enveloped.
 
-bits / rate (crush~):
-How many bits to keep, and how far to drop the sample rate.
+bias (fold~):
+How far off-centre the signal is pushed before shaping, -2 to 2. An asymmetric curve makes even harmonics, which is a warmer and more valve-like sound than the odd ones symmetry gives.
 
-in 1 / in 2 (mult~):
-The two signals to multiply.
+shape (fold~):
+Which curve, 0 to 3, blending between them: 0 soft saturation, 1 hard clipping, 2 sine folding, 3 triangle folding. Each step is harsher.
+
+bits (crush~):
+How many bits to keep, 1 to 24. 24 leaves the signal as it is.
+
+rate (crush~):
+The sample rate to drop to, in hertz. At or above the real sample rate it does nothing; this is the one to sweep.
+
+in 1 (mult~):
+One of the signals to multiply. The number beside it scales it, and stands in as a constant when nothing is patched.
+
+in 2 (mult~):
+The other signal to multiply. The number beside it scales it, and stands in as a constant when nothing is patched.
 
 OUTPUTS: 
 
@@ -439,12 +449,17 @@ The range the input is expected to arrive in.
 out low / out high (scaler~):
 The range to produce.
 
-curve / mode (scaler~):
-The response between the two ends.
+curve:
+The response between the two ends: the position across the input range is raised to this power. 1 is straight; above 1 starts slow and finishes fast; below 1 the reverse.
 
-points / range (shaper~):
-The curve's control points, so a shape can be stored or sent, and the vertical 
-span it covers.
+mode:
+linear, or exponential, where equal steps in give equal ratios out - right for frequencies. Exponential needs both 'out' ends above 0.
+
+points:
+The curve's control points, so a shape can be stored or sent - from an envelope node's 'points out', for example.
+
+range:
+What happens to input outside 'in low' to 'in high': clip holds it at the ends, wrap takes it round, fold reflects it back.
 
 OUTPUTS: 
 

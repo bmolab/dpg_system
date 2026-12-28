@@ -152,9 +152,14 @@ Which sensor, from the ones reporting.
 
 OUTPUTS:
 
-magnetometer / accelerometer / gyroscope:
-Three numbers each, x y z in the sensor's own frame. All three go out
-together, once per app frame, whenever a new reading has arrived.
+magnetometer:
+The magnetic field the sensor reads, x y z in its own frame: microtesla, or integer counts in raw mode. The outlet to patch into mag_offset.
+
+accelerometer:
+The acceleration the sensor reads, x y z in its own frame: in g, or integer counts in raw mode.
+
+gyroscope:
+How fast the sensor is turning, x y z in its own frame: degrees per second, or integer counts in raw mode.
 
 RELATED:
 mag_offset fits a sphere to the magnetometer readings, as in the example.
@@ -750,7 +755,7 @@ body = """These draw a skeleton using the older GL system.
 
 THE NODES:
 
-gl_body         the full skeleton, with joint selection and per-joint data
+gl_body         the full skeleton, with per-joint drawing and per-joint data
 gl_simple_body  a lighter version
 gl_alt_body     an alternative drawing style
 
@@ -759,20 +764,17 @@ These predate the mgl system. mgl_body draws the same thing in the newer scene
 graph, with materials, lighting and the rest of the mgl chain available to it. 
 For anything new, that is the one to use.
 
-These remain because they carry the joint-selection and per-joint-data 
-machinery that patches have been built around, and because gl_body's 
+These remain because they carry the per-joint drawing and per-joint-data machinery that patches have been built around, and because gl_body's 
 'limb_sizes' outlet pairs with the limb_size node for adjusting proportions 
 interactively.
 
 SEEING A NUMBER ON THE BODY:
-'joint data' takes a value per joint and colours the skeleton by it. That is 
-the point of these nodes rather than a decoration: a per-joint measurement - 
+'joint data' takes a value per joint. With 'show joint motion' on, gl_body stops at each joint in turn as it draws: it sends the joint's number out 'current_joint_name', its value out 'current_joint_data', and 'draw' out 'current_joint_gl_chain' with the drawing moved to that joint. Whatever hangs on that chain - a sphere sized or coloured by the value - is drawn at every joint. Without 'joint data', the value is the joint's own motion, as chosen by 'joint data type'. That is the point of these nodes rather than a decoration: a per-joint measurement - 
 speed, torque, error, contact - is far easier to read drawn on the body than 
 plotted in twenty stacked graphs. Which joint is doing something is immediately 
 obvious, and the ones that are not doing anything take up no attention.
 
-'current_joint_name' and 'current_joint_data' report what you clicked on, so 
-the drawing can also be the selector.
+'current_joint_name' and 'current_joint_data' are not a selector: they are sent for every joint, every time the body is drawn, so that something downstream can draw at each joint.
 
 SYNTAX:
 gl_body
@@ -789,10 +791,10 @@ gl chain:
 The GL chain, as with the other gl nodes.
 
 joint data:
-A value per joint, used to colour them.
+A value per joint (20 or more), sent out 'current_joint_data' as each joint is drawn. Without it, that outlet carries the joint's own motion.
 
 clear joint data:
-Remove the colouring.
+Forget the 'joint data', so 'current_joint_data' goes back to carrying each joint's motion.
 
 capture pose:
 Store the current pose.
@@ -802,8 +804,11 @@ OUTPUTS:
 gl_chain:
 The chain, continuing.
 
-current_joint_name / current_joint_data:
-What was clicked.
+current_joint_name:
+With 'show joint motion' on, the number of each joint in turn as the body is drawn. A number, not a name.
+
+current_joint_data:
+That joint's value as it is drawn: its entry in 'joint data' if one was given, otherwise its motion, as chosen by 'joint data type'.
 
 limb_sizes:
 The current proportions - patch this to a limb_size node to adjust them.
@@ -996,15 +1001,56 @@ The current proportions, from gl_body's 'limb_sizes' outlet.
 symmetric:
 Mirror changes between left and right. On by default.
 
-head, neck, spine4, spine3, spine2, spine1:
-The head and the spine, from the top down.
+head:
+The head's length. A list of three numbers sets its length and both thicknesses.
 
-left_hip, left_upper_leg, left_lower_leg, left_foot, left_toes:
-The left leg - and the same five for the right.
+neck:
+The neck's length. A list of three numbers sets its length and both thicknesses.
 
-left_shoulder_blade, left_shoulder, left_upper_arm, left_lower_arm, 
-left_hand, left_fingers:
-The left arm - and the same six for the right.
+spine4:
+The length of the top spine segment. A list of three numbers sets its length and both thicknesses.
+
+spine3:
+The length of the spine segment below that. A list of three numbers sets its length and both thicknesses.
+
+spine2:
+The length of the next spine segment down. A list of three numbers sets its length and both thicknesses.
+
+spine1:
+The length of the lowest spine segment, at the pelvis. A list of three numbers sets its length and both thicknesses.
+
+left_hip / right_hip:
+The length of the hip. A list of three numbers sets its length and both thicknesses.
+
+left_upper_leg / right_upper_leg:
+The thigh's length. A list of three numbers sets its length and both thicknesses.
+
+left_lower_leg / right_lower_leg:
+The shin's length. A list of three numbers sets its length and both thicknesses.
+
+left_foot / right_foot:
+The foot's length. A list of three numbers sets its length and both thicknesses.
+
+left_toes / right_toes:
+The toes' length. A list of three numbers sets its length and both thicknesses.
+
+left_shoulder_blade / right_shoulder_blade:
+The shoulder blade's length. A list of three numbers sets its length and both thicknesses.
+
+left_shoulder / right_shoulder:
+The shoulder's length. A list of three numbers sets its length and both thicknesses.
+
+left_upper_arm / right_upper_arm:
+The upper arm's length. A list of three numbers sets its length and both thicknesses.
+
+left_lower_arm / right_lower_arm:
+The forearm's length. A list of three numbers sets its length and both thicknesses.
+
+left_hand / right_hand:
+The hand's length. A list of three numbers sets its length and both thicknesses.
+
+left_fingers / right_fingers:
+The fingers' length. A list of three numbers sets its length and both thicknesses.
 
 reset:
 Send every limb back to the values in the last dictionary received.

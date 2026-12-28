@@ -173,13 +173,11 @@ Get this right first: the filter's idea of what "10 Hz" means comes entirely fro
 this number. If your data arrives 100 times a second and this says 60, every
 frequency setting lands in the wrong place.
 
-low / high:
-Frequencies in Hz (cycles per second).
-On band_pass they are the two edges of the one filter - default 10 and 20.
-lowpass uses only high, and highpass uses only low.
-On filter_bank they are the two ends of the whole spread - default 1 and 20 - and
-the bands between them are spaced evenly on a logarithmic scale, so each band
-covers the same ratio of frequencies rather than the same number of Hz.
+low:
+A frequency in Hz (cycles per second). On band_pass it is the lower edge of the filter, default 10; highpass uses it, lowpass ignores it. On filter_bank it is the bottom of the spread, default 1.
+
+high:
+A frequency in Hz (cycles per second). On band_pass it is the upper edge of the filter, default 20; lowpass uses it, highpass ignores it. On filter_bank it is the top of the spread, default 20.
 
 filter type (band_pass only):
 bandpass     keeps what lies between low and high

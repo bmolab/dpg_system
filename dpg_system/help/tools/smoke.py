@@ -74,7 +74,7 @@ def main():
     # so those chains actually get exercised.
     click = '--click' in sys.argv
     paths = [a for a in sys.argv[1:] if a.endswith('.json')
-             and os.path.basename(a) != 'help_index.json']
+             and os.path.basename(a) not in ('help_index.json', 'tooltips.json')]
     os.chdir(REPO)
     sys.path.insert(0, REPO)
     import dearpygui.dearpygui as dpg

@@ -252,10 +252,11 @@ sublist 1:3
 
 INPUTS and PARAMETERS:
 
-list input (slice_list) / list in (sublist):
-The list. Receiving it triggers the node.
-slice_list splits a string at its spaces first; sublist converts whatever
-arrives to a list, so a string of numbers or words works as one.
+list input (slice_list):
+The list to cut. Receiving it triggers the node. A string is split at its spaces first.
+
+list in (sublist):
+The list. Receiving it triggers the node. Whatever arrives is converted to a list, so a string of numbers or words works as one.
 
 slice after (slice_list):
 The position to cut at, counted from 0; default 0. The first outlet gets
@@ -275,8 +276,11 @@ None; an empty list sends nothing.
 
 OUTPUTS:
 
-slice 1 out / slice 2 out (slice_list):
-The two halves. The second is sent first.
+slice 1 out (slice_list):
+The start of the list, up to and including 'slice after'. Sent after slice 2.
+
+slice 2 out (slice_list):
+Everything after the cut - an empty list if the list was too short to cut. Sent first.
 
 output (sublist):
 The element, or the list of elements, taken.
@@ -411,9 +415,11 @@ end_trace
 
 INPUTS and PARAMETERS:
 
-start trace / end trace:
-The data. It triggers the node, is passed through unchanged, and marks the 
-point in the flow where tracing starts or stops.
+start trace:
+The data. It triggers the node and is passed through unchanged; if 'enable' is on, tracing starts at this point in the flow. Clicking it resends the last data.
+
+end trace:
+The data. It triggers the node and is passed through unchanged, and tracing stops at this point in the flow. Clicking it resends the last data.
 
 enable (start_trace):
 Turns tracing on and off without unwiring anything. When off, the node is a 

@@ -106,14 +106,23 @@ Start listening, and where from. Patch a ~ signal into 'in' (adc~, a voice,
 stream~ for audio held as an array) to use that instead of a device - decided
 when it is switched on. It is converted to 16 kHz on the way in.
 
-model / look-ahead / language:
-Which build, how much future it hears, and what language to expect.
+model:
+Which build: the standard one, or the 8-bit build, which is smaller and about as good.
+
+look-ahead:
+How much future sound the model hears before committing to a word, 80 ms to 1120 ms. Shorter is faster but slightly less accurate, with less punctuation. 160 ms by default.
+
+language:
+A prompt key such as en-US (the default) or fr-FR; 'auto' lets it detect.
 
 phrase_silence / sentence_silence:
 How long a pause closes a phrase, and how long a pause closes a sentence.
 
-max_phrase_words / max_sentence_words:
-Length caps, for when nobody pauses. 0 is off.
+max_phrase_words:
+Closes a phrase once it reaches this many words, for when nobody pauses. 0 is off, the default.
+
+max_sentence_words:
+Closes a sentence once it reaches this many words - a blind cut, the last resort when no better break is found. 0 is off, the default.
 
 gain:
 Input level.

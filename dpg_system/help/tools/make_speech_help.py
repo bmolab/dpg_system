@@ -104,28 +104,52 @@ INPUTS and PARAMETERS:
 in:
 The voice, as a ~ signal.
 
-buffer_sec / analysis_fps:
-How much history to analyse, and how often - in real seconds.
+buffer_sec:
+How many seconds of audio each analysis looks at. 0.14 by default.
 
-min_freq / max_freq:
-The speaker's range. Narrow it.
+analysis_fps:
+How many times a second the analysis runs. 60 by default.
+
+min_freq:
+The lowest pitch looked for, in hertz. 65 by default. Set it near the speaker's lowest note.
+
+max_freq:
+The highest pitch looked for, in hertz. 800 by default. A narrow range tracks better.
 
 f0_in (speech_prosody):
 The f0 CONTOUR, from f0_raw.
 
-window_sec / smoothing:
-How much history the prosody covers, and how much it is smoothed.
+window_sec:
+How many seconds of pitch history the measures cover. 1 by default.
+
+smoothing:
+How much the pitch contour is smoothed before measuring, from 0 (none) to 1. 0.3 by default.
 
 OUTPUTS: 
 
-f0 / f0_raw:
-The current note, and the recent contour.
+f0:
+The pitch in hertz: the average over the voiced part of the buffer, or 0 when nothing is voiced. In time_series mode, one value per 10 ms frame.
 
-voiced / voiced_prob:
-Whether there is a note, and the confidence.
+f0_raw:
+The pitch contour, one value per 10 ms frame, whatever the output mode. This is what speech_prosody takes.
 
-pitch_slope / pitch_range / pitch_variability / pitch_mean:
-The melody, as numbers.
+voiced:
+Whether someone is voicing now, with a slow start and a quick stop so it does not flicker.
+
+voiced_prob:
+How confident the tracker is that the sound is voiced, 0 to 1.
+
+pitch_slope:
+Whether the pitch is rising or falling, in hertz per second. Positive is rising.
+
+pitch_range:
+The highest pitch minus the lowest in the window, in hertz.
+
+pitch_variability:
+How much the pitch wanders: its standard deviation in hertz.
+
+pitch_mean:
+The average pitch in the window, in hertz.
 
 intonation:
 The melody, as a word.
@@ -231,19 +255,28 @@ The voice, as a ~ signal.
 frame_hop:
 Samples per envelope frame - how finely the envelope is sampled.
 
-env_min_cutoff / env_beta:
-The fast follower. Smoothing when still, and how much it opens up when moving.
+env_min_cutoff:
+The fast follower's smoothing while the level is steady. Lower is calmer but slower to notice a change. 1 by default.
 
-vol_min_cutoff / vol_beta:
-The slow baseline. Both small, deliberately.
+env_beta:
+How much the fast follower opens up while the level is changing. Higher follows quick changes with less lag. 0.5 by default.
+
+vol_min_cutoff:
+The slow baseline's smoothing while the level is steady. Kept small so it sits still. 0.1 by default.
+
+vol_beta:
+How much the slow baseline opens up while the level is changing. Kept small so it does not follow speech. 0.01 by default.
 
 onset_threshold_db:
 How far above the baseline counts as an onset. 6 dB by default.
 
 OUTPUTS: 
 
-envelope / envelope_db:
-The fast loudness, linear and in dB.
+envelope:
+The fast loudness, as a plain level.
+
+envelope_db:
+The fast loudness, in dB.
 
 volume_db:
 The slow baseline.
@@ -367,25 +400,52 @@ The voice, as a ~ signal.
 n_fft:
 The analysis window. Bigger means finer frequency detail and coarser timing.
 
-rolloff_pct / n_mfcc:
-Where to put the rolloff point, and how many coefficients to report.
+rolloff_pct:
+The share of the spectrum's energy that lies below the rolloff frequency. 0.85 by default.
 
-min_freq / max_freq (speech_voice_quality~):
-The speaker's range again - the same reasoning as speech_pitch.
+n_mfcc:
+How many coefficients the 'mfcc' outlet reports. 13 by default.
+
+min_freq (speech_voice_quality~):
+The lowest pitch looked for, in Hz. 75 by default; set it a little below the speaker's lowest note, as for speech_pitch.
+
+max_freq (speech_voice_quality~):
+The highest pitch looked for, in Hz. 500 by default.
 
 smoothing_sec:
 How much history hnr_smooth averages over.
 
 OUTPUTS: 
 
-centroid / bandwidth / rolloff / flatness:
-Single numbers describing the spectrum.
+centroid:
+The spectrum's centre of balance, in Hz: higher for brighter sounds. A single number in summary mode.
 
-contrast / mfcc:
-Arrays.
+bandwidth:
+How widely the spectrum spreads around the centroid, in Hz. A single number in summary mode.
 
-hnr / hnr_smooth / jitter / shimmer:
-Voice quality. Meaningless unless voiced.
+rolloff:
+The frequency below which 'rolloff_pct' of the energy lies, in Hz. A single number in summary mode.
+
+flatness:
+How noise-like the spectrum is, 0 to 1: near 1 for noise, near 0 for a clear tone. A single number in summary mode.
+
+contrast:
+The difference between peaks and valleys in each of several frequency bands, as an array: one value per band in summary mode.
+
+mfcc:
+The cepstral coefficients, a compact outline of the spectrum's shape, as an array of 'n_mfcc' values in summary mode.
+
+hnr:
+Harmonics to noise ratio, in dB: high for a clear voice, low for a breathy or rough one. Meaningless unless voiced.
+
+hnr_smooth:
+'hnr' smoothed over 'smoothing_sec' (2 seconds by default), for slow changes in voice quality.
+
+jitter:
+How much the pitch period varies from one cycle to the next. Higher is rougher. Meaningless unless voiced.
+
+shimmer:
+How much the loudness varies from one cycle to the next. Higher is more breathy. Meaningless unless voiced.
 """ + SOURCE + """
 RELATED:
 speech_pitch~, whose 'voiced' outlet is what should be gating this one.

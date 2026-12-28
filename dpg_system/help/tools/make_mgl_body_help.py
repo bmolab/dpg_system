@@ -110,14 +110,41 @@ What counts as full scale. Set this from the torque you actually see.
 mode / cull / point_size / round / texture:
 How the mesh is drawn.
 
-color mode / lighting / ambient / opacity / min opacity:
-How the overlay looks.
+color mode:
+The palette: heatmap for blue-to-red, grayscale, hot, viridis or viridis_bright.
 
-weight mode / spread / edge threshold / dir bias:
-How torque is spread onto the skin.
+lighting:
+diffuse lights the overlay like a surface; emissive makes it glow regardless of the light.
 
-gender / model_path / up_axis:
-Which SMPL model, and which way is up.
+ambient:
+How much of the overlay's colour shows where no light reaches it, 0 to 1. Default 0.45.
+
+opacity:
+How solid the overlay is where the torque is high, 0 to 1. Default 0.5.
+
+min opacity:
+How solid the overlay is where there is no torque, so the body beneath shows through. Default 0.15.
+
+weight mode:
+How joint torque becomes vertex colour: skinning uses the mesh's own weights, the muscle modes place it where a muscle would be, and the iso and proximity modes spread it by distance. See above.
+
+spread:
+How far each joint's torque spreads over the skin, in metres. Default 0.08.
+
+edge threshold:
+How much of each muscle's edge is trimmed away in muscle_v3. Changing it re-bakes the muscle map, which takes a moment. Default 0.15.
+
+dir bias:
+How strongly colour favours the muscle pulling in the torque's direction over its opposite, 0 to 1. Used by the directional and muscle modes. Default 0.7.
+
+gender:
+Which SMPL model: male or female.
+
+model_path:
+The folder the SMPL model files are loaded from. Default assets/.
+
+up_axis:
+Which way is up in the incoming data: Y or Z.
 
 OUTPUTS: 
 

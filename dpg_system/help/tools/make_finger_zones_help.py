@@ -92,8 +92,20 @@ erae or mpe_in - which touch list shape to read.
 width / height:
 The picture's size in pixels.
 
-centre x / centre y / spread / separation / rotation:
-Where the hands sit, how big they are, how far apart, and how they are turned.
+centre x:
+Where the hand sits across the pad - for 'both', the midpoint between the hands. 21 by default.
+
+centre y:
+Where the hand sits up the pad. 12 by default.
+
+spread:
+How big the hand is. The thumb-to-pinky span is about twice this. 11 by default.
+
+separation:
+How far apart the two hands' centres are, with 'hands' set to both. 24 by default.
+
+rotation:
+How the hand is turned, in degrees. With both hands, each splays outward by the same angle.
 
 radius:
 The drawn circle's radius in pixels.
@@ -102,9 +114,11 @@ catch radius:
 Farther than this from every free circle, a landing is unassigned. 0 means no
 limit.
 
-reacquire radius / reacquire time:
-How close to where a finger lifted, and how soon after, a landing counts as
-the same finger again.
+reacquire radius:
+How close to where a finger lifted a landing must be to count as the same finger again. 3 by default.
+
+reacquire time:
+How soon after the lift, in seconds, a landing can count as the same finger again. 0.3 by default.
 
 finger as name:
 Send 'thumb' 'index' ... (or 'left thumb' ...) in place of 0 1 ....
@@ -113,8 +127,14 @@ show held:
 Send the image again whenever a finger lands or lifts, with held circles
 filled.
 
-zone color / held color / background:
-The circles, the circles a finger holds, and the rest of the picture.
+zone color:
+The colour of the circles.
+
+held color:
+The colour of a circle while a finger holds it.
+
+background:
+The colour of the rest of the picture.
 
 OUTPUTS:
 

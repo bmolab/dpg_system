@@ -173,10 +173,11 @@ in:
 Three numbers - a list, or a NumPy array - in the """ + src + """ space. Receiving data
 here triggers the conversion.
 
-from / to:
-The spaces being converted between: rgb, cmy, hsl or hsv. The node's name sets
-them to """ + src + ' and ' + dst + """; the menus can repoint it to any other pair
-without replacing the node.
+from:
+The space the incoming colour is in: rgb, cmy, hsl or hsv. The node's name sets it to """ + src + """; change it to repoint the node without replacing it.
+
+to:
+The space to convert into: rgb, cmy, hsl or hsv. The node's name sets it to """ + dst + """.
 
 """ + SCALES,
              'OUTPUTS:\n\nout:\nThe converted colour: three numbers (a NumPy array) in the ' + dst

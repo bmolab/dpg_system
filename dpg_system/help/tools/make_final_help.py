@@ -55,25 +55,43 @@ noise_review
 
 INPUTS and PARAMETERS:
 
-json path / load:
-The report from estimate_noise_torque.py.
+json path:
+The report from estimate_noise_torque.py. Typing or sending a path loads it.
+
+load:
+Loads the report named in 'json path' again.
 
 amass root:
 Where the corpus actually is, so the paths in the report resolve.
 
-prev / next:
-Step through flags.
+prev:
+Go back to the previous flag, wrapping round from the first to the last.
 
-prev file / next file:
-Step a whole file.
+next:
+Go on to the next flag, wrapping round at the end.
 
-section / filter:
-Which flag, and which categories to include.
+prev file:
+Go back to the first flag of the previous file.
+
+next file:
+Go on to the first flag of the next file.
+
+section:
+Jump to a stop by number, counting from 1. It also shows where you are now.
+
+filter:
+Words a file's path must contain to be reviewed, separated by spaces; every word must match. Blank reviews every file.
 
 OUTPUTS: 
 
-npz path / frame / end frame:
-The file and the moment, for a player to open.
+npz path:
+The file the current flag is in. Sent first, so a player can open it before seeking.
+
+frame:
+The first frame of the current flag. 0 when the file has no flags.
+
+end frame:
+The last frame of the current flag; the same as 'frame' for a flag on a single frame.
 
 bang:
 Fires on each step, to trigger the load.
@@ -166,14 +184,32 @@ INPUTS and PARAMETERS:
 text in:
 Phrases, as they arrive.
 
-set context / clear:
-Seed it, or empty it.
+set context:
+Sets one register directly, as a register name and a value - place kitchen, say. Seeds it before any text arrives.
 
-time vocab / place vocab / style vocab / medium vocab / weather vocab:
-Replace what counts as each kind of word.
+clear:
+Empties every register, and the actors and props.
 
-era events / artist in:
-Historical anchors, and an artist reference.
+time vocab:
+Adds words to the times of day it recognises - a list, or the path of a JSON file holding one.
+
+place vocab:
+Adds place words - a list (taken as sites), a dict of lists keyed by scale (country, region, settlement, site, interior), or the path of a JSON file holding either.
+
+style vocab:
+Adds words to the styles it recognises - a list, or the path of a JSON file holding one.
+
+medium vocab:
+Adds words to the media it recognises - a list, or the path of a JSON file holding one.
+
+weather vocab:
+Adds words to the weather it recognises - a list, or the path of a JSON file holding one.
+
+era events:
+Adds named historical events or eras to anchor the era register - a list, or the path of a JSON file holding one. Multi-word names are fine.
+
+artist in:
+An artist's name, which becomes the artist register. Made for fuzzy_match's 'replacement out'.
 
 the weights:
 How strongly each register is asserted downstream.

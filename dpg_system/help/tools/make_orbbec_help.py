@@ -106,26 +106,50 @@ INPUTS and PARAMETERS:
 enable:
 Start and stop capture.
 
-resolution / fps:
-The depth mode, and the rate. WFOV unbinned tops out at 15.
+resolution:
+The depth mode: NFOV or WFOV, binned or unbinned. NFOV unbinned (640x576) by default. Changing it restarts capture.
 
-level to gravity / yaw (deg):
-Level the cloud using the accelerometer; then square it to the room.
+fps:
+Frames per second: 5, 15, 25 or 30 (the default). WFOV unbinned tops out at 15. Changing it restarts capture.
 
-remove background / background frames / background guard (mm):
-Learn the empty space and drop it.
+level to gravity:
+Levels the cloud using the camera's accelerometer, so up is up. It measures afresh each time it is switched on - after re-aiming the camera, turn it off and on.
+
+yaw (deg):
+Turns the cloud about the up axis to square it to the room, -180 to 180 degrees. Gravity cannot tell heading, so this is set by hand.
+
+remove background:
+Learns the empty space and drops it. Switching it on records the background over the next few frames - keep the space empty - then removes anything at or behind it. Off and on again to re-record.
+
+background frames:
+How many frames the background is learned over, 30 by default. The nearest reading at each pixel is kept.
+
+background guard (mm):
+How far in front of the learned background a point must be to survive, in millimetres. 50 by default; raise it if walls or floor flicker through.
 
 units:
 Metres or millimetres.
 
-median filter / fill holes / undistort:
-Cleaning.
+median filter:
+Smooths depth noise with a 3 by 3 median. Off by default.
+
+fill holes:
+Fills pixels that return no depth with the last depth seen there, for up to 'hole fill frames' frames (5 by default). Off by default.
+
+undistort:
+Corrects lens distortion when the point cloud is made from depth. On by default.
 
 flip x / flip y / flip z:
 For a mirrored or inverted mounting.
 
-report frame gaps / auto usb reset on stutter / reset usb device:
-Detect and recover from the bursty-USB state.
+report frame gaps:
+Prints any gap longer than 80 ms between frames to the console, saying which thread it came from. For diagnosing stalls. Off by default.
+
+auto usb reset on stutter:
+Watches for the bursty-USB state, where frames arrive in clumps, and resets the USB device when it appears. Costs about 8 seconds of frames. On by default.
+
+reset usb device:
+Resets the camera's USB connection now - the only thing that clears the bursty state. Expect about 8 seconds without frames.
 
 reset usb port:
 Switch the camera's USB port off and on.

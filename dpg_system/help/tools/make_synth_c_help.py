@@ -222,10 +222,14 @@ Send a reading now.
 value (on the face):
 The newest value, shown to 'precision' decimal places.
 
-mode / deadband / precision (options):
-'on change' (default) or 'continuous'; how far the value must move before
-'on change' sends again (0 by default); and the number of decimals shown
-(3 by default).
+mode:
+'on change' (the default) sends only when the value moves; 'continuous' sends every frame.
+
+deadband:
+How far the value must move before 'on change' sends again. 0 by default.
+
+precision:
+How many decimals the node face shows, 3 by default. The value sent is not rounded.
 
 OUTPUTS:
 
@@ -317,9 +321,17 @@ The signal.
 bang:
 Send an array now.
 
-size / mode / send / format (options):
-Samples per array; 'latest' or 'continuous'; 'every frame' or 'on bang'; and
-'numpy', 'torch cpu' or 'torch mps'.
+size (options):
+Samples per array, 16 to 32768. 512 by default.
+
+mode (options):
+'latest' (the default) sends the newest 'size' samples; 'continuous' sends gapless chunks, every sample once.
+
+send (options):
+'every frame' (the default), or 'on bang' to send only when a bang arrives.
+
+format (options):
+What the arrays are: 'numpy' (the default), 'torch cpu' or 'torch mps'.
 
 OUTPUTS:
 
@@ -525,10 +537,17 @@ time:
 How much time is on screen, in ms. It and the 'samples' option are two
 handles on the same thing: move one and the other follows.
 
-samples / noise reject / min y / max y / width / height (options):
-The window in samples (16 to 16384), the trigger's tolerance (0 by default),
-the vertical range (-1 to 1 by default), and the size of the display (300 by
-128 by default; the strip under the display drags it bigger).
+samples (options):
+The window in samples, 16 to 16384: how much time is on screen. 'time' sets the same thing in milliseconds.
+
+noise reject (options):
+The trigger's tolerance: how far past the level the signal must go before the next crossing counts. Raise it until the trace sits still. 0 by default.
+
+min y / max y (options):
+The vertical range of the display, -1 to 1 by default.
+
+width / height (options):
+The size of the display in pixels, 300 by 128 by default. The strip under the display drags it bigger.
 
 OUTPUTS:
 
@@ -616,9 +635,11 @@ pan:
 width:
 0 to 2: how far apart a stereo pair is held. Ignored for a mono source.
 
-front/rear / top/bottom:
--1 to +1, corners mode only: -1 is front and top, +1 rear and bottom.
-top/bottom does something only with 8 speakers, where there is a top layer.
+front/rear:
+-1 front to +1 rear. Corners mode only.
+
+top/bottom:
+-1 top to +1 bottom. Does something only in corners mode with 8 speakers, where there is a top layer.
 
 space (option):
 ring or corners.
@@ -763,27 +784,59 @@ profile:
 The outline, as a list of at least two numbers, taken as proportions and
 scaled to 'width'.
 
-solve / open:
-Solve the 'body' (the thing itself) or the 'cavity' (the air inside it), and
-for a cavity, which ends are open.
+solve:
+Which resonator to solve: the 'body' (the thing itself, the default) or the 'cavity' (the air inside it). A cavity needs 'wall' below 1, since a solid has no inside.
 
-sweep / mirror / carve / wall:
-How the outline becomes a volume: revolved as a radius or extruded as a
-half-width; mirrored from a half outline; for an extrude, whether it is cut
-into the depth or the width; and how far it is hollowed (1 is solid).
+open:
+For a cavity, which ends are open: both ends, one end (the default) or sealed. One end open sounds an octave below both ends open. Nothing to the body.
 
-material / length / width / depth:
-What it is made of, and its size in metres.
+sweep:
+How the outline becomes a volume: 'revolve' spins it as a radius about the long axis; 'extrude' (the default) takes it as a half-width, with the section 'depth' deep.
 
-detail / compute:
-How finely it is meshed, and the button that solves it.
+mirror:
+Ticked, the outline is only half of one, running from an end to the middle, and is reflected. Works with either sweep.
 
-strike / direction / damping / count:
-Where along it the mallet lands (0 to 1), which way, how much faster the upper
-modes die, and how many modes to send.
+carve:
+For an extrude, whether the outline is cut into the 'depth' (the default, like a marimba bar's undercut) or the 'width'. Nothing to a revolve.
 
-show / swell:
-Which mode the 'mesh' outlet shows (0 is the shape itself), and how far.
+wall:
+How far it is hollowed, as a fraction of the way in from the outside: 1 (the default) is solid, 0.4 leaves a wall four tenths of the radius. Stops at 0.15.
+
+material:
+What it is made of, from aluminium to rubber (wood by default). It barely changes the mode table; it changes the pitch and how long it rings.
+
+length:
+How long it is, in metres. 0.4 by default. Waits for 'compute'.
+
+width:
+How wide it is, in metres - the outline is scaled to this. 0.05 by default. Waits for 'compute'.
+
+depth:
+How deep an extruded section is, in metres. 0.02 by default. Waits for 'compute'.
+
+detail:
+How finely it is meshed, 6 to 40 (default 16). The ratios settle by about 16; higher costs more. Waits for 'compute'.
+
+compute:
+Solves it. Everything you drag - length, width, depth, detail - waits for this.
+
+strike:
+Where along it the mallet lands, 0 at one end and 1 at the other (default 1). Free - no new solve.
+
+direction:
+Which way it is struck: face (the default), edge or along. Free - no new solve.
+
+damping:
+How much faster the upper modes die, 0 to 2. At 1 (the default) a mode an octave up rings half as long; 0 rings them all alike.
+
+count:
+How many modes to send, lowest first (default 14). Capped at what modal~ holds.
+
+show:
+Which mode the 'mesh' outlet shows: 0 (the default) is the shape itself, 1 and up that numbered mode.
+
+swell:
+How far the shown mode pushes the shape, 0 to 4. At 1 (the default) the surface moves about a tenth of the size. Only for looking at.
 
 OUTPUTS (additive~):
 
@@ -798,9 +851,14 @@ OUTPUTS (shape_modes):
 report:
 What it found, or why it could not.
 
-frequency / decay / modes:
-The pitch and ring time the material implies, and the mode table - three
-cords into the inlets of the same names on modal~, rub~ or blow~.
+frequency:
+The pitch of the lowest mode, in Hz, as the material and size imply. Patch it to the 'frequency' inlet of modal~, rub~ or blow~ (not 'pitch').
+
+decay:
+How long the material says it should ring, in seconds, at that pitch. Patch it to the 'decay' inlet of modal~, rub~ or blow~.
+
+modes:
+The mode table. Patch it to the 'modes' inlet of modal~, rub~ or blow~.
 
 mesh:
 The solved geometry, for looking at.

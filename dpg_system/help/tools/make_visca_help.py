@@ -86,8 +86,11 @@ Speed and direction, -20 to +20. Zero is stationary.
 zoom:
 Speed, -7 to +7. Negative is wider.
 
-focus / auto_focus:
-Focus rate, and whether the camera does it itself.
+focus:
+Focus rate: -1 near, +1 far, 0 stops. It only does anything with 'auto_focus' off.
+
+auto_focus:
+On, the camera focuses itself. Turn it off when it hunts, on a dark or low-contrast stage, and set 'focus' by hand.
 
 stop:
 Halt all movement.
@@ -95,14 +98,32 @@ Halt all movement.
 home:
 Return to the camera's own home position.
 
-preset_recall / preset to store / store preset:
-Remember and return to framings by number.
+preset_recall:
+A preset number, 0 to 255. The camera moves itself back to the framing stored under it.
 
-pan_abs / tilt_abs / abs_speed / drive_absolute:
-Go to a raw position at a set speed.
+preset to store:
+The number, 0 to 255, that 'store preset' will keep the current framing under.
 
-reset_sequence / reconnect:
-Restart the packet count; rebuild the socket.
+store preset:
+Remember where the camera is now, under the number in 'preset to store'.
+
+pan_abs:
+The raw pan position to go to. Nothing moves until 'drive_absolute'.
+
+tilt_abs:
+The raw tilt position to go to. Nothing moves until 'drive_absolute'.
+
+abs_speed:
+How fast to make the move, 1 to 18. 5 by default.
+
+drive_absolute:
+Go to 'pan_abs' and 'tilt_abs' at 'abs_speed'.
+
+reset_sequence:
+Restart the packet count and send the camera a clear. The first thing to try when the camera has silently stopped responding.
+
+reconnect:
+Close the network socket and make a new one, for when 'reset_sequence' is not enough.
 
 power:
 On or off.
@@ -110,8 +131,11 @@ On or off.
 ip / port:
 Where the camera is. 52381 unless something unusual is going on.
 
-custom_cmd_hex / send_custom:
-Raw VISCA bytes.
+custom_cmd_hex:
+Raw VISCA bytes typed as hex, such as '81 01 06 04 FF' for home. Without the leading 81 01 the node adds it, and the closing FF.
+
+send_custom:
+Send the bytes in 'custom_cmd_hex'.
 
 OUTPUTS: 
 

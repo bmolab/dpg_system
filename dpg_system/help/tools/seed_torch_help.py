@@ -697,8 +697,11 @@ The values. Every input sends.
 q (float box, also an inlet):
 The share, 0 to 1. A list - 0.1 0.5 0.9 - asks for several at once.
 
-dim, keep_dims (also inlets; only when a dim was given):
-Each slice along dim gets its own quantile(s).
+dim (also an inlet; only when a dim was given):
+The dim to work along: each slice along it gets its own quantile(s).
+
+keep_dims (also an inlet; only when a dim was given):
+Whether to keep that dim in the answer as size 1. Off by default.
 
 interpolation:
 An option, under the node: how a q that falls between two values is answered - linear
@@ -756,8 +759,11 @@ INPUTS and PARAMETERS:
 tensor in:
 The values. Every input sends.
 
-dim, keep_dims (also inlets; only when a dim was given):
-The dim counted along, and whether to keep it as size 1.
+dim (also an inlet; only when a dim was given):
+The dim counted along.
+
+keep_dims (also an inlet; only when a dim was given):
+Whether to keep that dim in the answer as size 1. Off by default.
 
 OUTPUTS:
 
@@ -1112,8 +1118,11 @@ through unchanged.
 nan (float box, also an inlet):
 What nan becomes.
 
-posinf, neginf (float boxes, also inlets):
-What plus and minus infinity become. Both 0 by default.
+posinf:
+What plus infinity becomes, 0 by default.
+
+neginf:
+What minus infinity becomes, 0 by default.
 
 OUTPUTS:
 
@@ -1161,8 +1170,11 @@ INPUTS and PARAMETERS:
 tensor in:
 The values. Every input sends.
 
-before, after (int boxes, also inlets):
-How many values to add at the start and at the end.
+before (int box, also an inlet):
+How many values to add at the start. 1 by default.
+
+after (int box, also an inlet):
+How many values to add at the end. 1 by default, or the same as 'before' when only one number is given.
 
 value (float box, also an inlet):
 What constant padding adds.
@@ -1480,8 +1492,11 @@ the original length to get exactly that back.
 hop (int box, also an inlet):
 The hop t.stft used.
 
-window shape, center:
-Options, under the node: as set on t.stft.
+window shape:
+An option, under the node: hann (the default), hamming, blackman or rectangular. Set it as on t.stft.
+
+center:
+An option, under the node, on by default. Set it as on t.stft.
 
 OUTPUTS:
 

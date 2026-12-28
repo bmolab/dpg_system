@@ -113,19 +113,34 @@ Left, right, or whatever sides the preset offers.
 stream:
 gravity, dynamic, total or passive.
 
-normalize / gender / invert:
-Scale by joint capacity, which body model to size against, and flip the sign.
+normalize:
+Scale each joint's torque by that joint's capacity before summing, so big joints do not swamp small ones. On by default.
+
+gender:
+Which body's joint capacities to normalize against: neutral or female.
+
+invert:
+Flip the sign of 'net'.
 
 OUTPUTS: 
 
-net / total / coherence:
-Signed sum, unsigned sum, and how much of one the group is being.
+net:
+The signed sum, cancellation allowed - direction and amount.
+
+total:
+The sum of magnitudes, no cancellation - how much work is happening.
+
+coherence:
+How much the group acts as one thing, 0 to 1: near 1 when it pulls together, near 0 when it works against itself.
 
 surprise:
 How unusual this combination is against the corpus.
 
-residual / magnitude (torque_residual):
-Per-joint effort no gang claimed.
+residual (torque_residual):
+Per joint, the torque magnitude no gang claimed.
+
+magnitude (torque_residual):
+The size of the whole residual, as one number.
 
 RELATED:
 smpl_torque produces the torque these consume.

@@ -131,22 +131,46 @@ The transform itself, if you would rather type it.
 window_size / jitter_threshold_mm / drift_threshold_mm (base stations):
 How much history the statistics cover, and what counts as too much.
 
-set_baseline / print_report / reset:
-Capture the reference, write a report, start over.
+set_baseline:
+Takes each base station's current average position as the reference that drift is measured from.
+
+print_report:
+Prints the report to the console.
+
+reset:
+Clears the statistics and the baselines, and starts over.
 
 OUTPUTS: 
 
-position / orientation:
-Where the tracker is, in room coordinates, and which way it is facing.
+position:
+Where the tracker is, x y z in metres, in room coordinates.
+
+orientation:
+Which way the tracker is facing, in the form 'output_format' sets.
 
 connected:
 Whether it is being seen.
 
-num_stations / serials / positions_m / orientations:
-What base stations are present and where.
+num_stations:
+How many base stations are seen.
 
-jitter_mm / orient_jitter_deg / drift_mm:
-Wobble, and movement since the baseline.
+serials:
+Each base station's serial number, in the same row order as the arrays beside it.
+
+positions_m:
+Where each base station is, x y z in metres - one row per station.
+
+orientations:
+Which way each base station faces, as a quaternion w x y z - one row per station.
+
+jitter_mm:
+How much each base station's position wobbles over the window, in millimetres.
+
+orient_jitter_deg:
+How much each base station's orientation wobbles over the window, in degrees.
+
+drift_mm:
+How far each base station has moved since the baseline, in millimetres. 0 until a baseline is set.
 
 all_stable:
 One number: everything within thresholds, or not.

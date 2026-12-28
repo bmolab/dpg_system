@@ -213,8 +213,11 @@ sample count:
 For heat_map, the number of cells across - set automatically from the array.
 For heat_scroll, how many columns of history are kept.
 
-min y / max y:
-The values given the two end colours. Set these.
+min y:
+The value given the darkest colour; anything lower looks the same. 0 by default - set it to suit your data.
+
+max y:
+The value given the brightest colour; anything higher looks the same. 1 by default - set it to suit your data.
 
 update_mode:
 heat_map or heat_scroll.

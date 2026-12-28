@@ -62,8 +62,11 @@ that makes the node send. Changing start, stop or steps does NOT send by
 itself - in the demo a metro clicks the node 20 times a second, so the
 strip follows your drags.
 
-start / stop (drag floats):
-The first and last values.
+start (drag float):
+The first value. 0 by default.
+
+stop (drag float):
+The last value. 1 by default.
 
 steps (drag int):
 How many values. 1 gives just start; 0 sends an empty array (the
@@ -392,8 +395,11 @@ Click it, or send it anything, to send the grid. Changing the properties
 does not send by itself - in the demo a metro clicks the node 10 times a
 second, so the planes follow your drags.
 
-min x / max x / min y / max y (drag floats):
-The rectangle.
+min x / max x (drag floats):
+Where x starts and ends, along each row. Both ends are included. 0 and 1 by default.
+
+min y / max y (drag floats):
+Where y starts and ends, down the rows - row 0 holds min y. Both ends are included. 0 and 1 by default.
 
 divisions x / divisions y (drag ints):
 How many POINTS along each direction (not gaps). Anything below 2 is

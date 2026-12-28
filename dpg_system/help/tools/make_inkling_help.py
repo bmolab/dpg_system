@@ -95,23 +95,59 @@ INPUTS and PARAMETERS:
 on / off:
 Start the server and be ready. This is what takes the time.
 
-prompt / pre-prompt / streaming_prompt:
-What to answer, what to put before it, and text arriving a piece at a time.
+prompt:
+Text to answer. Arriving here starts a reply, with any pre-prompt put in front.
+
+pre-prompt:
+Text put in front of the next prompt, once, then forgotten. Nothing is generated when it arrives.
+
+streaming_prompt:
+Text arriving a piece at a time, as it is typed, shown in the layout as it grows. '<backspace>' takes a character back; a double Enter submits it as the next prompt.
 
 system_prompt:
 Who it is being. Set before starting.
 
-polite_stop / interrupt / hard interrupt:
-The three stops, in increasing rudeness.
+polite_stop:
+Finish the current sentence, then stop.
 
-step (+-1) / choice (+-1):
-One token at a time, and which of the alternatives.
+interrupt:
+Stop at the next token: the model is made to end its reply there.
 
-temperature / top_k / top_p / min_p / repeat_penalty / seed:
-The sampling. Thinking Machines recommend temperature 1.0.
+hard interrupt:
+End the reply at once, from outside, without waiting for the model. For when it will not stop.
 
-target_length / max_tokens / stop_bias:
-A length to aim at, a length not to exceed, and how hard the aim pushes.
+step (+-1):
+While stepping, +1 makes one more token and -1 takes the last one back.
+
+choice (+-1):
+Swaps the token just made for the next (+1) or previous (-1) of the model's alternatives at that place.
+
+temperature:
+How adventurous the choices are. Low is predictable, 1 is the model's own spread, high wanders. Thinking Machines recommend 1.0.
+
+top_k:
+Only the k likeliest tokens are considered.
+
+top_p:
+Only the likeliest tokens that together make up this share of the probability are considered.
+
+min_p:
+Tokens less likely than this fraction of the likeliest one are dropped.
+
+repeat_penalty:
+Makes tokens used recently less likely. Above 1 discourages repetition.
+
+seed:
+Where the randomness starts. The same seed and settings give the same reply.
+
+target_length:
+A length to aim at, in tokens of answer. Near it, the reply is nudged to end at the next sentence end.
+
+max_tokens:
+A length not to exceed, in tokens. -1 means no limit.
+
+stop_bias:
+How hard the nudge toward target_length pushes.
 
 slowdown:
 Pace the output for reading.
@@ -125,13 +161,32 @@ Whether that reasoning is also shown in llm_layout, in its 'thinking colour'.
 reasoning_effort (option):
 How hard it reasons when thinking is on.
 
-n_ctx / n_gpu_layers:
-How much context, and how much runs on the GPU. The model will take a million
-tokens of context; 16384 is a working default, and its memory cost is small.
+n_ctx:
+How much context, in tokens: how much of the conversation the model can see. The model will take a million tokens of context; 16384 is a working default, and its memory cost is small.
 
-read prompt as it arrives / stream_chunk / separate_actions /
-keep thinking in context / score_incoming_text / server_log:
-As in bonsai_2.
+n_gpu_layers:
+How many of the model's layers run on the GPU. -1 means all of them.
+
+read prompt as it arrives:
+Read words into the model as they arrive rather than on submit. On by default.
+
+stream_chunk:
+Tokens taken per request while free-running. 8 by default, 1 for per-token.
+
+separate_actions:
+Send unspoken asides - a single asterisk at the start of a phrase - to 'actions_out' rather than 'output'. Off by default.
+
+keep thinking in context:
+Keep earlier turns' reasoning in the context instead of dropping it.
+
+score_incoming_text:
+When on, incoming text is scored token by token against what the model expected there: how predictable it is. Sent from input_token_score and input_cumulative_score.
+
+reset_input_score:
+Start the running score again from zero.
+
+server_log:
+Show what the server process is saying, once it is past loading.
 
 OUTPUTS:
 

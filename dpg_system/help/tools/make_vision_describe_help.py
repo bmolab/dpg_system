@@ -125,8 +125,11 @@ What the image is scaled down to first. The main speed control.
 device:
 auto, cpu, mps or cuda.
 
-mode / caption_length (vision_describe only):
-Answer the prompt, or just caption; and how long a caption to write.
+mode (vision_describe):
+'query' (the default) answers the prompt; 'caption' just describes the image.
+
+caption_length (vision_describe):
+How long a caption to write in caption mode: short, normal (the default) or long.
 
 model_size:
 Which size of the model to load. Changing it loads a different model.

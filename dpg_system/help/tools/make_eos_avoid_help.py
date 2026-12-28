@@ -125,11 +125,11 @@ to a home. ring: the circle's radius. Metres, 0.8 to start.
 homes here:
 Puts every home on the floor under the tracker.
 
-spread homes / spread radius:
-One home per channel, evenly round a circle of 'spread radius' (1.5 m) about
-the tracker, in channel order. Stand in the middle of the space and click.
-With homes apart, each light is pushed - and in push colour, coloured - by
-its own distance from the tracker, so the colours differ and mix.
+spread homes:
+Places one home per channel, evenly round a circle of 'spread radius' about the tracker, in channel order. Stand in the middle of the space and click. With homes apart, each light is pushed - and in push colour, coloured - by its own distance from the tracker.
+
+spread radius:
+The radius of that circle, in metres. 1.5 by default.
 
 target channel:
 Channels, as eos_send takes them: '1-10', '1 3 5', '1 thru 4'.

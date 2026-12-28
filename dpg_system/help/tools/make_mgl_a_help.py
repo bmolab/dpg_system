@@ -77,9 +77,11 @@ reset view (mgl_context):
 Put the built-in camera back where it started. Press the button, bang the inlet 
 or send the message reset_view.
 
-enabled / flag (mgl_enable):
-Which GL state to change and whether to switch it on. Like everything else in 
-the chain, it applies from that point onward and is restored afterwards.
+enabled (mgl_enable):
+Whether to switch the flag on or off. On by default. Like everything in the chain, it applies from that point onward and is restored afterwards.
+
+flag (mgl_enable):
+Which GL state to change: DEPTH_TEST (the default), BLEND, CULL_FACE, PROGRAM_POINT_SIZE or RASTERIZER_DISCARD.
 
 OUTPUTS: 
 
@@ -174,9 +176,14 @@ INPUTS and PARAMETERS:
 mgl chain in:
 The chain. This is what triggers the node.
 
-translate / rotate / scale:
-The amounts. All of them accept a stream, so a transform can be driven 
-continuously from anywhere in the patch.
+translate:
+x y z: how far to move. 0 0 0 by default. Accepts a stream, so it can be driven continuously.
+
+rotate:
+x y z: angles in degrees, turned about x, then y, then z. 0 0 0 by default. Applied after translate.
+
+scale:
+x y z: how much to resize along each axis. 1 1 1 by default. Applied last.
 
 rotation vector (mgl_axis_angle_rotate):
 The axis, with the angle carried in its length or given alongside.
@@ -291,13 +298,26 @@ fov (both):
 The vertical field of view in degrees, 60 by default. Wide values exaggerate
 depth; narrow ones flatten it.
 
-pos / target / up (mgl_camera):
-Where the camera is (0 0 3), what it looks at (the origin), and which way
-is up (0 1 0).
+pos (mgl_camera):
+Where the camera is. 0 0 3 by default.
 
-target / distance / yaw / elevation (mgl_orbit_camera):
-What to orbit around, how far away (3), and where on the orbit (yaw 0,
-elevation 20).
+target (mgl_camera):
+The point it looks at. The origin by default.
+
+up (mgl_camera):
+Which way is up for the camera. 0 1 0 by default.
+
+target (mgl_orbit_camera):
+The point it orbits around and looks at. The origin by default.
+
+distance (mgl_orbit_camera):
+How far the camera is from the target. 3 by default.
+
+yaw (mgl_orbit_camera):
+Where round the orbit it sits, in degrees. 0 by default, which puts the camera on the +z side.
+
+elevation (mgl_orbit_camera):
+How high above the target it looks down from, in degrees. 20 by default.
 
 ui (mgl_orbit_camera):
 Interaction events from mgl_context's 'ui' outlet.
@@ -305,11 +325,20 @@ Interaction events from mgl_context's 'ui' outlet.
 reset view (mgl_orbit_camera):
 Back to target 0 0 0, distance 3, yaw 0, elevation 20.
 
-near / far (options, both):
-The nearest and farthest distances drawn, 0.1 and 100.
+near (options, both):
+The nearest distance drawn. 0.1 by default.
 
-projection / drag_speed / zoom_speed (options, mgl_orbit_camera):
-Perspective or orthographic, and how fast dragging and scrolling move it.
+far (options, both):
+The farthest distance drawn. 100 by default.
+
+projection (options, mgl_orbit_camera):
+perspective (the default) or orthographic.
+
+drag_speed (options, mgl_orbit_camera):
+How fast dragging turns the view. 0.3 by default.
+
+zoom_speed (options, mgl_orbit_camera):
+How fast scrolling zooms. 1 by default.
 
 OUTPUTS:
 

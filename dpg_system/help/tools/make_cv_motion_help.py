@@ -82,8 +82,17 @@ Forget the previous frame. The next frame becomes the new starting point.
 process width (0=original):
 Downsample wider inputs to this width before calculating flow.
 
-pyramid scale / pyramid levels / window size / iterations:
-Farneback quality, motion-range, smoothing, and refinement controls.
+pyramid scale:
+The size of each successive image-pyramid layer against the one before, 0.1 to 0.9. 0.5 by default.
+
+pyramid levels:
+How many scales are examined, 1 to 8. More can follow larger movement but cost more. 3 by default.
+
+window size:
+The region averaged over, in pixels, 3 to 101. Larger is smoother but loses detail. 15 by default.
+
+iterations:
+How much work goes into refining the estimate at each level, 1 to 20. 3 by default.
 
 flow (cv_flow_features and cv_flow_visualize):
 A float32 (height, width, 2) array carrying dx and dy.

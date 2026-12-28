@@ -62,14 +62,23 @@ take:
 The status line: the time recorded and the peak level while recording, then
 the file name and length of the saved take.
 
-folder / name / max seconds:
-Where takes go (~/dpg_takes by default), how they are named ('take' by
-default), and the longest take.
+folder:
+Where takes are saved, ~/dpg_takes by default.
 
-trim silence / threshold / fade ms:
-The clean-up on stop: trimming on, a threshold of -50 dB, and 3 ms of fade by
-default. Turn trimming off to keep a take exactly as recorded, room tone and
-all.
+name:
+The start of each take's file name, followed by the date and time. 'take' by default.
+
+max seconds:
+The longest take: recording stops by itself when it is reached. 60 by default, or the node's argument.
+
+trim silence:
+On stop, cut the quiet before the first sound and after the last. On by default; turn it off to keep a take exactly as recorded, room tone and all.
+
+threshold:
+How quiet counts as silence when trimming, in dB. -50 by default.
+
+fade ms:
+A short fade at each end of the take, so it never starts or stops on a click. 3 ms by default, applied whether or not trimming is on.
 
 OUTPUTS:
 
@@ -173,10 +182,14 @@ in:
 The status line: the device, the channels and the rate it opened at - or why
 it could not open. Runs dry and skips are added as they happen.
 
-channels / device / latency (options):
-Which inputs, which device (blank for the system default), and the starting
-hold in ms (25 by default). The device list is what was connected when the
-app started.
+channels:
+Which device inputs, counted from 1: '1 2' for a stereo pair, '1' for mono on both outlets.
+
+device:
+Which input device; blank for the system default. The list is what was connected when the app started.
+
+latency:
+How much audio to hold at the start, in ms (25 by default). It grows by itself, up to 250 ms, if the input runs dry.
 
 OUTPUTS:
 

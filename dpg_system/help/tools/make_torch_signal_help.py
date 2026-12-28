@@ -494,9 +494,14 @@ the edge value. Right for designing filters. Off: PERIODIC - computed as
 if one sample longer and the last sample dropped, so a row of them laid
 end to end repeats exactly. That is the version to use before an FFT.
 
-device / dtype / requires_grad:
-Where the tensor is made (cpu by default), its number type (float32 by
-default) and whether gradients flow through it.
+device:
+Where the tensor is made. cpu by default.
+
+dtype:
+Its number type. float32 by default.
+
+requires_grad:
+Whether gradients flow through it. Off by default.
 
 OUTPUTS:
 
@@ -1048,18 +1053,35 @@ When the filter's estimated acceleration reverses direction from one
 frame to the next, multiply the measurement noise by (1 + factor) and
 divide the velocity noise by it - stiffer just when the input chatters.
 
-Damp Meas Noise / Damp Vel Noise (defaults 0.1, 0.01):
-Responsive Meas Noise / Resp Vel Noise (defaults 0.01, 1.0):
-Err Correct Meas Noise / Err Correct Vel Noise (defaults 0.001, 10.0):
-The three behaviours. Meas Noise is the expected size of the jitter,
-in the input's own units: larger smooths more. Vel Noise is how much
-the velocity may change per second: larger follows changes faster.
+Damp Meas Noise:
+The damped set, used while the input moves slowly and stays close to the prediction. Expected size of the jitter, in the input's own units: larger smooths more. Default 0.1.
 
-Min / Max Motion (units/s) (defaults 1, 5):
-Speeds over which the responsive set fades in.
+Damp Vel Noise:
+The damped set. How much the velocity may change per second: larger follows changes faster. Default 0.01.
 
-Min / Max Error (units) (defaults 0.5, 2):
-Distances from the prediction over which the error set fades in.
+Resp Meas Noise:
+The responsive set, which fades in as the input moves faster (see Min / Max Motion). Expected size of the jitter, in the input's own units: larger smooths more. Default 0.01.
+
+Resp Vel Noise:
+The responsive set. How much the velocity may change per second: larger follows changes faster. Default 1.0.
+
+Err Correct Meas Noise:
+The error set, which fades in as the input strays from the prediction (see Min / Max Error). Expected size of the jitter, in the input's own units: larger smooths more. Default 0.001.
+
+Err Correct Vel Noise:
+The error set. How much the velocity may change per second: larger follows changes faster. Default 10.0.
+
+Min Motion (units/s):
+The speed at which the responsive set starts to fade in. Default 1.
+
+Max Motion (units/s):
+The speed at which the responsive set reaches full strength. Default 5.
+
+Min Error (units):
+The distance from the prediction at which the error set starts to fade in. Default 0.5.
+
+Max Error (units):
+The distance from the prediction at which the error set reaches full strength. Default 2.
 
 OUTPUTS:
 
@@ -1161,19 +1183,35 @@ When the estimated angular acceleration reverses from one frame to the
 next, the measurement noise is multiplied by (1 + factor) and the
 angular velocity noise divided by it: stiffer when the input chatters.
 
-Damp Meas Noise / Damp AngVel Noise (defaults 0.5, 0.1):
-Resp Meas Noise / Resp AngVel Noise (defaults 0.05, 1.0):
-Err Correct Meas Noise / Err Correct AngVel Noise (defaults 0.005, 10.0):
-The three behaviours. Meas Noise is the expected jitter, in radians
-(0.05 is about 3 degrees): larger smooths more. AngVel Noise is how much
-the turning speed may change, radians a second: larger follows changes
-faster.
+Damp Meas Noise:
+The damped set, used while the input moves slowly and stays close to the prediction. Expected jitter, in radians (0.05 is about 3 degrees): larger smooths more. Default 0.5.
 
-Min / Max Motion (deg/sec) (defaults 15, 90):
-Turning speeds over which the responsive set fades in.
+Damp AngVel Noise:
+The damped set. How much the turning speed may change, in radians a second: larger follows changes faster. Default 0.1.
 
-Min / Max Error (deg) (defaults 5, 45):
-Angles from the prediction over which the error set fades in.
+Resp Meas Noise:
+The responsive set, which fades in as the input moves faster (see Min / Max Motion). Expected jitter, in radians (0.05 is about 3 degrees): larger smooths more. Default 0.05.
+
+Resp AngVel Noise:
+The responsive set. How much the turning speed may change, in radians a second: larger follows changes faster. Default 1.0.
+
+Err Correct Meas Noise:
+The error set, which fades in as the input strays from the prediction (see Min / Max Error). Expected jitter, in radians (0.05 is about 3 degrees): larger smooths more. Default 0.005.
+
+Err Correct AngVel Noise:
+The error set. How much the turning speed may change, in radians a second: larger follows changes faster. Default 10.0.
+
+Min Motion (deg/sec):
+The turning speed at which the responsive set starts to fade in. Default 15.
+
+Max Motion (deg/sec):
+The turning speed at which the responsive set reaches full strength. Default 90.
+
+Min Error (deg):
+The angle from the prediction at which the error set starts to fade in. Default 5.
+
+Max Error (deg):
+The angle from the prediction at which the error set reaches full strength. Default 45.
 
 OUTPUTS:
 
@@ -1540,17 +1578,35 @@ The time between frames; turning speeds and accelerations are measured
 with it, so it must match the real frame rate. Zero or less: nothing is
 sent.
 
-Damp Smoothness / Damp Responsiveness (defaults 0.1, 1.0):
-Resp Smoothness / Resp Responsiveness (defaults 0.01, 100):
-Err Correct Smoothness / Err Correct Responsiveness (defaults 0.5, 50):
-The three modes, as smoothness (measurement noise: higher smooths more)
-and responsiveness (process noise: higher follows changes sooner).
+Damp Smoothness:
+The damped mode, used while the input moves slowly and stays close to the prediction. Measurement noise: higher smooths more. Default 0.1.
 
-Min / Max Motion (deg/sec) (defaults 10, 90):
-Turning speeds over which the responsive mode fades in.
+Damp Responsiveness:
+The damped mode. Process noise: higher follows changes sooner. Default 1.0.
 
-Min / Max Error (deg) (defaults 5, 45):
-Angles from the prediction over which the error mode fades in.
+Resp Smoothness:
+The responsive mode, which fades in as the input moves faster (see Min / Max Motion). Measurement noise: higher smooths more. Default 0.01.
+
+Resp Responsiveness:
+The responsive mode. Process noise: higher follows changes sooner. Default 100.
+
+Err Correct Smoothness:
+The error mode, which fades in as the input strays from the prediction (see Min / Max Error). Measurement noise: higher smooths more. Default 0.5.
+
+Err Correct Responsiveness:
+The error mode. Process noise: higher follows changes sooner. Default 50.
+
+Min Motion (deg/sec):
+The turning speed at which the responsive mode starts to fade in. Default 10.
+
+Max Motion (deg/sec):
+The turning speed at which the responsive mode reaches full strength. Default 90.
+
+Min Error (deg):
+The angle from the prediction at which the error mode starts to fade in. Default 5.
+
+Max Error (deg):
+The angle from the prediction at which the error mode reaches full strength. Default 45.
 
 Blending Speed (float, default 0.1):
 How far the alphas move towards their targets each frame.
@@ -1778,22 +1834,32 @@ order (int, 1 to 8, default 1):
 How steeply each band cuts off. Higher separates the bands more cleanly
 and takes longer to settle.
 
-low / high (Hz, defaults 0.01 and 12):
-The range the bands cover. low must be above 0.
+low:
+The bottom edge of the lowest band, in Hz. Must be above 0. Default 0.01.
 
-number of bands (int, default 8): the number of band edges - one more
-than the number of bands.
+high:
+The top edge of the highest band, in Hz. Default 12.
 
-band scaling (menu): log or linear.
+number of bands:
+The number of band edges - one more than the number of bands. Default 8.
 
-overlap fraction (float, default 0).
+band scaling:
+How the band edges are spaced: log (the default) or linear.
 
-sample freq (Hz, default 60).
+overlap fraction:
+Widens every band so neighbours overlap, as a fraction of the step between band edges. Default 0: the bands just meet.
 
-Changing any setting rebuilds the filters (their memory starts empty).
+sample freq:
+The rate the signal arrives at, in Hz. Default 60. Changing this or any setting above rebuilds the filters (their memory starts empty).
 
-device / dtype / requires_grad (options):
-Where the filters run and their number type (float32).
+device:
+Where the filters run: cpu (the default), or mps or cuda when the machine has them. Changing it rebuilds the filters.
+
+dtype:
+The filters' number type, float32 by default. A change takes effect the next time the filters are rebuilt.
+
+requires_grad:
+Not used by the filters.
 
 OUTPUTS:
 

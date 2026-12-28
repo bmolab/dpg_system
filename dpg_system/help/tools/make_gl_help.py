@@ -78,8 +78,11 @@ INPUTS and PARAMETERS:
 commands (gl_context):
 Messages to the context.
 
-enabled / flag (gl_enable):
-Which GL state, and whether on. GL_LIGHTING and off by default.
+enabled (gl_enable):
+Whether the chosen state is on for what is drawn after this node; the earlier setting is put back afterwards. Off by default.
+
+flag (gl_enable):
+Which GL state to switch, such as GL_BLEND or GL_DEPTH_TEST. GL_LIGHTING by default, or the one named as the argument.
 
 OUTPUTS: 
 
@@ -160,8 +163,11 @@ The chain. This triggers the node.
 x / y / z:
 The amounts. All accept a stream, so a transform can be driven continuously.
 
-quaternion / rotation vector:
-The rotation, for those nodes.
+quaternion:
+The rotation for gl_quaternion_rotate, as a quaternion w x y z.
+
+rotation vector:
+The axis for gl_axis_angle_rotate, as three numbers. Whatever follows is turned so its z axis points along it.
 
 
 OUTPUTS: 
@@ -271,9 +277,14 @@ id:
 Which light, 0 to 7. Changing it leaves the previous light as it was
 last set.
 
-ambient / diffuse / specular:
-Red green blue, or red green blue alpha, 0 to 1. Defaults: 0.2 grey,
-0.8 grey, black.
+ambient:
+Light that reaches every surface regardless of direction. Red green blue, or red green blue alpha, 0 to 1. 0.2 grey by default.
+
+diffuse:
+The main light, brightest on surfaces facing it. Red green blue, or red green blue alpha, 0 to 1. 0.8 grey by default.
+
+specular:
+The colour of the highlight. Red green blue, or red green blue alpha, 0 to 1. Black by default, so no highlight.
 
 position:
 x y z: a direction, or a place with 'positional' on. -1 1 1 by default.
@@ -281,15 +292,38 @@ x y z: a direction, or a place with 'positional' on. -1 1 1 by default.
 positional:
 Send 1 for a point light, 0 for a directional one.
 
-spot_direction / spot_cutoff / spot_exponent:
-The spotlight, as above. 0 0 -1, 180 (no cone) and 0 by default.
+spot_direction:
+x y z: the direction a positional light's cone points. 0 0 -1 by default.
 
-constant_attenuation / linear_attenuation / quadratic_attenuation:
-How a positional light fades with distance. 1, 0, 0 by default: no fading.
+spot_cutoff:
+Half the cone's angle, in degrees, 90 or less. Above 90 there is no cone; 180 by default.
 
-light_model_active / global ambient enabled / global_ambient /
-local_viewer / two_sided:
-The lighting model, as above.
+spot_exponent:
+How much the light gathers toward the middle of the cone. 0 by default: even across it.
+
+constant_attenuation:
+The part of a positional light's fading that does not depend on distance. 1 by default.
+
+linear_attenuation:
+Fading in proportion to distance. 0 by default.
+
+quadratic_attenuation:
+Fading in proportion to distance squared. 0 by default.
+
+light_model_active:
+Apply the lighting model settings below. They affect all lighting, not just this light.
+
+global ambient enabled:
+Switch on the scene-wide ambient glow set by 'global_ambient'.
+
+global_ambient:
+The scene-wide ambient colour, red green blue alpha, 0 to 1.
+
+local_viewer:
+OpenGL's local viewer mode: highlights worked out from the camera's position rather than a distant direction.
+
+two_sided:
+Light the back faces of surfaces as well. The context turns this on; unticked here, it turns it off.
 
 OUTPUTS:
 
@@ -395,9 +429,17 @@ INPUTS and PARAMETERS:
 gl chain in:
 The chain. This triggers the node.
 
-ambient / diffuse / specular / emission:
-Each as red green blue alpha, red green blue (alpha 1), or one number for a
-grey, 0 to 1.
+ambient:
+The colour in shadow. Red green blue alpha, red green blue, or one number for a grey, 0 to 1. Default grey 0.2.
+
+diffuse:
+The colour in plain light. Red green blue alpha, red green blue, or one number for a grey, 0 to 1. Default grey 0.8.
+
+specular:
+The colour of the highlight. Red green blue alpha, red green blue, or one number for a grey, 0 to 1. Default black - no highlight.
+
+emission:
+Light the surface seems to give out by itself. Red green blue alpha, red green blue, or one number for a grey, 0 to 1. Default black.
 
 shininess:
 How tight the highlight is, 0 to 128. 0 by default. Drag it, send it, or
@@ -595,26 +637,53 @@ INPUTS and PARAMETERS:
 gl chain in:
 The chain. This triggers the node.
 
-size / base radius / top radius / height:
-The dimensions.
+size:
+gl_sphere's radius. Default 0.5.
 
-outer radius / inner radius:
-For the disks - an inner radius makes a ring.
+base radius:
+gl_cylinder's radius at its base. Default 0.5. Make it different from the top radius for a cone.
 
-start angle / sweep angle (gl_partial_disk):
-Where the wedge begins and how far it goes.
+top radius:
+gl_cylinder's radius at its top. Default 0.5. 0 makes a cone.
 
-slices / stacks / rings:
-How finely it is divided.
+height:
+gl_cylinder's length, along its z axis. Default 0.5.
 
-start_vertex / end_vertex (gl_line):
-The two ends.
+outer radius:
+The disk's radius. Default 0.5.
+
+inner radius:
+The radius of a hole in the middle - above 0 makes the disk a ring. Default 0.
+
+start angle (gl_partial_disk):
+Where the wedge begins, in degrees. Default 0.
+
+sweep angle (gl_partial_disk):
+How far the wedge goes round from the start, in degrees. Default 90.
+
+slices:
+How many pieces it is divided into around its axis. More is smoother. Default 32 (40 on gl_cylinder).
+
+stacks:
+How many bands it is divided into along its axis - latitude on gl_sphere (default 32), along the length on gl_cylinder (default 1).
+
+rings:
+How many rings a disk is divided into from the centre out. Default 1.
+
+start_vertex (gl_line):
+One end of the line, as x y z. Default 0 0 1.
+
+end_vertex (gl_line):
+The other end, as x y z. Default 0 0 -1.
 
 sizes (gl_nested_spheres):
 The list of radii.
 
-width / height (gl_billboard):
-The rectangle's size - 1.6 by 0.9 unless set.
+width (gl_billboard):
+The rectangle's width. Default 1.6.
+
+height (gl_billboard):
+The rectangle's height. Default 0.9.
 
 texture:
 An image mapped onto the surface.
@@ -710,19 +779,29 @@ dimensional is not drawn: a single line still needs the middle dimension,
 points by 1 by 3. With 'accent_motion' on, an array of a new shape starts 
 the movement measure afresh.
 
-alpha_fade / line_width (gl_line_array):
-The fade along each line, and the width of the lines.
+alpha_fade (gl_line_array):
+Fade each line from its first point to its last, so a trail dies away behind its head. On by default.
 
-accent_motion / accent_colour / accent_scale (gl_line_array):
-Whether speed shows, whether as brightness or colour, and the gain on it 
-(50 by default) - the movement since the last array is multiplied by this 
-and capped at full brightness.
+line_width (gl_line_array):
+The width of the lines, in pixels. 1 by default.
+
+accent_motion (gl_line_array):
+Make each point only as bright as it moved since the last array, so a still trail disappears and a fast one shines.
+
+accent_colour (gl_line_array):
+With 'accent_motion' on, show the speed as colour, dark to yellow, instead of as brightness.
+
+accent_scale (gl_line_array):
+The gain on the movement, 50 by default. The movement since the last array is multiplied by this and capped at full brightness.
 
 selected_joints (gl_line_array):
 Line numbers to draw, separated by spaces. Empty draws them all.
 
-color index / color_control (gl_line_array):
-Per-line colours, as above.
+color index (gl_line_array):
+Which line 'color_control' colours, from 0. The first 20 lines have colours of their own; -1 sets them all.
+
+color_control (gl_line_array):
+The colour for the line chosen by 'color index'. White by default.
 
 vertex_data (gl_vertex_buffer):
 An array of vertices, one per row, with 2, 3 or 4 coordinates - or a cloud 
@@ -792,8 +871,7 @@ is drawn facing along that axis with a radius of the angle times 'scale'.
 A row of four is an axis followed by a size, and the radius is that size 
 times 'scale'. A disk with no rotation is not drawn.
 
-Each disk is a ring: 'ring_width' is taken off the inside of it, either as 
-a distance or, with 'width is fraction' ticked, as a fraction of the radius. 
+Each disk is a ring 'ring_width' wide at its outer edge, with the middle left open. The width is a distance or, with 'width is fraction' ticked, a fraction of the radius (1 fills the disk in). 
 A disk smaller than the ring width is drawn solid.
 
 All the disks are drawn at the same place - the origin of the chain's 
@@ -841,12 +919,17 @@ is ignored with a note in the console.
 scale (gl_orientation_disks):
 Radius per radian (or per unit of size, for four-number rows).
 
-slices / rings (gl_orientation_disks):
-How finely each disk is divided around and across. More slices makes a 
-rounder disk.
+slices (gl_orientation_disks):
+How many wedges each disk is divided into around its edge. More makes a rounder disk; 32 by default.
 
-ring_width / width is fraction (gl_orientation_disks):
-How much of each disk is cut away from the middle, as above. 0.1 by default.
+rings (gl_orientation_disks):
+How many rings each disk is divided into from the middle out. 1 by default.
+
+ring_width (gl_orientation_disks):
+The width of the ring drawn at the edge of each disk; the middle is left open. 0.1 by default. A disk smaller than this is drawn solid.
+
+width is fraction (gl_orientation_disks):
+Ticked, 'ring_width' is a fraction of each disk's radius rather than a distance. Off by default.
 
 color 0, color 1 ... (gl_orientation_disks):
 One inlet per disk, red green blue alpha.
@@ -859,8 +942,11 @@ Multiplies the disk sizes, 1 by default. It is read when a quaternion
 arrives, so a change shows with the next quaternion. (Older versions 
 labelled this inlet 'gl chain in'.)
 
-shading / style (options):
-Smooth, flat or no normals; and fill, outline or points.
+shading:
+How the disks are lit: smooth (the default), flat, or none.
+
+style:
+fill (the default), line for outlines, or point.
 
 OUTPUTS:
 
@@ -959,9 +1045,11 @@ The chain. This triggers the drawing.
 text:
 What to draw: a string, or a list as above.
 
-position_x / position_y:
-Where the text starts, in the chain's current coordinates - its left end, 
-with the letters hanging below that height.
+position_x:
+Where the left end of the text sits, in the chain's current coordinates. 0 by default.
+
+position_y:
+The height the text hangs from, in the chain's current coordinates: the letters hang below it. 0 by default.
 
 alpha:
 Overall transparency, 0 to 1.
@@ -981,8 +1069,11 @@ colour (option):
 The text colour. (Older versions labelled it 'alpha', the same as the 
 transparency inlet; patches saved then still load their colour.)
 
-alpha power / separator (options):
-For lists, as above.
+alpha power:
+For a list of text and weight pairs: each piece's transparency is multiplied by its weight raised to this power. 1 by default.
+
+separator:
+What goes between the pieces of a list. A space by default.
 
 OUTPUTS:
 
@@ -1065,8 +1156,11 @@ The chain. This triggers the drawing.
 selection:
 Which square to highlight, 0 to 15.
 
-position_x / position_y:
-Where the bottom left corner of the grid sits.
+position_x:
+Where the left edge of the grid sits. 0 by default.
+
+position_y:
+Where the bottom edge of the grid sits; the rows stack upward from it. 0 by default.
 
 spacing:
 The gap between squares, as a part of 'scale'. Default 0.2.

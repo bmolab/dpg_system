@@ -92,8 +92,11 @@ Shows the open file. A new path, typed or sent here, opens that movie.
 open:
 Choose a movie to open.
 
-play / stop:
-Transport.
+play:
+Starts from clip_start. The button then becomes pause, and after a pause, resume.
+
+stop:
+Ends playback and goes back to the beginning.
 
 loop:
 Wrap at clip_end instead of stopping.
@@ -101,8 +104,11 @@ Wrap at clip_end instead of stopping.
 speed:
 Rate. 1.0 is normal.
 
-clip_start / clip_end:
-The in and out points; the button beside each takes the current frame.
+clip_start:
+The in point: the first frame played. The button beside it takes the current frame.
+
+clip_end:
+The out point: playback stops on the frame before it, and 0 or less means the end of the movie. The button beside it takes the current frame.
 
 save clip:
 Send the in and out points and speed out of 'clip_spec'.
@@ -228,11 +234,20 @@ The messages above, or a clip name to play.
 clip_spec in:
 [start, end, speed] from movie_player's 'clip_spec'. Kept until 'store'.
 
-clip name / store:
-Name the last spec received, and keep it.
+clip name:
+The name to store the next clip under. Clicking a name in the list puts it here.
 
-play / loop / delete:
-Act on the selected clip.
+store:
+Keep the last spec received under the name in 'clip name'.
+
+play:
+Send the selected clip to the player as 'play start end speed'.
+
+loop:
+Send the selected clip to the player as 'loop start end speed'.
+
+delete:
+Remove the selected clip.
 
 clips:
 The list of names.

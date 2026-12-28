@@ -70,10 +70,11 @@ Puts every number back to the initial value.
 initial value:
 An option, under the node. What reset puts back; 0 by default.
 
-low, high:
-Options. If high is above low, the numbers are kept between them: they ease toward
-either end rather than being cut off there, so they can approach a limit but never
-pass it. Both 0 (the default): no limits.
+low:
+The lower limit. If high is above low, the numbers ease toward it rather than being cut off, so they can approach it but never pass it. 0 by default; with both at 0 there are no limits.
+
+high:
+The upper limit. If it is above low, the numbers ease toward it rather than being cut off, so they can approach it but never pass it. 0 by default; with both at 0 there are no limits.
 
 device:
 An option. Where the numbers live: cpu, or mps for the GPU. Everything worked out from
@@ -286,9 +287,11 @@ b:
 The rotation applied first, held. Lists, arrays and tensors broadcast against a: one
 quaternion against many, or (sensors, 4) against (frames, sensors, 4).
 
-invert a, invert b:
-Options, under the node. Use the opposite rotation of that side: invert a with b gives
-the turn from a to b.
+invert a:
+An option under the node. Uses the opposite rotation of a: with b, that gives the turn from a to b.
+
+invert b:
+An option under the node. Uses the opposite rotation of b.
 
 OUTPUTS:
 

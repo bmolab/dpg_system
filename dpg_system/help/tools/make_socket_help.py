@@ -70,8 +70,11 @@ INPUTS and PARAMETERS:
 data:
 The array to send. Receiving it sends it.
 
-ip / port:
-Where to send, and which port to listen on. Both ends must agree on the port.
+ip:
+The address to send to, 127.0.0.1 by default.
+
+port:
+The port to send to, or on udp_numpy_receive the port to listen on. 3500 by default on both; the two ends must agree.
 
 OUTPUTS: 
 
@@ -180,11 +183,20 @@ INPUTS and PARAMETERS:
 data / latents:
 The array to send.
 
-position / serial (the latent nodes):
-What this array is - where it sits, and which one it is.
+position:
+A number sent along with the next array, saying where it sits. Held until 'latents' arrives.
 
-ip / serving ip / port:
-Where to connect to, where to listen, and on which port.
+serial:
+A number sent along with the next array, saying which one it is - a frame count, say. Held until 'latents' arrives.
+
+ip:
+The address to connect to (the sending nodes).
+
+serving ip:
+The address to listen on (the receiving nodes). Set to this machine's network address when created; use 127.0.0.1 for two patches on one machine.
+
+port:
+The port, at both ends. Set it explicitly on both - the latent nodes' defaults do not match.
 
 OUTPUTS: 
 
@@ -194,8 +206,11 @@ Whether the connection is up. Check this first, always.
 data / latents:
 What arrived.
 
-position / serial:
-The identity that was sent with it.
+position:
+The position number that was sent with the array.
+
+serial:
+The serial number that was sent with the array.
 
 A SLOW RECEIVER SLOWS THE SENDER:
 This is the property to keep in mind. TCP will not drop data to keep up, so a
@@ -310,8 +325,20 @@ expected_tensor_example:
 A tensor with the shape and dtype a receive should expect, because a
 distributed receive has to allocate before it knows what is coming.
 
-ip / port / rank / backend / world_size:
-Show the settings the group was made with. Set them with the arguments.
+ip:
+The address of the group's first process. 127.0.0.1 by default, or the first argument. Shown, not changeable here.
+
+port:
+The port it is reached on. 29500 by default, or the second argument.
+
+rank:
+This process's number in the group. 0 by default, or the third argument.
+
+backend:
+The communication library. gloo by default, or the fifth argument.
+
+world_size:
+How many processes are in the group. 2 by default, or the fourth argument.
 
 OUTPUTS: 
 

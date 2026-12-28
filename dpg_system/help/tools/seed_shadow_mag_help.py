@@ -89,8 +89,17 @@ Off passes the pose through untouched - for comparing.
 amount (float box, also an inlet):
 Scales the correction, turn included: 0 none, 1 all of it.
 
-roll, yaw, fyaw, hang:
-Options, under the node: switch each correction on or off.
+roll:
+An option: turn the upper arm about its own bone. On by default.
+
+yaw:
+An option: turn the upper arm about vertical. On by default.
+
+fyaw:
+An option: turn the forearm about vertical. On by default.
+
+hang:
+An option: swing the lowered arm sideways about the chest's forward axis. On by default.
 
 turn fade:
 An option, in degrees of elbow bend (0 by default). With the arm straight nothing
@@ -242,9 +251,11 @@ INPUTS and PARAMETERS:
 take in:
 Shadow quaternions, (frames, 37 or 20 joints, 4), scalar first.
 
-bend from, bend to:
-Options, in degrees (45 and 80): only frames with the elbow bent this much count.
-Moderate bends keep out errors that grow as the elbow closes.
+bend from:
+The least elbow bend, in degrees, for a frame to count. 45 by default.
+
+bend to:
+The most elbow bend, in degrees, for a frame to count. 80 by default. Moderate bends keep out errors that grow as the elbow closes.
 
 arm low only:
 An option (on): only frames with the upper arm more than 30 degrees below level,
@@ -582,8 +593,11 @@ An option (female, male, neutral): the SMPL model the betas were fitted with. It
 match: the same betas make a different body on another model. A betas file's own gender
 is not used.
 
-torso width, torso depth:
-Options, in cm (13, 10): the cylinder's half-width and half-depth, without betas.
+torso width:
+An option: the torso cylinder's half-width, in cm. 13 by default. Unused when betas are given.
+
+torso depth:
+An option: the torso cylinder's half-depth, in cm. 10 by default. Unused when betas are given.
 
 arm radius:
 An option, in cm (4): the thickness of the forearm and hand, without betas.

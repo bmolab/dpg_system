@@ -341,7 +341,7 @@ def main():
     minimal = '--minimal' in args
     dry = '--dry-run' in args
     paths = [a for a in args if a.endswith('.json')
-             and os.path.basename(a) != 'help_index.json']
+             and os.path.basename(a) not in ('help_index.json', 'tooltips.json')]
     sizes = measure(paths)
     print()
     if minimal:
