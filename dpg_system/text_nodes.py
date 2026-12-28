@@ -972,13 +972,14 @@ class SplitNode(Node):
             in_string = ' '.join(any_to_string(x) for x in in_string)
         elif not isinstance(in_string, str):
             in_string = any_to_string(in_string)
-        if self.split_token == '':
+        token = self.split_token_in()
+        token = '' if token is None else any_to_string(token)
+        if token == '':
             splits = in_string.split()
-        elif self.split_token == '<return>':
+        elif token in ('<return>', '\\n'):
             splits = in_string.split('\n')
         else:
-            splits = in_string.split(self.split_token_in())
-        # splits = in_string.split(self.split_token())
+            splits = in_string.split(token)
         self.output.send(splits)
 
 

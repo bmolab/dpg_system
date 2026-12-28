@@ -464,6 +464,8 @@ class ElevenLabsNode(SynthNode):
         return self.unit.backlog > 0 or len(self._overflow) > 0
 
     def hard_stop_streaming(self):
+        # Kept so saved patches keep their links: 'stop' already cuts the
+        # voice at once and empties the line, so there is nothing harder.
         self.stop_streaming()
 
     def stop_streaming(self):

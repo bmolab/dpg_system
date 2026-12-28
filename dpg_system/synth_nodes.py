@@ -2119,7 +2119,7 @@ class FoldNode(SynthNode):
             maximum=float(len(FoldUnit.SHAPES) - 1), speed=0.01)
         if self.shape_input.widget is not None:
             self.shape_input.widget.set_tooltip(
-                '0 tanh, 1 clip, 2 fold, 3 sine -- and every point between')
+                '0 tanh, 1 clip, 2 sine, 3 fold -- and every point between')
 
         self.signal_output = self.add_signal_output('left out', self.unit.out)
         self.right_output = self.add_signal_output('right out', self.unit.right)

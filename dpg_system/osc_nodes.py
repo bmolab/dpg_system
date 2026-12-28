@@ -1934,7 +1934,7 @@ class OSCSourceNode(OSCThreadingSource, OSCRegistrableMixin, Node):
 
         self.source_name_property = self.add_property('name', widget_type='text_input', default_value=self.name, callback=self.source_changed)
         self.source_port_property = self.add_property('port', widget_type='text_input', default_value=str(self.source_port), callback=self.source_changed)
-        self.use_queue = self.add_option('use_queue', widget_type='checkbox', default_value=False)
+        self.use_queue = self.add_option('use_queue', widget_type='checkbox', default_value=False, callback=self.use_queue_changed)
         self.output = self.add_output('osc received')
         self.start_serving()
         self.node = self
@@ -1943,6 +1943,11 @@ class OSCSourceNode(OSCThreadingSource, OSCRegistrableMixin, Node):
     def custom_create(self, from_file):
         OSCSource.custom_create(self, from_file)
         self._registerable_custom_create()
+
+    def use_queue_changed(self):
+        # Hand incoming messages to the main loop instead of the network
+        # thread (same mechanism as 'handle in main loop' on osc_source_async).
+        self.handle_in_loop = bool(self.use_queue())
 
     def _get_registry_path_components(self):
         return [self.get_patcher_path(), self.name]
