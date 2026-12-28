@@ -1,0 +1,2535 @@
+{
+ "states": {
+  ".": "not marked",
+  "c": "carrying: holding the body up, on any part of the foot",
+  "t": "touching: on the floor, but the body would carry on the same without it",
+  "o": "off the floor",
+  "d": "landing: from first contact until it has taken its share of the weight",
+  "l": "lifting: from when the weight starts to drain until it leaves the floor",
+  "u": "can't tell"
+ },
+ "strip": "100 per second, centred on the moment",
+ "labels": {
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@10989.0#0": {
+   "L": {
+    "at": "t",
+    "strip": "ooooooooooooooooooooooooodttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 10989.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 15:56:26",
+   "earlier": {
+    "L": {
+     "at": "t",
+     "strip": "ooooooooooooooooooooooooodttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "R": {
+     "at": "c",
+     "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccttttttttttttttttttttttttttttttttttt"
+    }
+   }
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3863.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccccctttttttttttttttlloooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "take": "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz",
+   "frame": 3863.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 10:33:51"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12072.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooodddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 12072.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 16:20:19",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "ooooooooooodccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "R": {
+     "at": "c",
+     "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   }
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4460.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccloooooooooooooooodloooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "oottttoooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccclooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4460.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 16:21:28",
+   "earlier": {
+    "L": {
+     "at": "o",
+     "strip": "ccccccccccccccccccccccccccccloooooooooooooooodloooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+    },
+    "R": {
+     "at": "c",
+     "strip": "oooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccclooooooooo"
+    }
+   }
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4247.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "looooooooooooooooooooooooooooooooooooooooooddddcccccccccccccccccccccccccccccccccccccccccclllooooooooo"
+   },
+   "R": {
+    "at": "t",
+    "strip": "cccccccccccccccccccccccccccccccccccccccllllllllllltoooooooooooooooooooooooooooooooooooooooodccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4247.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 16:23:28",
+   "earlier": {
+    "L": {
+     "at": "d",
+     "strip": "looooooooooooooooooooooooooooooooooooooooooddddddddcccccccccccccccccccccccccccccccccccclllllloooooooo"
+    },
+    "R": {
+     "at": "t",
+     "strip": "cccccccccccccccccccccccccccccccccccccccllllllllllltoooooooooooooooooooooooooooooooooooooooodccccccccc"
+    }
+   }
+  },
+  "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz@3822.0#0": {
+   "L": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "R": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "take": "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz",
+   "frame": 3822.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:32:14"
+  },
+  "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz@3066.0#0": {
+   "L": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "R": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "take": "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz",
+   "frame": 3066.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:32:23"
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4212.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "t",
+    "strip": "ccccccccccccccccccccccccccccccccttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4212.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 16:25:09",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "R": {
+     "at": "t",
+     "strip": "ccccccccccccccccccccccccccccccccttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccccccccc"
+    }
+   }
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3885.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooo...............ddccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 3885.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 16:25:25",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "R": {
+     "at": "o",
+     "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooo...............ddccccccccccccccccccccccccccccccccc"
+    }
+   }
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2602.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooooooooooooooodddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccllllllllloooooooooooooodddddddddcccccclllllllllooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 2602.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 16:26:51",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "oooooooooooooooooooooooooooooooooodddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "R": {
+     "at": "l",
+     "strip": "cccccccccccccccccccccccccccccccccccccccccccclllllllllloooooooooooooodddddddddcccccclllllllllooooooooo"
+    }
+   }
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6228.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooood"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 6228.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 16:27:01",
+   "earlier": {
+    "L": {
+     "at": "o",
+     "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooood"
+    },
+    "R": {
+     "at": "c",
+     "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   }
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3511.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ttttttttttttttttttttllloooooooooooooooooooooooooooo............................ddddddddddcccccccccccc"
+   },
+   "take": "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz",
+   "frame": 3511.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 11:20:20"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6316.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooooooooddccccccccccccccccccccccclllllllloooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "d",
+    "strip": "ccccccccccccccccccccclloooooooooooooooooooooooooooddddddddddddccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 6316.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 17:39:19",
+   "earlier": {
+    "L": {
+     "at": "l",
+     "strip": "ooooooooooooooddcccccccccccccccccccccccllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll"
+    },
+    "R": {
+     "at": "d",
+     "strip": "ccccccccccccccccccccclloooooooooooooooooooooooodddddddccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   }
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@50987.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooodddddddddcccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllooooooooooooooooooooooooooooooddddd"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 50987.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 16:43:31",
+   "earlier": {
+    "L": {
+     "at": "o",
+     "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooddddddddddddccccccccccccccccccccccccccccccc"
+    },
+    "R": {
+     "at": "c",
+     "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclooooooooooooooooooooooooooddddd"
+    }
+   }
+  },
+  "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz@2026.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "R": {
+    "at": "t",
+    "strip": "..................................................t.................................................."
+   },
+   "take": "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz",
+   "frame": 2026.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:35:38"
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@1335.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 1335.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 16:46:58",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "..................................................c.................................................."
+    },
+    "R": {
+     "at": "c",
+     "strip": "..................................................c.................................................."
+    }
+   }
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@2718.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 2718.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 16:49:33",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "..................................................c.................................................."
+    },
+    "R": {
+     "at": "c",
+     "strip": "..................................................c.................................................."
+    }
+   }
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@36931.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "R": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 36931.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 16:49:43",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "..................................................c.................................................."
+    },
+    "R": {
+     "at": "c",
+     "strip": "..................................................c.................................................."
+    }
+   }
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3719.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "..................................................o.................................................."
+   },
+   "R": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "take": "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz",
+   "frame": 3719.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-22 13:37:02"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@11528.0#0": {
+   "L": {
+    "at": "l",
+    "strip": "ooooddddddcccccllloooooooooooooooooooooooddddccclllllllllllooooooooooooooooooooooooooddcccccccccccccc"
+   },
+   "R": {
+    "at": "d",
+    "strip": "ccccccllllllllooooooooooooooooooooooooooooooooooooddddddddccccccccccccccccccccclllllllllllloooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 11528.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 16:55:25",
+   "earlier": {
+    "L": {
+     "at": "c",
+     "strip": "..................................................c.................................................."
+    },
+    "R": {
+     "at": "d",
+     "strip": "..................................................d.................................................."
+    }
+   }
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@13299.0#0": {
+   "L": {
+    "at": "t",
+    "strip": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttoooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "d",
+    "strip": "tttttttttttttttttttttttttttddddddddddddddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take2_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 13299.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 15:54:05"
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@3491.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccclllllllloooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 3491.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 17:40:31"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6416.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 6416.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 17:40:57"
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4176.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooodddcccccccccccccccccccccccccccccccccccccccccccllllooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccclllllooooooooooooooooooooooooooooooooooooooooooooooooddddddccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4176.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 17:42:00"
+  },
+  "Subject7_take_naatadavu_a_beta_smpl_poses_rhipflexstat_vc.npz@5359.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject7_take_naatadavu_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 5359.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 17:42:05"
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@5661.0#1": {
+   "L": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccclllllllllllooooooooooooooodddcccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ooooooooodddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllloooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz",
+   "frame": 5661.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 17:44:11"
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@3744.0#0": {
+   "L": {
+    "at": "d",
+    "strip": "ccccccccccccccccccccccccccccccccccllllooooooooooooddddccccccccccccccccllllooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ooooooooooooooooooooooooooooooooooddccccccccccccccclllooooooooooooooooooddccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 3744.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 17:45:30"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7040.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooooooooooooooooooooddddddddddcccccccccccccccccccccccccccccccccccccccccllllllooood"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccctooooooootttttttttttttttttcccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 7040.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 17:47:59"
+  },
+  "Subject7_take_padam_a_beta_smpl_poses_rhipflexstat_vc.npz@11614.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccccccccccllllllllooooooooooooooooooooooooooottccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooooooooooooooootttttttttccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject7_take_padam_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 11614.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 22:10:48"
+  },
+  "Subject7_take_kuthadavu_slow_and_fast_a_beta_smpl_poses_rhipflexstat_vc.npz@7489.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllooooooooodddccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "lllloooooooooooooooooooooooooooooooooooodddcccccccccccccccccccccccccccclllooooooooooooddddccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject7_take_kuthadavu_slow_and_fast_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 7489.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 22:13:33"
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2744.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccccccccccccclllllooooooddddcccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "oooooooooooooooootttooooooooooooooooooooooooooooooooooooooooooocccccclloooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 2744.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 22:15:49"
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@3738.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "dcccccccccccccccccccccccccccccccccccccclllllllooooooooooooooooooooooooooooooddccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 3738.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 22:16:35"
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@4065.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz",
+   "frame": 4065.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 23:45:54"
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@36317.0#0": {
+   "L": {
+    "at": "t",
+    "strip": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 36317.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-24 15:13:49"
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@2396.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllttttttt"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 2396.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-24 15:14:41"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@10739.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllooooo"
+   },
+   "R": {
+    "at": "t",
+    "strip": "ccttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 10739.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-24 15:16:01"
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@5661.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccclllllllllllllooooooooooooodddcccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "oooooooddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz",
+   "frame": 5661.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-24 15:22:11"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@5411.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ddccccccccccccccccccccccccccccccccclllllllllloooooooooooddddccccccccccccccccccccccccccccccccccccccccl"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cclllllooooooooooooooooooooodddccccccccccccccccccccccccccccllllllooooooooooooooooooooooooddddcccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 5411.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-24 15:28:52"
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4243.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooooooooootoooooooooooooooooooooooooooooooooooddddccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccccccclllllllloooooooooooooooooddddlllloooooooooooootttoooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4243.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-24 15:32:10"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4974.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooddccccccccccccccccccccccccccllllllloooooooooooooooooodddccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccllllllllloooooooooooooddcccccccccccccccccccccccccccccccllllllllloooooooooooooooooddcccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4974.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-24 15:34:31"
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@36532.0#0": {
+   "L": {
+    "at": "t",
+    "strip": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 36532.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-24 15:34:46"
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@3185.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "cccccccccllllllloooooooooooddcccccccccccccclloooooooooooooooddccccccccccccccccccccccccccccllllloooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccllllllllllltttttttttddcccccccccccllllllllooooooooooddccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 3185.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-24 15:37:19"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12479.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllddddddddddccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 12479.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-24 15:39:27"
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@12941.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "oooooooooooooooooooooooooooooddcccccccllllooooooooooooooooooooooooooooooooooooooodddcccccccccccclllll"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take2_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 12941.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-24 15:41:25"
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2588.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccccccccccccclllllllloooooooooooooooooooooottttttoooooooooooooottttttoooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ttttttlllooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 2588.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-24 15:50:14"
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2519.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooootttttttooooooooooooooooooddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccccccccllllllllooooooooooooooooooooooooooooootttttooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 2519.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-24 20:43:18"
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@7538.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccllllllllllllllllloooooooooooooooooooottttttttttttttttttttttttttttttttttttttttt"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccctttttttttttttttccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take5_beta_smpl_poses_aligned.npz",
+   "frame": 7538.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 14:32:58"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12698.0#0": {
+   "L": {
+    "at": "t",
+    "strip": "ccccccccccccccccccctttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+   },
+   "R": {
+    "at": "t",
+    "strip": "cccccccccccccccccccttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttlllllllllooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 12698.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 14:34:54"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3691.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllltttttoooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooootttttttttttttttttooooooodddddccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 3691.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 14:37:40"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4576.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooddccccccccccccccccccccccccccccccllooooooooooooooooooooooooooddddccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllloooooooodddddcccccccclloooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4576.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 14:39:42"
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@2428.0#0": {
+   "L": {
+    "at": "d",
+    "strip": "oooooooooooooooooooooooooooooooooooooooooooooooddddddddddddcccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllloooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 2428.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 14:42:27"
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@2141.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccllllooooooooooooooooooooooooooooooooodddccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ooooooooodddddccccccccccccccccccccccccccccccccccccccclllllllllllloooooooooooooooooodddccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 2141.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 15:27:19"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4506.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccclllllllllllllllllldddddddccccccllllllloooooooooooooddccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ooooooooooooooooooodddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllddddddddccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4506.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 15:31:11"
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4555.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooddccccccccccccccccccccccccccccccccccccccccclllllloooooooooooooooooooootttoooooooooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooooooooooodddlllooooooooooooooooooottoooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4555.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 15:34:28"
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@12819.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllooooooo"
+   },
+   "R": {
+    "at": "l",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccclllllooooooooooooooooooooooooooooooooooooooooddcccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take2_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 12819.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 15:36:40"
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4247.0#1": {
+   "L": {
+    "at": "c",
+    "strip": "loooooooooooooooooooooooooooooooooooooooooddddddccccccccccccccccccccccccccccccccccccccllllllooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooodddddddddddccccccccccccccccccclllllllllllllllooooooooooooooooooooooooooooooooooooooocccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4247.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 15:39:49"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@11879.0#0": {
+   "L": {
+    "at": "d",
+    "strip": "oooooooooooooooooddcccccccccccccclllllllllllllllllddddddddddddccccccllllooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccccllllllllooooooooooooooooooooooooooooooooooooooodddddcccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 11879.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 15:42:06"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7294.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "oooddddcccccccccccccllllooooooooooooooooooooooooooooooooooooooodddddccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccllloooooooooooooooooooooooooooooooooooodddddcccccccccccccccccccclllllllllooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 7294.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 15:44:29"
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@12429.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooooddddcccccccccccccccccccccccccccccccccccccclllloooooooooooooooooooooooooooooooooddcccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cccccccccccccccccccclllooooooooooooooooodccccccccccccccccccccccccccccccccccccccccccccccccccccccllllll"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take2_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 12429.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 15:46:22"
+  },
+  "Subject7_take_kuthadavu_slow_and_fast_a_beta_smpl_poses_rhipflexstat_vc.npz@7219.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "cclllloooooooooddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cclllloooooooooddddcccccccccccccccccccccccllllloooooooooooooooooooooooooooooooooccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject7_take_kuthadavu_slow_and_fast_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 7219.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 15:47:59"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@6135.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccclllllllloooooooooooooooooooooooooooooooooooooddddccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllloooooooooooooodccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 6135.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 15:50:03"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6616.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccccccccccccclllllllllooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccllllllllllllllddddddddddddddddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 6616.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 15:51:38"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@6659.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccllllooooooooooooddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "d",
+    "strip": "cccccccccccccccccclllllldddcccccccllllllllllllddddddddddccccccccclllllllldddddddddccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 6659.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 17:11:32"
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@3932.0#1": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 3932.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 17:11:47"
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2456.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooooddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllll"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccccllloooooooooooooooooooooooooooooooooooddddddccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 2456.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 17:13:35"
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@6151.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "t",
+    "strip": "ccccccccccccccccccccccccccctttttttttttttttttttttttttttttttttttcccccccccccccccccccccccccccccccccclllll"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 6151.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 17:15:45"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@11257.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "llllooooooooooooooooooooooooooooooooooooooodddddcccccccccccccccccccccccccccccccccccccccccccccccclllll"
+   },
+   "R": {
+    "at": "o",
+    "strip": "dddccccccccccccccccccccccccccccccccccccccccclllllooooooooooooooooooooooooooooooooooooooooooodddcccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 11257.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 17:17:45"
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@3848.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllloooooooooooooooooooooooddddccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccclllllloooooooooooooooooooooodddddddddddcccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 3848.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 17:45:36"
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@7648.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooooddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccll"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cccccccccccccccccccllllllllllooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take5_beta_smpl_poses_aligned.npz",
+   "frame": 7648.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 17:47:05"
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4015.0#0": {
+   "L": {
+    "at": "d",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccllllllllddddddddcccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4015.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 17:47:59"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7704.0#0": {
+   "L": {
+    "at": "d",
+    "strip": "cccccccccccccccccccccccccccccccccclllooooooooooooodddcccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllldddddddddddcccccccccclllllllloo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 7704.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 17:49:24"
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2602.0#1": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooooooooooooooooooooooooooodddddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccllllllllloooooooooooooodddddddddddddccllllllllloooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 2602.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 17:52:44"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7783.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllooooooooooddccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "d",
+    "strip": "cccccccccccccclllllloooooooooooooooooooooooooooooodddcccccccccccccccccccclllllloooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 7783.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 17:54:06"
+  },
+  "Subject7_take_jathiswaram_a_beta_smpl_poses_rhipflexstat_vc.npz@21474.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "cccccccccccccllllllllllllllllllllldddddccccccccccccccccccccccccccccccccccccllllllllllllldddddcccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "oooooooooodccccccccccccccccccccccccccccclloooooooooooooooooooooooodcccccccccccccccccccccccclllooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject7_take_jathiswaram_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 21474.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 17:57:22"
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@13880.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooooooooooddddccccccccccccccccccccccccccccccccccccccccccllllloooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccllllllllloooooooooooooooooooooooooooooooooodddddddccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject3_take2_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 13880.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:00:23"
+  },
+  "Subject7_take_jathiswaram_a_beta_smpl_poses_rhipflexstat_vc.npz@19581.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "cccccclllllllllllllloooooooooooooooooooooooooooooooooooooooooooooooooooooddddddcccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "dddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllloooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject7_take_jathiswaram_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 19581.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:02:18"
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4291.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllloooooooooooooooooooooooooooooooooodddcc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4291.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:03:16"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5547.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ooooooooooooooooooooooooooooooooooooooodddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 5547.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:05:24"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@51300.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooodddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "d",
+    "strip": "cccccccccccccccccllllllloooooooooooooooooooooooooodddddddddddcccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 51300.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:06:25"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5786.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 5786.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:07:00"
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2205.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccclllllllllllooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooood"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 2205.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:07:42"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3885.0#1": {
+   "L": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccll"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooddddccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 3885.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:08:58"
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4533.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "llooooooooooooooooooooooooooooooooooooooooooodddccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllloooooooooocccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4533.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:10:08"
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@6312.0#0": {
+   "L": {
+    "at": "l",
+    "strip": "cccccccccccccccclllllllllllloooooodddddcccccccccllloooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take5_beta_smpl_poses_aligned.npz",
+   "frame": 6312.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:11:12"
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@1543.0#0": {
+   "L": {
+    "at": "d",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooddddddddccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 1543.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:12:02"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@53308.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "ddddddddddddddddddddccccccccccccccccccccccccccccllllllllllllooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 53308.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:13:00"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@52943.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllloooooooooooooooooooooooooddd"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 52943.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:13:44"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@53206.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooodddddddddddddddccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "ccccccccccccccllllllllllllllllllllllllllllllllllllllllllllllllloooooooooooooddddddddddddddddddddddddd"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 53206.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:14:51"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5996.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccclllllllooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "d",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooddddddccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 5996.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:36:37"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6228.0#1": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllll"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "blank",
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 6228.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:37:18"
+  },
+  "Subject7_take_naatadavu_a_beta_smpl_poses_rhipflexstat_vc.npz@6088.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllloooooooooooooooooooooooooooooodddcc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject7_take_naatadavu_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 6088.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:38:03"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5846.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccllllllloooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 5846.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:39:09"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5723.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 5723.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:40:02"
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4145.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllddddcccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttt"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4145.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:40:45"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@53120.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 53120.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 18:41:10"
+  },
+  "Subject7_take_padam_a_beta_smpl_poses_rhipflexstat_vc.npz@11391.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccclllllloooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject7_take_padam_a_beta_smpl_poses_rhipflexstat_vc.npz",
+   "frame": 11391.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 18:41:58"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4042.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllldddddddddccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllddddddddcccllllllllllddddddddddccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4042.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-26 23:47:23"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@6893.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 6893.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 23:49:03"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5931.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 5931.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 23:49:38"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@51565.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 51565.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 23:49:48"
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@3932.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 3932.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-26 23:49:58"
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@1242.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooodddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllooooooooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccllllllllloooooooooooooooooooooooooooooooooooooooooooooooooooooooooooddddcccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 1242.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 11:31:29"
+  },
+  "Subject5_take5_hands_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4124.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccclllloooooooooooooooooooodllooooooooodllooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "oooddddllllloooooodlooooooooooooooooooooooooooooooooooooocccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take5_hands_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4124.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 11:39:34"
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@6993.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "cccccccccccccclllllllllllddddddddddddcccccccccccccccccccccccccccccclllllllloooooooooooooooooooooddddd"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccccccccllllloooooooooooooooooooooodddlllllooooooooooodloooooooooooooooooooooooddddddddccccccccclllll"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz",
+   "frame": 6993.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 11:43:38"
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@4188.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccttttttttttllllloooooooooooooooooooooooooooooooooooooooooooooooodddddddddddddd"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccllloooooooooooooooooddcccccccccllloooooooddcccccccccccccccccccccccccccccccclllllllllll"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take5_beta_smpl_poses_aligned.npz",
+   "frame": 4188.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 11:49:29"
+  },
+  "Subject5_take6_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@8398.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "oooooooooooooodddlllldddddddllloooooooooooooooooooooooooooooddddddccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccllllloooooooooooooooooooooodddcccccccccccccccccll"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take6_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 8398.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 11:52:51"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@65755.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccclllllllloooooooooooooooooooooodddddddccccccccccccclllllllllloooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "looooooooooooooooooooodddccccccccccllllllloooooooooodddddddddddccccccccccccccccccccccccccccccccccllll"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 65755.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 11:56:03"
+  },
+  "Subject6_take5_beta_smpl_poses_rhipflexstat.npz@921.0#0": {
+   "L": {
+    "at": "l",
+    "strip": "ooooooooooooooddddccccccccccccccccccccccccccccclllllllllllllllooooooooooooooooooooooooooooooooooooodd"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccllllllloooooooooooooooooooooooooooooooooooooooooddddddddddddcccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take5_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 921.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 12:17:50"
+  },
+  "Subject6_take2_stop_beta_smpl_poses_rhipflexstat.npz@35431.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllldddddddddddddddddccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ccllllllllllloooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take2_stop_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 35431.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 12:18:59"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@9973.0#0": {
+   "L": {
+    "at": "l",
+    "strip": "ccccccccccccccccccccccccccccccclloooooooooodddddlllllllllllldddddddddddcccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ttttttttcccccccccccccccccccccccccccccccccccccccccccllllllllldddddddddddcccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 9973.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 12:22:09"
+  },
+  "Subject5_take1_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2781.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooddddddddddddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccl"
+   },
+   "R": {
+    "at": "l",
+    "strip": "ccccccccccccccccccccccclllllllllllllllllllllllllllllooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take1_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 2781.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 16:59:41"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@66082.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooooooooddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "d",
+    "strip": "cccccccccclllllllloooooooooooooooooooooooooodddddddddddcccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 66082.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:01:02"
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@11347.0#0": {
+   "L": {
+    "at": "t",
+    "strip": "ccccccccccccccccccccclllllllllllllllloodddtttttttttttttttttttttlllddddttttttttttttttttttttttttttttttt"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take5_beta_smpl_poses_aligned.npz",
+   "frame": 11347.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:04:40"
+  },
+  "Subject5_take3_elements_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@11512.0#0": {
+   "L": {
+    "at": "l",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccclllllllllllooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ooooooooooooooooooooooooooooooooooodddddddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject5_take3_elements_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 11512.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:08:17"
+  },
+  "Subject6_take11_beta_smpl_poses_rhipflexstat.npz@44386.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttttttttttt"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject6_take11_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 44386.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:08:57"
+  },
+  "Subject6_take1_beta_smpl_poses_rhipflexstat.npz@23415.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllltttttt"
+   },
+   "R": {
+    "at": "o",
+    "strip": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooddddddddcccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject6_take1_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 23415.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:09:51"
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@2325.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllloooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooddddddddccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": false,
+   "take": "Subject10_take1_beta_smpl_poses_aligned.npz",
+   "frame": 2325.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:10:44"
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@30839.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 30839.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:10:55"
+  },
+  "Subject6_take12_beta_smpl_poses_rhipflexstat.npz@37549.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject6_take12_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 37549.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:11:04"
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@31492.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 31492.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:11:09"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@22027.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "faulty": false,
+   "accepted": true,
+   "definitions": 2,
+   "started_from": "painting",
+   "painting_kept": true,
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 22027.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-27 17:11:14"
+  }
+ }
+}

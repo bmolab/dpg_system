@@ -1,0 +1,6 @@
+# motion data and offline experiments stay out of the repository
+*.npz
+prototype/
+__pycache__/
+*.bak
+*.tmp

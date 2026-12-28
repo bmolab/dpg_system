@@ -1,0 +1,23 @@
+{
+ "note": "Takes not to fit or judge the contact work on. 'out' = leave out; 'arms' = legs and root usable, arms not; 'look' = odd in the numbers only, still used until someone looks. Matched on the start of the file name.",
+ "out": {
+  "Subject2_take2": "file name: battery issue",
+  "Subject4_take10": "file name: sensor fall",
+  "Subject4_take11": "file name: sensor fall",
+  "Subject6_take7": "exact copy of take 8 (same poses and positions), so counting both would count one recording twice",
+  "Subject10_take2": "file name: issue; David by eye: something is loose. The knees look normal, so what is loose may not be a leg band",
+  "Subject10_take3": "not called faulty: seemed better than take 2 when recorded (David); \"good take\" may refer to hand symmetry. Left out of measuring only: left knee shakes off its hinge when jolted 1.64x the right, 2nd most unusual of 63 takes, in all 3 windows. Left-foot sliding is not evidence, he does a lot of fancy footwork",
+  "Subject10_take6": "file name: loose leg sensor. The knee check points to the RIGHT leg (left/right 0.62, most unusual of 63 takes)",
+  "Subject11_take6": "file name: misaligned",
+  "Subject11_take7": "file name: misaligned",
+  "Subject11_take8": "file name: eventually misaligned",
+  "Subject9_retakes/A_train": "file name: right leg lost",
+  "Subject9_retakes/cake_walk_lost_leg": "file name: leg lost at end"
+ },
+ "arms": {
+  "Subject6_take6": "file name: arm band loss"
+ },
+ "look": {
+  "Subject4_take4": "left knee shakes off its hinge when jolted 1.46x the right in both windows; numbers only, still used"
+ }
+}

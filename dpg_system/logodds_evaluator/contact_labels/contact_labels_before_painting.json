@@ -1,0 +1,314 @@
+{
+ "states": {
+  ".": "not marked",
+  "c": "carrying",
+  "t": "touching",
+  "o": "off",
+  "d": "landing: just down, weight about to arrive",
+  "l": "lifting: weight gone or going, about to leave",
+  "u": "can't tell"
+ },
+ "strip": "100 per second, centred on the moment",
+ "labels": {
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@10989.0#0": {
+   "L": {
+    "at": "t",
+    "strip": "ooooooooooooooooooooooooodttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccttttttttttttttttttttttttttttttttttt"
+   },
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 10989.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 10:31:40"
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3863.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "cccccccccccccccccccccccccccccccctttttttttttttttlloooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "take": "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz",
+   "frame": 3863.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 10:33:51"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12072.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ooooooooooodccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 12072.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 10:35:18"
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4460.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ccccccccccccccccccccccccccccloooooooooooooooodloooooooooooooooooooooooooooooooooooooooooooooooooooooo"
+   },
+   "R": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccclooooooooo"
+   },
+   "take": "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4460.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 10:37:44"
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4247.0#0": {
+   "L": {
+    "at": "d",
+    "strip": "looooooooooooooooooooooooooooooooooooooooooddddddddcccccccccccccccccccccccccccccccccccclllllloooooooo"
+   },
+   "R": {
+    "at": "t",
+    "strip": "cccccccccccccccccccccccccccccccccccccccllllllllllltoooooooooooooooooooooooooooooooooooooooodccccccccc"
+   },
+   "take": "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz",
+   "frame": 4247.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 10:39:42"
+  },
+  "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz@3822.0#0": {
+   "L": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "R": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "take": "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz",
+   "frame": 3822.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:32:14"
+  },
+  "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz@3066.0#0": {
+   "L": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "R": {
+    "at": "u",
+    "strip": "..................................................u.................................................."
+   },
+   "take": "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz",
+   "frame": 3066.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:32:23"
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4212.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "t",
+    "strip": "ccccccccccccccccccccccccccccccccttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccccccccc"
+   },
+   "take": "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 4212.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 11:11:44"
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3885.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooo...............ddccccccccccccccccccccccccccccccccc"
+   },
+   "take": "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz",
+   "frame": 3885.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 11:12:31"
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2602.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "oooooooooooooooooooooooooooooooooodddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "l",
+    "strip": "cccccccccccccccccccccccccccccccccccccccccccclllllllllloooooooooooooodddddddddcccccclllllllllooooooooo"
+   },
+   "take": "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 2602.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 11:17:55"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6228.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooood"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 6228.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 11:18:45"
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3511.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "o",
+    "strip": "ttttttttttttttttttttllloooooooooooooooooooooooooooo............................ddddddddddcccccccccccc"
+   },
+   "take": "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz",
+   "frame": 3511.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-23 11:20:20"
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6316.0#0": {
+   "L": {
+    "at": "l",
+    "strip": "ooooooooooooooddcccccccccccccccccccccccllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll"
+   },
+   "R": {
+    "at": "d",
+    "strip": "ccccccccccccccccccccclloooooooooooooooooooooooodddddddccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "take": "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 6316.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 11:23:02"
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@50987.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooddddddddddddccccccccccccccccccccccccccccccc"
+   },
+   "R": {
+    "at": "c",
+    "strip": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclooooooooooooooooooooooooooddddd"
+   },
+   "take": "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz",
+   "frame": 50987.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-23 12:25:46"
+  },
+  "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz@2026.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "R": {
+    "at": "t",
+    "strip": "..................................................t.................................................."
+   },
+   "take": "Subject10_take2_house_style_1_issue_beta_smpl_poses_aligned.npz",
+   "frame": 2026.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:35:38"
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@1335.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "R": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "take": "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 1335.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-22 13:35:57"
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@2718.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "R": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "take": "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 2718.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:36:22"
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@36931.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "R": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "take": "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz",
+   "frame": 36931.0,
+   "fps": 100.0,
+   "split": "test",
+   "saved": "2026-12-22 13:36:47"
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3719.0#0": {
+   "L": {
+    "at": "o",
+    "strip": "..................................................o.................................................."
+   },
+   "R": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "take": "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz",
+   "frame": 3719.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-22 13:37:02"
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@11528.0#0": {
+   "L": {
+    "at": "c",
+    "strip": "..................................................c.................................................."
+   },
+   "R": {
+    "at": "d",
+    "strip": "..................................................d.................................................."
+   },
+   "take": "Subject3_take4_beta_smpl_poses_rhipflexstat.npz",
+   "frame": 11528.0,
+   "fps": 100.0,
+   "split": "tune",
+   "saved": "2026-12-22 13:46:58"
+  }
+ }
+}

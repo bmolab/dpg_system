@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mark floor contact</title>
+<style>
+:root{--bg:#17191c;--panel:#1f2226;--line:#383d43;--ink:#e8e9ea;--dim:#a2a8ae;--left:#5aa9e6;--right:#f0a04b;--c:#e8e9ea;--t:#8d79c9;--o:#454b52;--u:#a8504f;--d:#4fb286;--l:#d9c25a}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-rows:auto minmax(200px,1fr) auto auto;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+header,footer{display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap}
+header b{font-size:16px} .grow{flex:1} .dim{color:var(--dim)} .bad{color:#ff8d85;font-weight:600}
+#state{padding:3px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+input{font:inherit;width:64px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button:hover{border-color:var(--dim)} button:focus-visible{outline:2px solid var(--ink);outline-offset:2px} button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:#17191c;border-color:var(--ink)}
+#accept{border-color:var(--dim);font-weight:600}
+kbd{font:12px ui-monospace,monospace;opacity:.65;margin-left:6px}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);min-height:0}
+.view{position:relative;background:var(--bg);min-width:0;min-height:0} .view canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.view span{position:absolute;left:12px;top:8px;color:var(--dim);pointer-events:none}
+#time{padding:8px 14px 0} #time canvas{display:block;width:100%;height:104px;touch-action:none;cursor:pointer}
+.feet{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:8px 14px 2px}
+.foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .foot strong{min-width:74px}
+button i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;border:1px solid #0006;vertical-align:-1px}
+#L strong{color:var(--left)} #R strong{color:var(--right)}
+</style></head><body>
+<header><b id="which">Loading…</b><span id="state"></span><label class="dim">Go to <input id="jump" type="number" min="1"></label><span id="done" class="dim"></span><span class="grow"></span><span id="saved" class="dim" role="status"></span>
+<button id="prev">Back<kbd>⌫</kbd></button><button id="skip">Skip<kbd>N</kbd></button><button id="accept">Accept, next<kbd>↵</kbd></button></header>
+<div id="views"><div class="view"><canvas id="body"></canvas><span>Drag to turn, scroll to zoom</span></div><div class="view"><canvas id="close"></canvas><span id="closename">Feet</span></div></div>
+<div id="time"><canvas id="line" aria-label="Timeline"></canvas></div>
+<div><div class="feet"><div class="foot" id="L"><strong>Left foot</strong></div><div class="foot" id="R"><strong>Right foot</strong></div></div>
+<footer><button id="play">Play<kbd>space</kbd></button><button id="moment">Go to the moment<kbd>G</kbd></button><button id="speed">Speed: full<kbd>S</kbd></button><button id="floor" aria-pressed="true">Floor<kbd>F</kbd></button><button id="under" aria-pressed="false">Feet from below<kbd>V</kbd></button><button id="undo">Undo<kbd>U</kbd></button><button id="paint">Claude's painting<kbd>J</kbd></button><button id="clear">Clear both feet<kbd>C</kbd></button><button id="faulty" aria-pressed="false">Faulty capture<kbd>B</kbd></button><span id="hint" role="status"></span>
+<span class="dim"><b>Landing</b>: from first contact until the foot has its share of the weight. <b>Carrying</b>: holding the body up, on any part of the foot. If it vanished, the body would fall or tip. <b>Lifting</b>: from when the weight starts to drain until the foot leaves the floor. <b>Touching</b>: any part of the foot on the floor, top or side included, but the body would carry on the same without it, for example when the knees, seat or hands hold it up. <b>To change</b>: when the clip stops at the yellow line, a state fills the whole stretch it is in. To change partway, move to that point first and then choose, or drag an edge. The floor’s height is only an estimate.</span></footer></div>
+<script>
+const $=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NAMES={c:'Carrying',t:'Touching',o:'Off',d:'Landing',l:'Lifting',u:"Can't tell"},KEYS={L:{q:'c',a:'t',z:'o',w:'d',e:'l',x:'u'},R:{p:'c',l:'t',m:'o',o:'d',i:'l',k:'u'}};
+const COL={c:css('--c'),t:css('--t'),o:css('--o'),u:css('--u'),d:css('--d'),l:css('--l')},SIDE={L:css('--left'),R:css('--right')};
+let info,marks,at=0,mesh=null,f=0,playing=false,once=false,resting=false,speed=1,floorOn=true,under=false,last=0,history=[],trail=[],turn=.6,tilt=.12,zoom=1,token=0,faces,part;
+const V=6890,cache=new Map(),blank=()=>{const s='.'.repeat(2*info.half+1);return{L:{at:'.',strip:s},R:{at:'.',strip:s}}};
+const fromPaint=i=>{const p=info.painted[i];return p?{L:{at:p.L[info.half],strip:p.L},R:{at:p.R[info.half],strip:p.R},pale:true}:blank()};
+const isDone=m=>m&&!m.pale&&m.accepted;
+// ---------- the body ----------
+const VS=`#version 300 es
+in vec3 a;in vec3 b;in vec3 na;in vec3 nb;in float side;uniform float mixu,flatten;uniform vec3 target;uniform vec4 rot;uniform vec3 lens;out vec3 n;out float s;
+void main(){vec3 p=mix(a,b,mixu)*${'UNIT'};if(flatten>.5)p.y=0.;p-=target;n=mix(na,nb,mixu);s=side;
+float x=p.x*rot.x-p.z*rot.y,q=p.x*rot.y+p.z*rot.x;vec3 e=vec3(x,p.y*rot.z-q*rot.w,lens.z-(p.y*rot.w+q*rot.z));
+float n0=.05,f0=30.;gl_Position=vec4(e.x*lens.x,e.y*lens.y,(e.z*(f0+n0)-2.*f0*n0)/(f0-n0),e.z);}`;
+const FS=`#version 300 es
+precision highp float;in vec3 n;in float s;uniform vec4 flat_;uniform vec4 rot;out vec4 o;
+void main(){if(flat_.a>0.){o=vec4(flat_.rgb,1.);return;}vec3 m=normalize(n);float q=m.x*rot.y+m.z*rot.x;float facing=abs(m.y*rot.w+q*rot.z);
+vec3 c=s<.5?vec3(.72,.74,.76):s<1.5?vec3(.35,.66,.90):s<2.5?vec3(.94,.63,.29):s<3.5?vec3(.55,.68,.80):vec3(.82,.70,.56);
+float l=.34+.36*facing+.30*max(0.,dot(m,normalize(vec3(.4,.8,.45))));o=vec4(c*l,1.);}`;
+function view(canvas){
+ const g=canvas.getContext('webgl2',{antialias:true});if(!g)throw new Error('This browser has no WebGL 2');
+ const sh=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(x));return x};
+ const P=g.createProgram();g.attachShader(P,sh(g.VERTEX_SHADER,VS.replace('UNIT',info.unit.toFixed(6))));g.attachShader(P,sh(g.FRAGMENT_SHADER,FS));['a','b','na','nb','side'].forEach((k,i)=>g.bindAttribLocation(P,i,k));g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(P));g.useProgram(P);
+ const U=k=>g.getUniformLocation(P,k),u={};for(const k of['mixu','flatten','target','rot','lens','flat_'])u[k]=U(k);
+ const buf=[0,1,2,3].map(()=>g.createBuffer()),sb=g.createBuffer(),ib=g.createBuffer(),lb=g.createBuffer(),body=g.createVertexArray(),grid=g.createVertexArray();
+ g.bindVertexArray(body);buf.forEach((b,i)=>{g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,V*(i<2?6:12),g.DYNAMIC_DRAW);g.enableVertexAttribArray(i);g.vertexAttribPointer(i,3,i<2?g.SHORT:g.FLOAT,false,0,0)});
+ g.bindBuffer(g.ARRAY_BUFFER,sb);g.bufferData(g.ARRAY_BUFFER,part,g.STATIC_DRAW);g.enableVertexAttribArray(4);g.vertexAttribPointer(4,1,g.UNSIGNED_BYTE,false,0,0);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,faces,g.STATIC_DRAW);
+ g.bindVertexArray(grid);g.bindBuffer(g.ARRAY_BUFFER,lb);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);g.bindVertexArray(null);g.enable(g.DEPTH_TEST);
+ let held=null,heldK=-1;
+ return(target,dist,step,pitch)=>{
+  const r=canvas.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!=w||canvas.height!=h){canvas.width=w;canvas.height=h}
+  g.viewport(0,0,w,h);g.clearColor(.09,.098,.11,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+  const k=Math.min(Math.floor(f),info.frames-1),q=Math.min(k+1,info.frames-1);
+  if(held!==mesh||heldK!=k){[k,q].forEach((z,i)=>{g.bindBuffer(g.ARRAY_BUFFER,buf[i]);g.bufferSubData(g.ARRAY_BUFFER,0,mesh.v.subarray(z*V*3,(z+1)*V*3));g.bindBuffer(g.ARRAY_BUFFER,buf[i+2]);g.bufferSubData(g.ARRAY_BUFFER,0,normals(z))});held=mesh;heldK=k}
+  const F=3;g.uniform3fv(u.target,target);g.uniform4f(u.rot,Math.cos(turn),Math.sin(turn),Math.cos(pitch),Math.sin(pitch));g.uniform3f(u.lens,F*h/w,F,dist);g.uniform1f(u.mixu,f-k);
+  const above=target[1]+dist*Math.sin(pitch)>0;
+  if(floorOn){const L=[],c=[0,2].map(i=>Math.round(target[i]/step)*step),n=14;for(let i=-n;i<=n;i++){L.push(c[0]+i*step,0,c[1]-n*step,c[0]+i*step,0,c[1]+n*step,c[0]-n*step,0,c[1]+i*step,c[0]+n*step,0,c[1]+i*step)}
+   g.bindVertexArray(grid);g.bindBuffer(g.ARRAY_BUFFER,lb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(L.map(x=>x/info.unit)),g.DYNAMIC_DRAW);g.vertexAttrib3f(1,0,0,0);g.uniform1f(u.mixu,0);g.uniform1f(u.flatten,0);g.uniform4f(u.flat_,.22,.245,.27,1);g.drawArrays(g.LINES,0,L.length/3);g.uniform1f(u.mixu,f-k)}
+  g.bindVertexArray(body);
+  if(floorOn&&above){g.uniform1f(u.flatten,1);g.uniform4f(u.flat_,.045,.05,.055,1);g.drawElements(g.TRIANGLES,faces.length,g.UNSIGNED_SHORT,0)}
+  g.uniform1f(u.flatten,0);g.uniform4f(u.flat_,0,0,0,0);g.drawElements(g.TRIANGLES,faces.length,g.UNSIGNED_SHORT,0);g.bindVertexArray(null)}
+}
+const nc=new Map();
+function normals(k){const key=mesh.id+'_'+k;if(nc.has(key))return nc.get(key);const v=mesh.v,o=k*V*3,N=new Float32Array(V*3);
+ for(let i=0;i<faces.length;i+=3){const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3,ax=v[o+a],ay=v[o+a+1],az=v[o+a+2],ux=v[o+b]-ax,uy=v[o+b+1]-ay,uz=v[o+b+2]-az,wx=v[o+c]-ax,wy=v[o+c+1]-ay,wz=v[o+c+2]-az,x=uy*wz-uz*wy,y=uz*wx-ux*wz,z=ux*wy-uy*wx;for(const q of[a,b,c]){N[q]+=x;N[q+1]+=y;N[q+2]+=z}}
+ for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
+ if(nc.size>500)nc.clear();nc.set(key,N);return N}
+let drawBody,drawFeet;
+const ankle=(s,i)=>{const k=Math.min(Math.floor(f),info.frames-1),n=Math.min(k+1,info.frames-1),u=f-k,o=6*k+3*s+i,p=6*n+3*s+i;return mesh.a[o]+(mesh.a[p]-mesh.a[o])*u};
+// ---------- the timeline ----------
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!=w||c.height!=h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return[g,r.width,r.height]}
+const xOf=(k,w)=>10+(w-20)*k/(info.frames-1);
+function line(){const[g,w]=fit($('line')),lo=info.pad-info.half,hi=info.pad+info.half,cw=(w-20)/(info.frames-1),m=marks[at];
+ g.fillStyle='#2a2e33';g.fillRect(10,8,w-20,14);g.font='12px system-ui';
+ ['L','R'].forEach((s,q)=>{const y=34+q*34,bar=(t,y,h,al)=>{g.globalAlpha=al;const B=[0,...starts(t),t.length];for(let i=0;i<B.length-1;i++){const v=t[B[i]];if(v!='.'){g.fillStyle=COL[v];g.fillRect(xOf(B[i]+lo,w)-cw/2,y,cw*(B[i+1]-B[i]),h)}}g.globalAlpha=1};
+  g.fillStyle='#24282c';g.fillRect(xOf(lo,w)-cw/2,y,cw*(hi-lo+1),26);bar(m[s].strip,y,26,m.pale?.5:1);
+  const p=info.painted[at];if(p&&!m.pale&&p[s]!=m[s].strip)bar(p[s],y+27,4,.8);
+  g.setLineDash(m.pale?[5,4]:[]);g.strokeStyle=SIDE[s];g.lineWidth=2;g.strokeRect(xOf(lo,w)-cw/2,y,cw*(hi-lo+1),26);g.setLineDash([]);g.fillStyle=SIDE[s];g.textAlign='right';g.fillText(s=='L'?'Left foot':'Right foot',xOf(lo,w)-12,y+17);
+  for(const k of starts(m[s].strip)){const x=xOf(k+lo,w)-cw/2;g.fillStyle='#17191c';g.fillRect(x-1.5,y+1,3,24);g.fillStyle='#fff';g.fillRect(x-.5,y-3,1,32)}
+  const v=m[s].strip[here()];g.fillStyle=v&&v!='.'?SIDE[s]:css('--dim');g.textAlign='left';g.fillText(v==null?'':'Now: '+(v=='.'?'not marked':NAMES[v]),xOf(hi,w)+12,y+17)});
+ const c=xOf(info.pad,w);g.fillStyle='#ffd84d';g.fillRect(c-1.5,4,3,98);const x=xOf(f,w);g.fillStyle='#fff';g.fillRect(x-1,2,2,100);g.beginPath();g.arc(x,15,6,0,7);g.fill()}
+function draw(){if(!mesh)return;drawBody([0,.86,0],3.3/zoom,.25,tilt);const c=[0,1,2].map(i=>(ankle(0,i)+ankle(1,i))/2);drawFeet([c[0],Math.max(.05,c[1]-.02),c[2]],1.9/zoom,.1,under?-1.35:tilt);line()}
+function ui(){const m=marks[at],n=info.order.filter(i=>isDone(marks[i])).length,p=info.painted[at];$('which').textContent=`Moment ${at+1}`;$('done').textContent=n==info.order.length?'All done. Thank you!':`${n} accepted, ${info.order.length-n} to go`;
+ $('state').textContent=m.faulty?'Faulty capture':isDone(m)?'Accepted':m.earlier?'Your earlier mark, to check again':m.pale?"Claude's painting, not accepted yet":m.L.at=='.'&&m.R.at=='.'&&!p?'Left blank for you to mark':'Changed, not accepted yet';
+ for(const s of['L','R'])for(const b of $(s).querySelectorAll('button'))b.setAttribute('aria-pressed',m[s].strip[here()]==b.dataset.v);
+ $('play').firstChild.data=playing?'Pause':'Play';$('faulty').setAttribute('aria-pressed',!!m.faulty);$('floor').setAttribute('aria-pressed',floorOn);$('under').setAttribute('aria-pressed',under);$('closename').textContent=under?'Feet, seen from below the floor':'Feet';$('paint').disabled=!p||m.pale;$('speed').firstChild.data='Speed: '+({1:'full',.5:'half',.25:'quarter'})[speed];draw()}
+// ---------- marking ----------
+const pending=new Set();let sending=false;
+function save(i){pending.add(i);flush()}
+async function flush(){if(sending)return;sending=true;$('saved').className='dim';$('saved').textContent='Saving…';
+ try{while(pending.size){const i=pending.values().next().value,m=marks[i];pending.delete(i);try{const r=await fetch('/mark/'+i,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({L:m.L,R:m.R,faulty:!!m.faulty,accepted:!!m.accepted})});if(!r.ok)throw 0}catch(e){pending.add(i);throw e}}
+  $('saved').textContent='Saved'}catch(e){$('saved').className='bad';$('saved').textContent='Not saved yet, retrying. Is label_contacts.py still running?';setTimeout(flush,2000)}finally{sending=false}}
+addEventListener('beforeunload',e=>{if(pending.size)e.preventDefault()});
+const put=(s,t)=>{const m=marks[at][s];m.strip=t;m.at=t[info.half]};
+const starts=t=>{const o=[];for(let k=1;k<t.length;k++)if(t[k]!=t[k-1])o.push(k);return o};
+const here=()=>Math.round(f)-(info.pad-info.half);
+function remember(){history.push(JSON.stringify(marks[at]));if(history.length>200)history.shift()}
+function touched(){const m=marks[at];m.pale=false;m.earlier=false}
+function say(t){$('hint').textContent=t}
+// resting at the yellow line, a state fills the whole stretch around it, back to the last change and on to the next.
+// Anywhere the playhead was put by hand, it starts there and holds until the next change.
+function mark(s,v){const n=2*info.half+1,k=Math.max(0,here());if(k>=n)return say('That is past the end of the strip. Move back to mark.');
+ const t=marks[at][s].strip;let a=k,e=k+1;while(e<n&&(t[e]=='.'||t[e]==t[e-1]))e++;if(resting)while(a>0&&(t[a-1]=='.'||t[a-1]==t[a]))a--;
+ remember();touched();put(s,t.slice(0,a)+v.repeat(e-a)+t.slice(e));say(`${s=='L'?'Left':'Right'} foot: ${NAMES[v]} ${!resting?'from here'+(e<n?' to the next change':' on'):a==0&&e==n?'for the whole strip':'for the whole stretch between changes'}`);save(at);ui()}
+function undo(){if(!history.length)return say('Nothing to undo on this clip.');marks[at]=JSON.parse(history.pop());say('Undone');save(at);ui()}
+function clearAll(){remember();const a=marks[at].accepted;marks[at]=blank();say('Cleared both feet. Undo brings them back.');save(at);ui()}
+function repaint(){if(!info.painted[at])return say(NAMES&&'This one was left blank on purpose.');remember();const m=fromPaint(at);m.pale=false;marks[at]=m;say("Back to Claude's painting. Undo returns to your marks.");save(at);ui()}
+function accept(){const m=marks[at];if(!m.faulty&&(m.L.at=='.'||m.R.at=='.'))return say('Mark both feet at the yellow line first, or press N to skip.');if(!m.faulty)for(const s of['L','R'])if(m[s].strip.includes('.'))return say(`Part of the ${s=='L'?'left':'right'} foot’s strip is still blank. Fill it, or press N to skip.`);m.pale=false;m.earlier=false;m.accepted=true;save(at);following()}
+// ---------- moving between clips ----------
+async function get(i){if(cache.has(i))return cache.get(i);const p=fetch('/mesh/'+i).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{const n=info.frames*6;return{id:i,a:new Float32Array(b,0,n),v:new Int16Array(b,n*4)}}).catch(e=>{cache.delete(i);throw e});cache.set(i,p);if(cache.size>8)cache.delete(cache.keys().next().value);return p}
+const nextOf=i=>{const o=info.order,p=o.indexOf(i);for(let k=1;k<=o.length;k++){const j=o[(p+k)%o.length];if(j!=i&&!isDone(marks[j]))return j}return null};
+async function go(i,back){say('');i=Math.max(0,Math.min(info.count-1,i));const t=++token;try{const p=await get(i);if(t!=token)return;if(!back&&mesh&&i!=at)trail.push(at);at=i;mesh=p;history=[];f=0;playing=true;once=true;resting=false;last=0;ui();const j=nextOf(i);if(j!=null)get(j).catch(()=>{})}catch(e){$('saved').className='bad';$('saved').textContent='Could not load. Is label_contacts.py still running?'}}
+function following(){const j=nextOf(at);if(j==null)ui();else go(j)}
+function back(){if(!trail.length)return say('This is the first clip you opened.');go(trail.pop(),true)}
+function toMoment(){playing=false;once=false;resting=true;f=info.pad;ui()}
+function tick(t){if(playing&&mesh){if(last)f+=(t-last)/10*speed;if(f>=info.frames-1){if(once){toMoment()}else f=0}ui()}last=t;requestAnimationFrame(tick)}
+function toggle(){playing=!playing;once=false;resting=false;ui()}
+function step(d){playing=false;once=false;resting=false;f=Math.max(0,Math.min(info.frames-1,Math.round(f)+d));ui()}
+for(const s of['L','R'])for(const[k,v]of Object.entries(KEYS[s])){const b=document.createElement('button');b.dataset.v=v;b.innerHTML=`<i style="background:${COL[v]}"></i>${NAMES[v]}<kbd>${k.toUpperCase()}</kbd>`;b.onclick=()=>mark(s,v);$(s).append(b)}
+const ACT={prev:back,skip:following,accept,play:toggle,moment:toMoment,speed(){speed=speed==1?.5:speed==.5?.25:1;ui()},floor(){floorOn=!floorOn;ui()},under(){under=!under;ui()},undo,paint:repaint,clear:clearAll,faulty(){remember();const m=marks[at];m.faulty=!m.faulty;m.pale=false;m.accepted=m.faulty;say(m.faulty?'Marked as a faulty capture. It will be left out.':'No longer marked as faulty');save(at);ui()}};
+for(const k in ACT)$(k).onclick=e=>{if(!info||!mesh)return;ACT[k]();e.currentTarget.blur()};
+addEventListener('keydown',e=>{if(!info||!mesh||e.target.id=='jump'||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
+ const A={' ':toggle,enter:accept,backspace:back,n:following,g:toMoment,s:ACT.speed,f:ACT.floor,v:ACT.under,u:undo,j:repaint,c:clearAll,b:ACT.faulty,arrowleft:()=>step(e.shiftKey?-5:-1),arrowright:()=>step(e.shiftKey?5:1)};
+ const s=k in KEYS.L?'L':k in KEYS.R?'R':null;if(s){if(!e.repeat)mark(s,KEYS[s][k])}else if(A[k]){if(!e.repeat||k.startsWith('arrow'))A[k]()}else return;e.preventDefault()});
+for(const c of[$('body'),$('close')]){let d=null;c.onpointerdown=e=>{d=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!d)return;turn-=(e.clientX-d[0])*.008;tilt=Math.max(-1.5,Math.min(1.5,tilt+(e.clientY-d[1])*.006));d=[e.clientX,e.clientY];draw()};c.onpointerup=c.onpointercancel=()=>d=null;c.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(4,zoom*Math.exp(-e.deltaY*.0015)));draw()},{passive:false})}
+{const c=$('line');let down=false,edge=null;
+ const frame=e=>{const r=c.getBoundingClientRect();return Math.max(0,Math.min(info.frames-1,Math.round((e.clientX-r.left-10)/(r.width-20)*(info.frames-1))))};
+ const near=e=>{const r=c.getBoundingClientRect(),y=e.clientY-r.top,s=y>=32&&y<63?'L':y>=66?'R':null;if(!s||!mesh)return null;const lo=info.pad-info.half,B=starts(marks[at][s].strip);let best=null,d=8;for(const k of B){const x=r.left+xOf(k+lo-.5,r.width),q=Math.abs(e.clientX-x);if(q<d){d=q;best=k}}if(best==null)return null;const i=B.indexOf(best);return{s,k:best,a:(B[i-1]??0)+1,b:(B[i+1]??2*info.half+1)-1,t:marks[at][s].strip}};
+ const move=e=>{const k=frame(e);playing=false;once=false;resting=false;f=k;if(edge){const q=Math.max(edge.a,Math.min(edge.b,k-(info.pad-info.half))),t=edge.t,L=t[edge.k-1],R=t[edge.k];f=q+info.pad-info.half;if(q!=edge.k||!marks[at].pale){put(edge.s,q<edge.k?t.slice(0,q)+R.repeat(edge.k-q)+t.slice(edge.k):t.slice(0,edge.k)+L.repeat(q-edge.k)+t.slice(q));if(marks[at][edge.s].strip!=t)touched()}}ui()};
+ c.onpointerdown=e=>{if(!mesh)return;down=true;edge=near(e);if(edge)remember();c.setPointerCapture(e.pointerId);move(e)};
+ c.onpointermove=e=>{if(down)move(e);else c.style.cursor=near(e)?'ew-resize':'pointer'};c.onpointerup=c.onpointercancel=()=>{if(down&&edge){if(marks[at][edge.s].strip==edge.t)marks[at]=JSON.parse(history.pop());else save(at)}down=false;edge=null;if(mesh)ui()}}
+$('jump').onchange=e=>{const i=parseInt(e.target.value);e.target.value='';e.target.blur();if(!(i>=1&&i<=info.count))return;if(info.order.includes(i-1))go(i-1);else say(`Moment ${i} was removed`)};
+addEventListener('resize',draw);
+// the browser can drop a 3D picture (sleep, a graphics reset): ask for it back and rebuild it
+function keep(id,set){const c=$(id);let slow;set(view(c));
+ c.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(slow);say('The browser dropped the 3D picture. Bringing it back…');slow=setTimeout(()=>say('The browser dropped the 3D picture. Reload the page to get it back. Your marks are saved.'),4000)});
+ c.addEventListener('webglcontextrestored',()=>{clearTimeout(slow);set(view(c));say('');draw()})}
+(async()=>{try{info=await(await fetch('/clips')).json()}catch(e){return $('which').textContent='Could not load the clips'}
+ if(!info.mesh)return $('which').textContent='Stop label_contacts.py (Control-C), start it again, then reload this page.';
+ const b=await(await fetch('/topology')).arrayBuffer();faces=new Uint16Array(b,0,(b.byteLength-V)/2);part=new Uint8Array(b,b.byteLength-V);
+ marks=info.labels.map((m,i)=>m||fromPaint(i));try{keep('body',d=>drawBody=d);keep('close',d=>drawFeet=d)}catch(e){return $('which').textContent='Could not draw: '+e.message}
+ requestAnimationFrame(tick);const i=info.order.find(i=>!isDone(marks[i]));go(i??0)})();
+</script></body></html>

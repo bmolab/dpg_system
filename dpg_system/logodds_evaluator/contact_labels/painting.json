@@ -1,0 +1,661 @@
+{
+ "note": "Contact painted with hindsight, for a person to check. Never tuned on, never a judge by itself.",
+ "blank": [
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4247.0#1",
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@3932.0#1",
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2602.0#1",
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@5661.0#1",
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3885.0#1",
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6228.0#1",
+  "Gaia_gaia_suit_1_walking_back_and_forth.npz@5333.0#0",
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12698.0#0",
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@4065.0#0",
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4243.0#0"
+ ],
+ "clips": {
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@10989.0#0": {
+   "L": "oooooooootttttttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccttttttttttttt",
+   "unsure": 0.932
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3863.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccttttttttttttttttttttttttttttttttttttttttooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.32
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12072.0#0": {
+   "L": "ooooooooddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.213
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4460.0#0": {
+   "L": "ddccccccccccccllllllloooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ooooooooooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccllllooooooooo",
+   "unsure": 0.355
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4247.0#0": {
+   "L": "oooooooooooooooooooooooooooooooooooooodddddddcccccccccccccccccccccccccccccccccccccccccclllloooooooooo",
+   "R": "oooooddddddcccccccccccccccccccccccccccccccccccllllooooooooooooooooooooooooooooooooooooooooodddddddddc",
+   "unsure": 0.499
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7704.0#0": {
+   "L": "cccccccccccccccccccccccccccccccccclllooooooooooooodddcccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "cttttttttttttttttttttttttttttcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllloo",
+   "unsure": 0.476
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@7538.0#0": {
+   "L": "cccccccccccccccccccccccccccccccccccccccccccclloooooooooootttttttttttttttttttttttttttttttttttttttttttt",
+   "R": "cccccccccccccccccccttttttttttttttttttttttttttcccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.71
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4212.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccccccc",
+   "unsure": 0.254
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3885.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooodddcccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.216
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2602.0#0": {
+   "L": "oooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccllllooooooooooooddccccccccccccccccllllllllooooooooo",
+   "unsure": 0.494
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6228.0#0": {
+   "L": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.01
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3511.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "tttttttttccccccccccccclllooooooooooooooooooooooooooooooooooooooooooooooooooooottttttttttttttttttttttt",
+   "unsure": 0.33
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6316.0#0": {
+   "L": "ooooooooooooodddccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccllllllllllllllllllllllooooooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.43
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@50987.0#0": {
+   "L": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooddddddddddddcccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooddddd",
+   "unsure": 0.333
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@7648.0#0": {
+   "L": "oooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctt",
+   "R": "cccccccccccccccccccccclllllllloooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.481
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@1335.0#0": {
+   "L": "ooooooooooooooooddddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.263
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@2718.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccttttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.317
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@36931.0#0": {
+   "L": "tcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 1.0
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3719.0#0": {
+   "L": "ttttttttttttttttttttttttoooooooooooooooooooooooooooooooooooooooooooooooooooooottttttttttttttttttttttc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.268
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@11528.0#0": {
+   "L": "oooddccccccccccccccccccllloooooooooooooooodddccccccccccccclloooooooooooooooooooooooooddcccccccccccccc",
+   "R": "ccccclllllllllooooooooooooooooooooooooooooooooooooddddddddccccccccccccccccccccccccccclllloooooooooooo",
+   "unsure": 0.642
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@3932.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.0
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@36532.0#0": {
+   "L": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.894
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6616.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.508
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@5661.0#0": {
+   "L": "cccccccccccccccccccccccccccccllllllllllllllooooooooooooodddcccccccccccccccccccccccccccccccccccccccccc",
+   "R": "oooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllooooooooooooo",
+   "unsure": 0.927
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@3744.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllooooooooooooooooooooooooooo",
+   "R": "ooooooooooooooooooooooooooooooooooddccccccccccccccclllooooooooooooooooooddccccccccccccccccccccccccccc",
+   "unsure": 0.363
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7294.0#0": {
+   "L": "oooddddccccccccccccclllooooooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccclloooooooooooooooooooooooooooooooooooooddcccccccccccccccttttttttttttttttttttoooo",
+   "unsure": 0.559
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4555.0#0": {
+   "L": "ooooooooooddcccccccccllooooooooddddddcccccccccclllllllloooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "oooooooooooootttoooooooooooooooooooooooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccc",
+   "unsure": 0.602
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5786.0#0": {
+   "L": "ccccccccccccccccccccccttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.277
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4533.0#0": {
+   "L": "lloooooooooooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.248
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@13880.0#0": {
+   "L": "ooooooooooooddddddddddccccccccccccccccccccccccccccccccccccccccccccccclllllloooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccccccccclllllooooooooooooooooooooooooooooooooooddddccccccccccccccccccccccccccccccccc",
+   "unsure": 0.435
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@10739.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllooooo",
+   "R": "ccttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 1.038
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4291.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "tttttttttcccccccccccccccccccccccccccccccccccccccccccccccccclloooooooooooooooooooooooooooooooooooooood",
+   "unsure": 0.302
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4243.0#0": {
+   "L": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooddclloooooddcccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccllllloooooooooooooooooooooddccclloooooooooooooooooooooooooooooooooo",
+   "unsure": 0.505
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@6659.0#0": {
+   "L": "llllllllooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccclllllllooooooooddccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.499
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@5447.0#0": {
+   "L": "oooooooddccccccccccccccccccccccccccccccllooooooooooooodddcccccccccccccccccccccccccccccctttttttttttttt",
+   "R": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooodddccccccccccc",
+   "unsure": 0.803
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@6151.0#0": {
+   "L": "tttttttttttttttttttcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccctttttttttttttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccc",
+   "unsure": 0.495
+  },
+  "Gaia_gaia_suit_1_walking_back_and_forth.npz@5333.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.0
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@3491.0#0": {
+   "L": "oooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccllllllllllllloooooooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.387
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5996.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccclllooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ooooooooooooooooooooooooooooooooooooooooooooooddddddccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.219
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@36317.0#0": {
+   "L": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 1.057
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2205.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccllllllooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooood",
+   "unsure": 0.261
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2456.0#0": {
+   "L": "oooooooooooooooooooooddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccclloooooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccc",
+   "unsure": 0.496
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7040.0#0": {
+   "L": "ooooooooooooooooooooooooooooooooooooooodddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttttttttttttccccccccccccccccccccccccccc",
+   "unsure": 0.362
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@3848.0#0": {
+   "L": "cccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllloooooooooooooooooooooooddcccccccccccccc",
+   "R": "ccccccccccccccccccccccllllllllllllloooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.482
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@53206.0#0": {
+   "L": "oooooooooooooooooooooooooooooooooooooooooooooooddddddddddddcccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.221
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@5411.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccclllllloooooooooooddcccccccccccllllloooooooddcccccccccccccccccc",
+   "R": "ccccclloooooooooooooooooooooddddddddddddcccccccccccccccllllllllllooooooooooooooooooooooootttttttttttt",
+   "unsure": 0.916
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12479.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllllllo",
+   "R": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccttttttttttttttttttttttttttcccccccccccccccccc",
+   "unsure": 0.817
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@5067.0#0": {
+   "L": "lllloooooooooooooooooooooooooooooooooooddccccccccccclllooooooooooooooooooooooooooooooooooooooooddcccc",
+   "R": "ccccccccccccccccccccccccccccccccccccclloooooooooooooooooooooooddccccccccccccccccccccccccccccclloooooo",
+   "unsure": 0.75
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5723.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttttttttt",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.188
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6416.0#0": {
+   "L": "ooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.379
+  },
+  "Gaia_gaia_suit_1_walking_back_and_forth.npz@3514.0#0": {
+   "L": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.396
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4145.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttt",
+   "unsure": 0.149
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@6135.0#0": {
+   "L": "ccccccccllllllllllllllloooooooooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccccccccccc",
+   "R": "dddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttttttttttttttttttttcccccccccc",
+   "unsure": 0.532
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@3185.0#0": {
+   "L": "ccccccllllllllllooooooooooodddddddddccccccclloooooooooooooooddccccccccccccccccccccccccccccllllloooooo",
+   "R": "cccccccccccccccllloooooooooddcccccccccccllllllllooooooooooddccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.837
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@52943.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttttttttttttttttttttt",
+   "unsure": 0.224
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@12698.0#0": {
+   "L": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+   "unsure": 0.834
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4247.0#1": {
+   "L": "oooooooooooooooooooooooooooooooooooooodddddddcccccccccccccccccccccccccccccccccccccccccclllloooooooooo",
+   "R": "oooooddddddcccccccccccccccccccccccccccccccccccllllooooooooooooooooooooooooooooooooooooooooodddddddddc",
+   "unsure": 0.499
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3927.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ooooooooooooooooooooooooooooooooooooooottttttttttttttttttttcccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.255
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@6312.0#0": {
+   "L": "ttttttttttttttttttttttttttttttttttttttccccccllooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.239
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@11257.0#0": {
+   "L": "llllooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccclll",
+   "R": "cccccccccccccccccccccccccccccccccccccccccccccccccclllloooooooooooooooooooooooooooooooooooddddddcccccc",
+   "unsure": 0.487
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2588.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccclllllloooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ccccccllloooooootttttttttttttttttooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.729
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@7783.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllooooooooooddccccccccccccccccccccccc",
+   "R": "ccccccccccccccllllllooooooooooooooooooooooooooooooodddccccccccccccccccccclllllloooooooooooooooooooooo",
+   "unsure": 0.467
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2744.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccllllloooooooooodddddccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooottttoooooooooooooooooooooooooooooooo",
+   "unsure": 0.35
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@3932.0#1": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.0
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@3738.0#0": {
+   "L": "dcccccccccccccccccccccccccccccccccccccccccccccccccccllooooooooooooooooooooooddccccccccccccccccccccccc",
+   "R": "ooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.328
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4042.0#0": {
+   "L": "tttttcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.109
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@2396.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllooooooo",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 1.05
+  },
+  "Gaia_gaia_suit_1_walking_back_and_forth.npz@4230.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.0
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@53120.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllooooooooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.137
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@2141.0#0": {
+   "L": "ccccccccccccccccccccclllooooooooooooooooooooooooooooooodddddccccccccccccccccccccccccccccccccccccccccc",
+   "R": "oooooddddddddddddddddccccccccccccccccccccccccccccccccccccccccccllloooooooooooooooddcccccccccccccccccc",
+   "unsure": 0.631
+  },
+  "Subject1_take6_beta_smpl_poses_rhipflexstat_100hz.npz@1543.0#0": {
+   "L": "oooooooooooooooooooooooooooooooooooooddddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.238
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@51300.0#0": {
+   "L": "oooooooooooooodddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccclllooooooooooooooooooooooooddddddccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.283
+  },
+  "Subject1_take9_beta_smpl_poses_rhipflexstat_100hz.npz@2602.0#1": {
+   "L": "oooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccllllooooooooooooddccccccccccccccccllllllllooooooooo",
+   "unsure": 0.494
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2519.0#0": {
+   "L": "oooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccclllllooooooooooooooooooooooooddcccccccccllloooooootttttttttttttttt",
+   "unsure": 0.711
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@51565.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.059
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4576.0#0": {
+   "L": "ooddccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooddcccccccllloooooodddcccccccccccccccc",
+   "R": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclloooooodddddcccccccclloooo",
+   "unsure": 0.669
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4506.0#0": {
+   "L": "llllooooooooodddccccccccccccccccccccccccccccccccllllllllllllllooooooooooddccccccccccccccccccccccccccc",
+   "R": "ooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.626
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@12819.0#0": {
+   "L": "ooooooooooooooooooooooooooooooddcccccccccccllooooooooooooooodddddddddddddddcccccccccccccllllllooooooo",
+   "R": "cccccccccccccccccccccccccccccccccccccccccclllllllllooooooooooooooooooooooooooooooooooooooooddcccccccc",
+   "unsure": 0.601
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@12941.0#0": {
+   "L": "oooooooooooooooooooooooooooooddcccccccccllooooooooooooooooooooooooooooooooooooooodddccccccccccccccccc",
+   "R": "ttttttttttttttttttttttttttttttttttttttttttccccccccccccccccccccccccccclloooooooooodddddddddddddddddddd",
+   "unsure": 0.767
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@13299.0#0": {
+   "L": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "oooooooooooooooooooooooottttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttooooooo",
+   "unsure": 1.221
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@5661.0#1": {
+   "L": "cccccccccccccccccccccccccccccllllllllllllllooooooooooooodddcccccccccccccccccccccccccccccccccccccccccc",
+   "R": "oooooooooooooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllooooooooooooo",
+   "unsure": 0.927
+  },
+  "Subject6_take10_spin_beta_smpl_poses_rhipflexstat.npz@2428.0#0": {
+   "L": "ttttttttttttttttttttccccccccccccccccccccccccccctttttttttttttttttttttttttttccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccttttttttttttttttttttttttttt",
+   "unsure": 0.665
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5931.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.079
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3691.0#0": {
+   "L": "cccccccccccccccccccccccccccccccllllooooooddddcccccccccccccccccccccccccccllloooooooddccclloooooooooooo",
+   "R": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooodddddccccccccccccc",
+   "unsure": 0.693
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@4065.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "oooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccttttttttttttttttttc",
+   "unsure": 0.494
+  },
+  "Subject4_take2_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4015.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "dddddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.478
+  },
+  "Subject3_take4_beta_smpl_poses_rhipflexstat.npz@11879.0#0": {
+   "L": "ooooooooooooooooddccccccccccccccclllllooooooooooooddddddddddddccccccllooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccllllllllooooooooooooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccccc",
+   "unsure": 0.576
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@6893.0#0": {
+   "L": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllll",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.087
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@3885.0#1": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooodddcccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.216
+  },
+  "Subject3_take2_beta_smpl_poses_rhipflexstat.npz@12429.0#0": {
+   "L": "ooooooooooooddddcccccccccccccccccccccccccccccccccccccccclllooooooooooooooooooooooooooooooodddddcccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
+   "unsure": 0.538
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@4167.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccllllllllllllllllllllllllllooooooooooooooooooooooooooooooooooooooooooodddddddd",
+   "unsure": 0.352
+  },
+  "Subject5_take2_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4176.0#0": {
+   "L": "oooooooooooooooooodddddcccccccccccccccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccccccclllllooooooooooooooooooooooooooooooooooooooooooooooooddddddccccccccccccccccccc",
+   "unsure": 0.375
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5846.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccclllloooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.193
+  },
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@4068.0#0": {
+   "L": "ttttttttttttttttttttoooooooooooooooooooooooooooooooooooooooooooooooooodddddddddddddddddcccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.32
+  },
+  "Subject4_take13_beta_smpl_poses_aligned_rhipflexstat_beta_chestfix.npz@4974.0#0": {
+   "L": "ooooooooddccccccccccccclllllllllllllllllllloooooooooooooooooodddccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccclloooooddcccccccccccccccccccccccccccccccccccclllloooooooooooooooooddcccccccc",
+   "unsure": 0.904
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@53308.0#0": {
+   "L": "ccccccccccccccccccccccccccccttttttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.238
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@6228.0#1": {
+   "L": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.01
+  },
+  "Subject6_take6_armbandloss_beta_smpl_poses_rhipflexstat.npz@5547.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllllllllllllllllllooooooooooooooooo",
+   "R": "ooooooooooooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.298
+  },
+  "Subject7_take_naatadavu_a_beta_smpl_poses_rhipflexstat_vc.npz@5359.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.373
+  },
+  "Subject7_take_kuthadavu_slow_and_fast_a_beta_smpl_poses_rhipflexstat_vc.npz@7489.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "llllooooooooooooooooooooooooooooooooooooddddddddddddddccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.357
+  },
+  "Subject7_take_jathiswaram_a_beta_smpl_poses_rhipflexstat_vc.npz@19581.0#0": {
+   "L": "ccccccllllllllllllllooooooooooooooooooooooooooooooooooooooooooooooooooddccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllllooooooooooooo",
+   "unsure": 0.325
+  },
+  "Subject7_take_padam_a_beta_smpl_poses_rhipflexstat_vc.npz@11391.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.132
+  },
+  "Subject7_take_jathiswaram_a_beta_smpl_poses_rhipflexstat_vc.npz@21474.0#0": {
+   "L": "ccccccccccccccttttttttttttttttttttcccccccccccccccccccccccccccccccccctttttttttttttttttttcccccccccccccc",
+   "R": "ooooooooooooooddccccccccccccccccccccllooooooooooooooooooooooooooooooddccccccccccccccccccclloooooooooo",
+   "unsure": 0.449
+  },
+  "Subject7_take_naatadavu_a_beta_smpl_poses_rhipflexstat_vc.npz@6088.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.21
+  },
+  "Subject7_take_kuthadavu_slow_and_fast_a_beta_smpl_poses_rhipflexstat_vc.npz@7219.0#0": {
+   "L": "cclllloooooddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "cclllloooooddddcccccccccccccccccccccccccccccclloooooooooooooooooooooooooooooooooooddddddddccccccccccc",
+   "unsure": 0.534
+  },
+  "Subject7_take_padam_a_beta_smpl_poses_rhipflexstat_vc.npz@11614.0#0": {
+   "L": "cccccccccccccccccccccccccccccccccccccccccccclllllllloooooooooooooooooooottttttttttttttttttttttccccccc",
+   "R": "oooooooooooooooooooooooootttttttttttttttttttccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.361
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@11347.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.228
+  },
+  "Subject6_take12_beta_smpl_poses_rhipflexstat.npz@37549.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.02
+  },
+  "Subject5_take4_steps_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@1242.0#0": {
+   "L": "oooooooooooooooodddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllooooooooooooooooo",
+   "R": "ccccccccccccccctttttttttttttcccllooooooooooooooooooooooooooooooooooooooooooooooooddcccccccccccccccccc",
+   "unsure": 0.734
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@2325.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooodddcccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.12
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@31492.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.0
+  },
+  "Subject5_take1_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@2781.0#0": {
+   "L": "oooooooooooooooooooddddddddddddddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
+   "R": "ccccccccccccccccccccccccccccccccccccccccclllllllllllllllllooooooooooooooooooooooooooooooooooooooooodd",
+   "unsure": 0.311
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@65755.0#0": {
+   "L": "ccccccccccccccccccccccccccccttttttttttttttttttttttttttttccccccccccccccccccccccccccccccccttttttttttttt",
+   "R": "loooooooooooooooooodddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.566
+  },
+  "Subject5_take3_elements_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@11512.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccclllllllooooooooooooooooooooooooooooooooooooooooooooo",
+   "R": "ooooooooooooooooooooooooooooooodddddddddddddddddddccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.228
+  },
+  "Subject10_take5_beta_smpl_poses_aligned.npz@4188.0#0": {
+   "L": "cccccccccccccccccccccccclloooooooooooooooooooooooooooooooooooooddcccccccccccccccccccccccccccccccccccc",
+   "R": "cccccclllllllllllloooooooooooooooooddcccccccccllloooooooddccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.661
+  },
+  "Subject6_take1_beta_smpl_poses_rhipflexstat.npz@23415.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttt",
+   "R": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooddddddddddddcccccccccccccccccccccccccccccccc",
+   "unsure": 0.154
+  },
+  "Subject10_take1_beta_smpl_poses_aligned.npz@9973.0#0": {
+   "L": "ccccccccccccccccccccccccccccccclloooooooodddddccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ttttttttccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.335
+  },
+  "Subject6_take11_beta_smpl_poses_rhipflexstat.npz@44386.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccctttttttttttttttttt",
+   "unsure": 0.161
+  },
+  "Subject6_take5_beta_smpl_poses_rhipflexstat.npz@921.0#0": {
+   "L": "ooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccllllllllllllllllooooooooooooooooooooott",
+   "R": "ccccccccccccllooooooooooooooooooooooooooooooooooooooooodddddddccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.487
+  },
+  "Subject5_take5_hands_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@4124.0#0": {
+   "L": "cccccccccccccccccccccccccccccccccccccccccllloooooooooooooooooooooodddcccccllooooooooooooooooooooooooo",
+   "R": "oooddccccllllooooooooooooooooooooooooooooooooooooooooodddcccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.673
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@66082.0#0": {
+   "L": "ooooooooooooooooddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccllllllooooooooooooooooooooooooooodddddccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.278
+  },
+  "Subject10_take4_House_Dance_Jack_in_a_box_beta_smpl_poses_aligned.npz@6993.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllloooooooooooooooooooooooooo",
+   "R": "cccccccclllllooooooooooooooooooooootttttttttttoooooooooooooooooooooooooooooooooddddddddccccccccccccll",
+   "unsure": 0.67
+  },
+  "Subject6_take2_stop_beta_smpl_poses_rhipflexstat.npz@35431.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccclllllllloooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.481
+  },
+  "Subject2_take3_beta_armfix_smpl_poses_aligned_rhipflexstat_100hz.npz@22027.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+   "unsure": 0.0
+  },
+  "Subject5_take6_smpl_poses_rhipflexstat_beta_yaw_100hz.npz@8398.0#0": {
+   "L": "ooooooddccccccccccccccccccccccccllooooooooooooooooooooooooooooooooooooooooooodddddddccccccccccccccccc",
+   "R": "cccccccccccccccccccccccccccccccccccccccccccccccccccccclloooooooooooooooooooooddccccccccccccccccccccll",
+   "unsure": 0.631
+  },
+  "Subject2_take1_beta_smpl_poses_rhipflexstat_100hz.npz@30839.0#0": {
+   "L": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "R": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "unsure": 0.092
+  }
+ },
+ "later": [],
+ "removed": [
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3863.0#0",
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3511.0#0",
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3719.0#0",
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@5447.0#0",
+  "Gaia_gaia_suit_1_walking_back_and_forth.npz@5333.0#0",
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@5067.0#0",
+  "Gaia_gaia_suit_1_walking_back_and_forth.npz@3514.0#0",
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@3927.0#0",
+  "Gaia_gaia_suit_1_walking_back_and_forth.npz@4230.0#0",
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@4167.0#0",
+  "Gaia_Gaia_realtime_suit_2_test_1_walking_and_side_steps.npz@4068.0#0"
+ ]
+}
