@@ -2173,7 +2173,17 @@ class SMPLTorqueNode(SMPLNode):
         
         # Contact Method Selection
         self.contact_method_prop = self.add_option('contact_method', widget_type='combo', default_value='logodds_valved')
-        self.contact_method_prop.widget.combo_items = ['logodds', 'logodds_valved', 'stability_v2']
+        self.contact_method_prop.widget.combo_items = ['logodds', 'logodds_valved', 'support_balance', 'shared_body', 'stability_v2']
+        self.impact_caution_prop = self.add_option(
+            'impact_caution', widget_type='drag_float', default_value=0.5, min=0.0, max=1.0,
+            tooltip='support_balance and shared_body: how far to distrust tracker jiggle just after a hard contact (0 = off)')
+        self.carry_speed_prop = self.add_option(
+            'carry_speed', widget_type='drag_float', default_value=1.0, min=0.0, max=5.0,
+            tooltip='support_balance: a part moving this fast (m/s) carries only half its share and the rest is left unassigned (0 = always assign all the weight). shared_body: the same, except for the feet')
+        self.tracker_place_prop = self.add_option(
+            'tracker_place', widget_type='combo', default_value='right_thigh',
+            tooltip='shared_body only: where the root tracker is worn. right_thigh (the archive takes) also corrects the body rising when that leg lifts; use belt for a tracker on a belt')
+        self.tracker_place_prop.widget.combo_items = ['right_thigh', 'belt']
 
         self.enable_body_contacts_prop = self.add_option('enable_body_contacts', widget_type='checkbox', default_value=False)
 
@@ -2223,6 +2233,10 @@ class SMPLTorqueNode(SMPLNode):
         # extreme movement, and trans tolerates filtering far better than
         # pose. 0 = trans follows smooth_input_window (legacy).
         self.smooth_trans_window_ms_prop = self.add_property('smooth_trans_window_ms', widget_type='drag_float', default_value=50.0)
+        self.smooth_trans_mode_prop = self.add_option(
+            'smooth_trans_mode', widget_type='combo', default_value='average',
+            tooltip='average: plain mean of the window, runs half a window late. line_fit: no lag at steady speed; use a window of about 120 ms')
+        self.smooth_trans_mode_prop.widget.combo_items = ['average', 'line_fit']
         self.zmp_sg_window_prop = self.add_property('zmp_sg_window', widget_type='drag_int', default_value=0)
         # Savitzky-Golay acceleration window in ms (fps-scaled), replacing the
         # old acc_smooth_window frame count. A frame count changes duration
@@ -2493,6 +2507,9 @@ class SMPLTorqueNode(SMPLNode):
                 floor_tolerance=self.floor_tol_prop() if hasattr(self, 'floor_tol_prop') else 0.15,
 
                 contact_method=self.contact_method_prop() if hasattr(self, 'contact_method_prop') else 'logodds_valved',
+                support_impact_caution=self.impact_caution_prop(),
+                support_carry_speed=self.carry_speed_prop(),
+                tracker_place=self.tracker_place_prop(),
                 
 
                 world_frame_dynamics=self.world_frame_dynamics_prop() if hasattr(self, 'world_frame_dynamics_prop') else False,
@@ -2504,6 +2521,7 @@ class SMPLTorqueNode(SMPLNode):
                 com_acc_beta=self.com_acc_beta_prop() if hasattr(self, 'com_acc_beta_prop') else 0.8,
                 smooth_input_window=self.smooth_input_window_prop() if hasattr(self, 'smooth_input_window_prop') else 0,
                 smooth_trans_window_ms=self.smooth_trans_window_ms_prop() if hasattr(self, 'smooth_trans_window_ms_prop') else 0.0,
+                smooth_trans_mode=self.smooth_trans_mode_prop(),
                 zmp_sg_window=self.zmp_sg_window_prop() if hasattr(self, 'zmp_sg_window_prop') else 0,
 
                 # Coherence gate / adaptive front-end (popping response)

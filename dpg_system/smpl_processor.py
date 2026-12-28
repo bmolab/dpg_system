@@ -464,7 +464,21 @@ class SMPLProcessingOptions:
     floor_height: float = 0.0
     floor_tolerance: float = 0.15
 
-    contact_method: str = 'logodds_valved'  # 'logodds' or 'logodds_valved'
+    # 'logodds', 'logodds_valved', 'stability_v2', 'support_balance' (total
+    # load from the body's acceleration, shared by balance; contact_support.py)
+    # or 'shared_body' (slow capture errors taken out of the pose and position,
+    # contact from whichever story explains the motion; contact_shared_body.py)
+    contact_method: str = 'logodds_valved'
+    # support_balance and shared_body: 0-1, how far to distrust the root tracker's
+    # acceleration just after a hard contact, when it rings on its belt
+    support_impact_caution: float = 0.5
+    # support_balance: speed in the room (m/s) at which a joint is only half
+    # believed to carry its share; the rest stays unassigned. 0 = off, all
+    # the weight physics asks for is always given to something.
+    support_carry_speed: float = 1.0
+    # shared_body only: where the root tracker is worn. 'right_thigh' (archive
+    # takes) also corrects the rise of the whole body when that leg lifts.
+    tracker_place: str = 'right_thigh'
 
     enable_body_contacts: bool = False   # Extend contact detection to knees, elbows, head, pelvis
     
@@ -531,6 +545,11 @@ class SMPLProcessingOptions:
     # smooth_input_window / adaptive_frontend_trans_window. When set (>0) it
     # supersedes both for trans in every mode (streaming and batch).
     smooth_trans_window_ms: float = 0.0
+    # How that window is used. 'average' = plain mean, which runs half a window
+    # late. 'line_fit' = least-squares line, read off at the newest frame: no
+    # lag at steady speed, but it needs a longer window for the same calm
+    # (120 ms is about as calm as a 50 ms average).
+    smooth_trans_mode: str = 'average'
     zmp_sg_window: int = 0             # SG derivative window for ZMP acceleration (0 = off/use One Euro chain, 11+ = SG window).
                                        # When enabled, gets acceleration directly from COM position via Savitzky-Golay
                                        # 2nd derivative, bypassing the noisy pos→vel→acc finite difference chain.
@@ -3159,13 +3178,17 @@ class SMPLProcessor:
     # Predefined multi-anchor patches.
 
 
-    def _compute_probabilistic_contacts_logodds(self, F, J, world_pos, options, enable_valving=False):
+    def _compute_probabilistic_contacts_logodds(self, F, J, world_pos, options, enable_valving=False,
+                                                 support_balance=False):
         """Log-odds continuous contact estimation.
         
         Uses additive log-odds accumulation with temporal decay.
         No state machine, no vetoes — continuous intensity output.
         When enable_valving=True, cross-stream context is used to
         adjust stream contributions (data-driven rules).
+        When support_balance=True the same evidence goes through
+        SupportBalanceEstimator, which sets the total load from the body's
+        acceleration. It keeps its own state, apart from the log-odds one.
         """
         from dpg_system.contact_logodds import (
             LogOddsContactEstimator, LogOddsContactOptions, ALL_GROUPS
@@ -3334,13 +3357,38 @@ class SMPLProcessor:
         else:
             prev_grav_2d = None
 
-        result = self._logodds_estimator.process_frame(
-            pos, com, com_vel, com_acc,
-            floor_h, dt, lo_opts,
-            raw_com_acc=getattr(self, '_raw_com_acc', None),
-            surface_dists=surface_dists,
-            gravity_torque_vecs=prev_grav_2d,
-        )
+        if support_balance:
+            shared = getattr(self, '_shared_body', None)
+            if shared is not None:
+                lo_opts.up_axis = 1   # the body is always y up by now
+            from dpg_system.contact_support import (
+                SupportBalanceEstimator, SupportBalanceOptions)
+            if getattr(self, '_support_estimator', None) is None:
+                self._support_estimator = SupportBalanceEstimator(
+                    self.framerate, self.total_mass_kg,
+                    self._logodds_estimator.structural_stream.evaluator)
+            estimator = self._support_estimator
+            # This frame's CoM; the log-odds path uses the previous frame's
+            result = estimator.process_frame(
+                pos, np.asarray(self.prob_prev_com), com_vel, com_acc,
+                floor_h, dt, lo_opts,
+                surface_dists=surface_dists,
+                gravity_torque_vecs=prev_grav_2d,
+                sb=SupportBalanceOptions(
+                    impact_caution=options.support_impact_caution,
+                    doubt_speed=options.support_carry_speed),
+                stories=None if shared is None else shared.stories,
+                body_acc=None if shared is None else shared.body_acc,
+            )
+        else:
+            estimator = self._logodds_estimator
+            result = estimator.process_frame(
+                pos, com, com_vel, com_acc,
+                floor_h, dt, lo_opts,
+                raw_com_acc=getattr(self, '_raw_com_acc', None),
+                surface_dists=surface_dists,
+                gravity_torque_vecs=prev_grav_2d,
+            )
         
         # Store pressure for the stab_press path
         self._stability_computed_pressure = result.pressure_array
@@ -3353,7 +3401,7 @@ class SMPLProcessor:
         
         # Forward the structural stream's FE result for frame_eval outputs
         # (ZMP, forces, necessity, support polygon)
-        struct_fe = getattr(self._logodds_estimator.structural_stream,
+        struct_fe = getattr(estimator.structural_stream,
                             'last_eval_result', None)
         self._frame_eval_result = struct_fe
         
@@ -7424,6 +7472,48 @@ class SMPLProcessor:
                 return False
         return True
 
+    def _shared_body_correct(self, pose_data, trans_data, effort_pose_data, options):
+        """Show the shared-body model this frame and return the same data with
+        its slow capture errors removed (root rotation and position only)."""
+        from dpg_system.contact_shared_body import SharedBodyModel
+        key = (options.tracker_place, float(self.framerate), id(self.skeleton_offsets))
+        model = getattr(self, '_shared_body', None)
+        if model is None or self._shared_body_key != key:
+            model = self._shared_body = SharedBodyModel(
+                self.skeleton_offsets, self.framerate, options.tracker_place)
+            self._shared_body_key = key
+
+        trans_in, _, quats = self._prepare_trans_and_pose(pose_data, trans_data, options)
+        pose = np.array(pose_data, dtype=np.float64)
+        trans = np.array(trans_data, dtype=np.float64)
+        F = len(quats)
+        if trans.size < 3 * F or len(trans_in) != F:
+            return pose_data, trans_data, effort_pose_data
+        # raw coordinates to y up: positions by B, rotations by C
+        B = np.eye(3) if self.perm_basis is None else self.perm_basis
+        C = np.eye(3) if self.perm_basis_rot is None else self.perm_basis_rot
+        if options.input_up_axis == 'Z':
+            to_y = np.array([[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]])
+            B, C = to_y @ B, to_y @ C
+        back = np.linalg.inv(B)
+        effort = None if effort_pose_data is None else np.array(effort_pose_data, dtype=np.float64)
+        size = 4 if options.input_type == 'quat' else 3
+        wxyz = size == 4 and options.quat_format == 'wxyz'
+        t_rows = trans.reshape(F, -1)
+        for f in range(F):
+            left, right, place = model.process(quats[f], trans_in[f], options.floor_height)
+            t_rows[f, :3] = back @ place
+            for p in (pose, effort):
+                if p is None:
+                    continue
+                root = p.reshape(F, -1)[f, :size]
+                if not np.isfinite(root).all():
+                    continue
+                r = R.from_rotvec(root) if size == 3 else R.from_quat(np.roll(root, -1) if wxyz else root)
+                r = R.from_matrix(C.T @ left @ C @ r.as_matrix() @ right)
+                root[:] = r.as_rotvec() if size == 3 else np.roll(r.as_quat(), 1) if wxyz else r.as_quat()
+        return pose, trans, effort
+
     def process_frame(self, pose_data, trans_data, options, effort_pose_data=None):
         """
         Process a single frame or batch of frames.
@@ -7440,6 +7530,13 @@ class SMPLProcessor:
             self.skeleton_offsets = self._compute_skeleton_offsets()
             self.reset_physics_state()  # Prevent torque spikes from geometry change
         
+        # --- Shared body: slow capture errors out, before anything else ---
+        if options.contact_method == 'shared_body':
+            pose_data, trans_data, effort_pose_data = self._shared_body_correct(
+                pose_data, trans_data, effort_pose_data, options)
+        else:
+            self._shared_body = None
+
         # --- Coherence gate (opt-in): compute ONCE per frame from the RAW
         # pose (before any smoothing), then reuse at the adaptive-effort EMA
         # alpha_max lift and (if enabled) the adaptive front-end filter.
@@ -7511,6 +7608,11 @@ class SMPLProcessor:
             trans_win = max(2, int(round(trans_ms / 1000.0 * self.framerate)))
         else:
             trans_win = win
+        trans_kernel = None   # weights by age, newest first; None = plain mean
+        if getattr(options, 'smooth_trans_mode', 'average') == 'line_fit' and trans_win >= 3:
+            age = np.arange(trans_win, dtype=np.float64)
+            mid = age.mean()
+            trans_kernel = 1.0 / trans_win + mid * (mid - age) / np.sum((age - mid) ** 2)
 
         if win >= 2 or trans_win >= 2:
             pose_data = np.array(pose_data, dtype=np.float64)
@@ -7559,7 +7661,11 @@ class SMPLProcessor:
                 if ring['trans_buf'] is not None:
                     ring['trans_buf'][ring['trans_idx']] = t_flat
                     ring['trans_idx'] = (ring['trans_idx'] + 1) % trans_win
-                    trans_data = np.mean(ring['trans_buf'], axis=0).reshape(trans_data.shape)
+                    if trans_kernel is None:
+                        trans_data = np.mean(ring['trans_buf'], axis=0).reshape(trans_data.shape)
+                    else:
+                        newest_first = (ring['trans_idx'] - 1 - np.arange(trans_win)) % trans_win
+                        trans_data = (trans_kernel @ ring['trans_buf'][newest_first]).reshape(trans_data.shape)
             else:
                 # Batch mode: causal moving average with edge padding
                 F_in = pose_data.shape[0] if pose_data.ndim >= 2 else 1
@@ -7582,7 +7688,11 @@ class SMPLProcessor:
                     if trans_win >= 2:
                         t2d = trans_data.reshape(F_in, -1)
                         t_pad = np.concatenate([np.tile(t2d[0:1], (trans_win - 1, 1)), t2d], axis=0)
-                        trans_data = np.mean(sliding_window_view(t_pad, trans_win, axis=0), axis=-1).reshape(trans_data.shape)
+                        t_view = sliding_window_view(t_pad, trans_win, axis=0)
+                        if trans_kernel is None:
+                            trans_data = np.mean(t_view, axis=-1).reshape(trans_data.shape)
+                        else:
+                            trans_data = (t_view @ trans_kernel[::-1]).reshape(trans_data.shape)
         
         # Prepare Data (Reshape, Permute, Convert)
         trans_data, pose_data_aa, quats = self._prepare_trans_and_pose(
@@ -7673,6 +7783,11 @@ class SMPLProcessor:
         
         
         # --- Contact Method Selection ---
+        # Coming back to support_balance after another method, its motion history
+        # is stale and would read as a jump, so it starts afresh.
+        if options.contact_method != getattr(self, '_last_contact_method', None):
+            self._support_estimator = None
+        self._last_contact_method = options.contact_method
         if options.contact_method == 'stability_v2':
              contact_probs_fusion = self._compute_probabilistic_contacts_stability_v2(
                   F, world_pos.shape[1], world_pos, options
@@ -7680,6 +7795,11 @@ class SMPLProcessor:
         elif options.contact_method == 'logodds':
              contact_probs_fusion = self._compute_probabilistic_contacts_logodds(
                   F, world_pos.shape[1], world_pos, options
+             )
+        elif options.contact_method in ('support_balance', 'shared_body'):
+             contact_probs_fusion = self._compute_probabilistic_contacts_logodds(
+                  F, world_pos.shape[1], world_pos, options, enable_valving=True,
+                  support_balance=True
              )
         elif options.contact_method == 'logodds_valved':
              contact_probs_fusion = self._compute_probabilistic_contacts_logodds(
@@ -7703,7 +7823,7 @@ class SMPLProcessor:
         inferred_floor = self._update_adaptive_floor(
             world_pos, tips, working_probs, options)
         
-        if options.contact_method in ('logodds', 'logodds_valved'):
+        if options.contact_method in ('logodds', 'logodds_valved', 'support_balance', 'shared_body'):
             # Unified/equilibrium: use the method's own pressure directly.
             # Skip both frame_eval and legacy pipelines — they are redundant
             # and cause oscillation artifacts.
@@ -7965,7 +8085,9 @@ class SMPLProcessor:
         # LogOdds: the accumulator handles on/off transitions, but the
         # pressure distribution (force share via XCoM lever) is stateless
         # and needs smoothing to prevent gravity torque flicker.
-        _skip_smoothing = False
+        # support_balance and shared_body smooth their own loads; the rate
+        # clamp below would stretch a landing over 200 ms or more.
+        _skip_smoothing = options.contact_method in ('support_balance', 'shared_body')
         
         if not _skip_smoothing:
             if options.contact_method in ('logodds', 'logodds_valved'):

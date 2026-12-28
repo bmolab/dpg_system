@@ -80,6 +80,9 @@ dpg_system/*.png
 dpg_system/*.otf
 dpg_system/*.ttc
 dpg_system/*.json
+# The numbers behind smpl_torque's 'shared_body' contact method: small tables,
+# no capture data. The method cannot run without them.
+!dpg_system/contact_shared_body.json
 dpg_system/*.txt
 
 # Patches directory (user patch files)
