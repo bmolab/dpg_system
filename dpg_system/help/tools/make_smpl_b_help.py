@@ -79,8 +79,10 @@ The root translation. Without it the body has no motion through space, so
 dynamic torque is only what the limbs do relative to the root.
 
 config:
-Betas, gender and total mass, from smpl_beta_editor. The mass matters directly - 
-every torque scales with it.
+Betas, gender and total mass, from smpl_beta_editor or video_to_betas. The mass matters directly - every torque scales with it. The body's segments add up to exactly this mass, whatever the betas.
+
+total_mass (option):
+The body's mass in kilograms, 75 by default. A 'total_mass' arriving in config replaces it.
 
 reset_state:
 Clear everything carried from frame to frame, so the next frame starts fresh. Use it when a new take begins.
@@ -198,7 +200,7 @@ trans:
 The root's captured translation, which a driven root follows.
 
 config:
-The SMPL config dictionary: frame rate, gender and betas (body shape). A change rebuilds the body.
+The SMPL config dictionary: frame rate, gender, betas (body shape) and total_mass. A change rebuilds the body.
 
 weights:
 Per-joint blend, from ragdoll_blend_ui.
@@ -231,7 +233,7 @@ gravity:
 A multiplier on real gravity. 1 by default.
 
 total_mass:
-The body's mass in kilograms. 75 by default.
+The body's mass in kilograms, 75 by default. The segments add up to exactly this. A change rebuilds the body. A 'total_mass' arriving in config replaces it.
 
 limit_stiffness:
 A multiplier on the springs that hold each joint inside its range. 1 by default.

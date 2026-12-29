@@ -5,7 +5,7 @@ from dpg_system.smpl_processor import SMPLProcessor
 from dpg_system.smpl_ragdoll import RagdollParams
 from dpg_system.smpl_bullet import BulletRagdollSim
 HERE=os.path.join(ROOT, 'dpg_system'); FR=60.0
-proc=SMPLProcessor(framerate=FR, betas=np.zeros(10), gender='neutral', total_mass_kg=75.0, model_path=HERE)
+proc=SMPLProcessor(framerate=FR, betas=np.zeros(10), gender='neutral', total_mass_kg=75.0, model_path=HERE, exact_mass=True)
 p_=RagdollParams(); p_.dt=1/FR; p_.floor_enable=False
 def run(trans_fn, secs=4.0):
     sim=BulletRagdollSim(proc); sim.set_free_joints([16,18,20]); sim.set_root_free(False)

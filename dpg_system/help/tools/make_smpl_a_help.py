@@ -269,41 +269,43 @@ scanned population differ from the average, so each one changes several
 proportions at once. 0 is the average body; the sliders run from -5 to 5.
 
 The names on the first few sliders are rough guides to what each one does:
-size, weight, arm ratio, leg ratio, and so on. Check by eye. Note that a
-POSITIVE beta_0 makes this body SMALLER: at 2, the thigh is about 8 percent
-shorter than at 0, and at -2 about 8 percent longer.
+size, weight, arm ratio, leg ratio, and so on. Check by eye. Note that beta_0 runs opposite ways: a POSITIVE beta_0 makes the female and neutral bodies LARGER (at 2, the thigh is about 10 percent longer than at 0) but the male body SMALLER (about 8 percent shorter).
 
 GENDER:
-male, female or neutral - which body model to use. Only the male and female
-SMPL-H models are installed here, and for the limb lengths this node works
-out, neutral uses the male model.
+male, female or neutral - which body model to use. Betas only mean something for the model they were made with, so the same numbers give a different body in each. VIBE's betas are neutral. If the neutral SMPL-H model is not installed, the male one is used and a note is printed.
 
 WHAT IT SENDS:
 All three outlets send whenever anything changes, and again when the patch
 opens.
 
-config is a dictionary with 'betas' (the ten numbers) and 'gender'. It is
+config is a dictionary with 'betas' (the ten numbers), 'gender' and 'total_mass'. It is
 what smpl_torque, floor_zero and the other SMPL nodes take on their config
-inlets. It does not carry the mass.
+inlets.
 
 betas is the ten numbers on their own.
 
 limb_lengths is a dictionary: 'lengths' (bone lengths in metres - upper_leg,
 lower_leg, upper_arm, lower_arm, foot, hand, collar, neck, head, the spine
 segments, pelvis_width, shoulder_width), 'masses' (per segment, from
-total_mass and the shape), 'offsets', and 'total_mass_scaled' (total_mass
-adjusted for the first two betas). mgl_body and tracker_root_inference take
+total_mass), 'offsets', and 'total_mass_scaled' (the same as
+total_mass). mgl_body and tracker_root_inference take
 it on their 'limb_lengths' inlets.
 
-total_mass, in kilograms, is used only for limb_lengths.
+total_mass, in kilograms, goes out in config and is used for limb_lengths. The betas do not change it. In smpl_torque, smpl_ragdoll and smpl_resist the segments add up to exactly this mass; the 'masses' in limb_lengths use a lighter trunk and add up to about 79% of it.
 
 CHANGING WEIGHT WITHOUT CHANGING BONES:
+Under total_mass the node shows the weight and height of the shape as it stands, worked out from its volume (at 985 kg per cubic metre). It follows every slider. total_mass is the weight you want, and does not change by itself.
+
+'solve weight' brings the shape to total_mass: it moves beta_1 and refits the others, so the major bones and the height stay as they were. Betas from a video usually get the bones right and the girth too close to average, and this is the quickest cure.
+
+beta_1 is the weight beta, and NEGATIVE is heavier, in all three models.
+
 'solve β1' sets the weight beta (beta_1) to 'solve_target β1' while keeping
 the major bone lengths where they were: it re-fits the other nine betas to
 hold them. The first solve remembers the betas at that moment as its
 reference, and later solves start from the same reference, so repeated
 solves do not drift. 'clear solve ref' forgets it - and so do reset, load,
-and new betas arriving. The 'solve_reg' option sets how strongly the other
+a change of gender, and new betas arriving. The 'solve_reg' option sets how strongly the other
 betas are held near the reference while fitting.
 
 SAVING:
@@ -335,13 +337,16 @@ Set every beta to 0. Gender and mass are left alone.
 save / load:
 Store a body, and bring it back.
 
+solve weight:
+Give the shape the weight in total_mass, as above. It shares its reference with 'solve β1'.
+
 solve_target β1 / solve β1 / clear solve ref:
 Change weight while holding the bones, as above.
 
 OUTPUTS:
 
 config:
-betas and gender, for the other SMPL nodes.
+betas, gender and total_mass, for the other SMPL nodes.
 
 betas:
 The ten numbers.

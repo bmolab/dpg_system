@@ -3039,7 +3039,7 @@
     "cull": "Whether back faces are skipped. On by default.",
     "dir bias": "How strongly colour favours the muscle pulling in the torque's direction over its opposite, 0 to 1. Used by the directional and muscle modes. Default 0.7.",
     "edge threshold": "How much of each muscle's edge is trimmed away in muscle_v3. Changing it re-bakes the muscle map, which takes a moment. Default 0.15.",
-    "gender": "Which SMPL model: male or female.",
+    "gender": "Which SMPL model: male, female or neutral.",
     "gl chain in": "mgl chain in / gl chain in:\nThe scene chain. Both are the same thing despite the names.",
     "lighting": "diffuse lights the overlay like a surface; emissive makes it glow regardless of the light.",
     "limb_scale": "Per-segment length, width and depth factors over the shape. See above.",
@@ -7364,7 +7364,7 @@
   "*": {
    "out": {
     "betas": "The ten numbers.",
-    "config": "betas and gender, for the other SMPL nodes.",
+    "config": "betas, gender and total_mass, for the other SMPL nodes.",
     "limb_lengths": "Bone lengths, segment masses and offsets for this body."
    }
   }
@@ -7425,7 +7425,7 @@
     "blend_weight": "The weight 'catch' returns to, from 0 (free) to 1 (fully driven by the capture). 1 by default.",
     "catch": "Ramp the free joints back to 'blend_weight', reeling them in to the capture without a snap. Does nothing if 'blend_weight' is 0.",
     "clench_pull": "How far a joint is pulled from the capture toward its clench at tone 1, as a fraction. 0.4 by default.",
-    "config": "The SMPL config dictionary: frame rate, gender and betas (body shape). A change rebuilds the body.",
+    "config": "The SMPL config dictionary: frame rate, gender, betas (body shape) and total_mass. A change rebuilds the body.",
     "floor_auto": "Let the floor follow the captured body's lowest point. On by default.",
     "floor_enable": "Whether there is a floor at all. On by default.",
     "floor_height": "The floor's height in metres, or with 'floor_auto' on, an offset added to the estimate. 0 by default.",
@@ -7445,7 +7445,7 @@
     "spring_rate": "The most of its error a spring may close each second. 60 by default.",
     "substep_rate": "How many steps a second the simulation aims for, in hertz. 240 by default. More is stabler and slower.",
     "substeps": "The most simulation steps taken per frame. 4 by default. Raise it if limbs jitter or pass through each other.",
-    "total_mass": "The body's mass in kilograms. 75 by default.",
+    "total_mass": "The body's mass in kilograms, 75 by default. The segments add up to exactly this. A change rebuilds the body. A 'total_mass' arriving in config replaces it.",
     "trans": "The root's captured translation, which a driven root follows.",
     "tremor_deg": "How much a joint trembles at tone 1, as an average in degrees. 2 by default.",
     "tremor_hz": "The tremor's frequency in hertz. 10 by default.",
@@ -7471,7 +7471,7 @@
     "attack_s": "How fast the valve can open, in seconds, so a single noisy frame cannot open it. Default 0.12.",
     "axis_permutation": "How the incoming axes map onto the node's own, as on smpl_torque. Default 'x, z, -y'. This node does the conversion itself, so do not also do it upstream.",
     "brake": "Viscous damping on the joint's own velocity, times the passivity. It reads as smoothing rather than holding, so it starts at 0.",
-    "config": "The body: a dict with gender, betas and the capture's frame rate, as an npz file's config carries it.",
+    "config": "The body: a dict with gender, betas, total_mass and the capture's frame rate, as an npz file's config or smpl_beta_editor carries it.",
     "dynamics_cutoff": "The low-pass on the differenced kinematics, in Hz. Default 8.",
     "hold_s": "How fast a frozen hold may drift, in seconds. Default 10.",
     "leak_s": "How fast a hold engages and releases, in seconds. Default 0.05.",
@@ -7483,7 +7483,7 @@
     "quiet_speed": "The relative speed below which a joint reads as standing rather than carried, so stillness is not braked. Default 0.5.",
     "reset": "Start the kinematics and the deviation again.",
     "resist": "The pull toward the hold posture: resist times the joint's passivity, capped at one. At 1 a wholly passive swing is pinned. Default 1.",
-    "total_mass": "The body's mass in kilograms, for the segment masses. Default 75.",
+    "total_mass": "The body's mass in kilograms, 75 by default. The segments add up to exactly this. A 'total_mass' arriving in config replaces it.",
     "trans": "The captured root translation. It passes through unchanged.",
     "up_axis": "Which way is up in the incoming data, Y or Z, as on smpl_torque."
    },
@@ -7507,11 +7507,12 @@
  "smpl_torque": {
   "*": {
    "in": {
-    "config": "Betas, gender and total mass, from smpl_beta_editor. The mass matters directly - every torque scales with it.",
+    "config": "Betas, gender and total mass, from smpl_beta_editor or video_to_betas. The mass matters directly - every torque scales with it. The body's segments add up to exactly this mass, whatever the betas.",
     "pose": "The SMPL pose. Receiving it triggers the calculation.",
     "reset_floor": "Put the estimated floor back to 'floor_height'.",
     "reset_noise_stats": "Start the noise statistics gathered over a take again, for evaluating a new file.",
     "reset_state": "Clear everything carried from frame to frame, so the next frame starts fresh. Use it when a new take begins.",
+    "total_mass": "The body's mass in kilograms, 75 by default. A 'total_mass' arriving in config replaces it.",
     "trans": "The root translation. Without it the body has no motion through space, so dynamic torque is only what the limbs do relative to the root.",
     "worker_process": "On by default. The calculation runs in a process of its own, so it does not compete with the render loop for Python's one-at-a-time lock - which, with a 100 Hz capture delivered on its own thread (shadow in direct mode), is what made the output lag further and further behind. The results are the same either way. Turning it off, or a worker that cannot start, runs it in the app."
    }
@@ -11510,6 +11511,30 @@
     "pitch": "Added in octaves, exponentially.",
     "sync": "Hard sync: each rising edge past 0.5 restarts the cycle.",
     "width": "Pulse width of the square wave, 0.01 to 0.99. Only the square uses it."
+   }
+  }
+ },
+ "video_to_betas": {
+  "*": {
+   "in": {
+    "cancel": "Stop a run. The previous result is kept.",
+    "choose": "Choose the video file in a dialog.",
+    "end seconds": "Where to stop looking. 0 is the end of the video.",
+    "gender": "male, female or neutral: which SMPL-H body the betas are for.",
+    "height cm": "Measured height without shoes, or 0 if unknown.",
+    "path": "The video file.",
+    "person": "Whom to use when several people are in the frame: tallest, leftmost or rightmost.",
+    "run": "Start looking at the video.",
+    "samples": "How many usable frames to collect.",
+    "start seconds": "Where in the video to start looking.",
+    "vibe_data folder": "Where the VIBE files are, if not in the usual places.",
+    "weight kg": "Measured weight, or 0 if unknown."
+   },
+   "out": {
+    "betas": "The ten numbers on their own.",
+    "config": "A dictionary with 'betas' and 'gender', and 'total_mass' if a weight was given. Send it to smpl_beta_editor to see, adjust and save the shape, or straight to the config inlet of the other SMPL nodes.",
+    "frames used": "A picture of the frames that were used, numbered, with their times.",
+    "info": "A dictionary: height and weight of the result, the height and weight the video alone suggested, how many frames were used, how much the estimates varied, and the error of the conversion in millimetres."
    }
   }
  },

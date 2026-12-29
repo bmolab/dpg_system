@@ -31,6 +31,9 @@ import numpy as np
 import torch
 import smplx
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from dpg_system.smplh_models import smplh_gender_tag
+
 
 # (parent, child) joint index pairs for the major bones the solver tries to
 # preserve. Hands/feet/toes are excluded — beta_1 should be allowed to legitimately
@@ -61,9 +64,6 @@ BONE_LABELS = [
     'L_clavicle', 'R_clavicle', 'L_collar2shoulder', 'R_collar2shoulder',
     'L_upperarm', 'R_upperarm', 'L_forearm', 'R_forearm',
 ]
-
-GENDER_TAG = {'male': 'MALE', 'female': 'FEMALE', 'neutral': 'MALE'}
-
 
 def default_model_path():
     """smplx.create expects <model_path>/smplh/SMPLH_{GENDER}.pkl — that's dpg_system/."""
@@ -100,7 +100,7 @@ def load_input(path):
 
 
 def load_smpl_model(gender, model_path):
-    g_tag = GENDER_TAG.get(gender.lower(), 'MALE')
+    g_tag = smplh_gender_tag(gender, model_path)
     return smplx.create(model_path=model_path, model_type='smplh',
                         gender=g_tag, num_betas=10, ext='pkl')
 

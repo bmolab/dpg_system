@@ -62,6 +62,8 @@ def register_smpl_nodes():
     Node.app.register_node("ragdoll_blend_ui", RagdollBlendUINode.factory)
     from dpg_system.smpl_resist import SMPLResistNode
     Node.app.register_node("smpl_resist", SMPLResistNode.factory)
+    from dpg_system.video_to_betas_node import VideoToBetasNode
+    Node.app.register_node("video_to_betas", VideoToBetasNode.factory)
 
 
 class SMPLNode(Node):
@@ -2150,6 +2152,9 @@ class SMPLTorqueNode(SMPLNode):
         self.reset_state_input = self.add_input('reset_state', widget_type='button', callback=self._reset_state)
 
 
+        # kilograms; a total_mass arriving in config replaces it
+        self.total_mass_prop = self.add_option('total_mass', widget_type='drag_float', default_value=75.0,
+                                               min=1.0, callback=self._on_total_mass_changed)
         self.zero_root_torque = self.add_option('zero_root_torque', widget_type='checkbox', default_value=True)
         self.add_gravity_prop = self.add_option('add_gravity', widget_type='checkbox', default_value=True)
         self.enable_app_gravity_prop = self.add_option('enable_apparent_gravity', widget_type='checkbox', default_value=True)
@@ -2296,18 +2301,20 @@ class SMPLTorqueNode(SMPLNode):
         self.framerate = 60.0
         self.gender = 'neutral'
         self.betas = None
-        self.total_mass = 75.0
         
     def _to_array(self, d):
         d = any_to_array(d)
         return d
+
+    def _on_total_mass_changed(self):
+        self._rebuild_processor = True
 
     def _make_processor(self):
         """A new SMPLProcessor -- in a worker process if worker_process is on
         and one can be started -- replacing (and closing) any current one."""
         old, self.processor = self.processor, None
         kwargs = dict(framerate=self.framerate, betas=self.betas, gender=self.gender,
-                      total_mass_kg=self.total_mass,
+                      total_mass_kg=self.total_mass_prop() or 75.0, exact_mass=True,
                       model_path=os.path.dirname(os.path.abspath(__file__)))  # Use absolute path to dpg_system
         if isinstance(old, RemoteSMPLProcessor):
             if self.worker_prop() and old.alive:
@@ -2396,6 +2403,12 @@ class SMPLTorqueNode(SMPLNode):
                     # Simple check
                     if self.betas is None or not np.array_equal(self.betas, b):
                         self.betas = b
+                        changed = True
+
+                if 'total_mass' in cfg:
+                    mass = any_to_float(cfg['total_mass'])
+                    if mass > 0 and abs(mass - (self.total_mass_prop() or 0.0)) > 1e-3:
+                        self.total_mass_prop.set(mass)
                         changed = True
                 
                 # Re-init processor if needed
@@ -2994,7 +3007,7 @@ class SMPLBetaEditorNode(Node):
     # Semantic labels for beta components (from SMPL-H PCA analysis)
     BETA_LABELS = [
         'beta_0 size',       # Overall body scale (dominant)
-        'beta_1 weight',     # Girth / BMI (legs > arms)
+        'beta_1 weight',     # Girth; NEGATIVE is heavier. Do not rename: patches find it by name
         'beta_2 arm_ratio',  # Arm length relative to body
         'beta_3 leg_ratio',  # Leg length relative to body
         'beta_4',
@@ -3016,13 +3029,18 @@ class SMPLBetaEditorNode(Node):
         # Beta properties (all 10)
         self.beta_props = []
         for i in range(10):
-            prop = self.add_property(self.BETA_LABELS[i], widget_type='slider_float', width=100, default_value=0.0, min=-5,  max=5, callback=self._on_param_changed)
+            prop = self.add_property(self.BETA_LABELS[i], widget_type='slider_float', width=100, default_value=0.0, min=-5,  max=5, callback=self._on_param_changed,
+                                     tooltip='Negative is heavier, positive is lighter.' if i == 1 else None)
             self.beta_props.append(prop)
 
         # Body parameters
-        self.gender_prop = self.add_property('gender', widget_type='combo', default_value='neutral', callback=self._on_param_changed)
+        self.gender_prop = self.add_property('gender', widget_type='combo', default_value='neutral', callback=self._on_gender_changed)
         self.gender_prop.widget.combo_items = ['male', 'female', 'neutral']
         self.total_mass_prop = self.add_property('total_mass', widget_type='drag_float', default_value=75.0, callback=self._on_param_changed)
+
+        # Weight and height of the shape itself; total_mass is what it should weigh
+        self.shape_status = self.add_status('')
+        self.solve_weight_button = self.add_input('solve weight', widget_type='button', callback=self._solve_weight)
 
         # Optional input: full 10-element beta array overrides properties
         self.betas_input = self.add_input('betas_in', callback=self._on_betas_received)
@@ -3208,11 +3226,13 @@ class SMPLBetaEditorNode(Node):
         config = {
             'betas': betas,
             'gender': gender,
+            'total_mass': float(total_mass),
         }
         self.config_output.send(config)
 
         # Send raw betas array
         self.betas_output.send(betas.copy())
+        self._show_shape(betas, gender)
 
         # Compute limb lengths using SMPLProcessor
         try:
@@ -3226,17 +3246,10 @@ class SMPLBetaEditorNode(Node):
             lengths = processor.limb_data.get('lengths', {})
             masses = processor.limb_data.get('masses', {})
 
-            # Also compute total scaled mass for display
-            scale_mass = 1.0
-            if len(betas) > 1:
-                scale_mass += betas[0] * 0.08
-                scale_mass += betas[1] * 0.20
-            scaled_total = total_mass * max(0.4, scale_mass)
-
             result = {
                 'lengths': lengths,
                 'masses': masses,
-                'total_mass_scaled': scaled_total,
+                'total_mass_scaled': float(total_mass),    # no longer scaled; kept for patches that read it
             }
             offsets = processor.limb_data.get('offsets')
             if offsets is not None:
@@ -3244,6 +3257,48 @@ class SMPLBetaEditorNode(Node):
             self.limb_lengths_output.send(result)
         except Exception as e:
             print(f"SMPLBetaEditorNode: Error computing limb properties: {e}")
+
+    def _shape_space(self, gender):
+        from dpg_system.betas_from_video import smplh_space
+        from dpg_system.smplh_models import smplh_gender_tag
+        return smplh_space(smplh_gender_tag(gender, os.path.dirname(os.path.abspath(__file__))).lower())
+
+    def _show_shape(self, betas, gender):
+        """Show what a body of this shape would weigh, from its volume."""
+        try:
+            from dpg_system.betas_from_video import body_height, body_weight
+            space = self._shape_space(gender)
+            surface = space.surface(betas)
+            self.shape_status.set('shape: %.1f kg, %.1f cm' % (body_weight(surface, space.faces),
+                                                               body_height(surface) * 100))
+        except Exception as e:
+            self.shape_status.set('no weight estimate: ' + str(e))
+
+    def _on_gender_changed(self):
+        # The same betas are another body now, so its bones are not a reference
+        self._solve_reference_betas = None
+        self._recompute_and_send()
+
+    def _solve_weight(self):
+        """Change the girth until the shape weighs total_mass, holding the
+        reference's bone lengths and height."""
+        try:
+            from dpg_system.betas_from_video import solve_for_weight
+            reference = self._solve_reference_betas
+            if reference is None:
+                reference = self._get_betas_array().copy()
+            betas = solve_for_weight(self._shape_space(self.gender_prop()), reference,
+                                     float(self.total_mass_prop()), reg=float(self.solve_reg()))
+            if np.abs(betas).max() > 5.0:
+                raise ValueError('%g kg is out of range for these bones' % self.total_mass_prop())
+        except Exception as e:
+            self.shape_status.set(str(e))
+            return
+        self._solve_reference_betas = reference
+        for i in range(10):
+            self.beta_props[i].widget.set(float(betas[i]))
+        self.solve_target_b1.widget.set(float(betas[1]))
+        self._recompute_and_send()
 
     def _clear_solve_reference(self):
         """Forget the captured limb-length reference; next solve will recapture."""

@@ -394,7 +394,8 @@ class SMPLRagdollNode(Node):
         self.substep_rate_prop = self.add_option(
             'substep_rate', widget_type='drag_float', default_value=240.0)
         self.total_mass_prop = self.add_option(
-            'total_mass', widget_type='drag_float', default_value=75.0)
+            'total_mass', widget_type='drag_float', default_value=75.0,
+            min=1.0, callback=self._on_total_mass_changed)
 
         self.up_axis_prop = self.add_option('up_axis', widget_type='combo', default_value='Y')
         self.up_axis_prop.widget.combo_items = ['Y', 'Z']
@@ -709,9 +710,12 @@ class SMPLRagdollNode(Node):
     def _to_array(self, d):
         return np.asarray(d, dtype=float) if not isinstance(d, np.ndarray) else d.astype(float)
 
+    def _on_total_mass_changed(self):
+        self._rebuild_sim = True    # on the next frame
+
     def _processor_kwargs(self):
         return dict(framerate=self.framerate, betas=self.betas, gender=self.gender,
-                    total_mass_kg=float(self.total_mass_prop()),
+                    total_mass_kg=float(self.total_mass_prop()), exact_mass=True,
                     model_path=os.path.dirname(os.path.abspath(__file__)))
 
     def _ensure_processor(self, rebuild=False):
@@ -807,6 +811,11 @@ class SMPLRagdollNode(Node):
             b = self._to_array(cfg['betas'])
             if self.betas is None or not np.array_equal(self.betas, b):
                 self.betas = b
+                changed = True
+        if 'total_mass' in cfg:
+            mass = float(cfg['total_mass'])
+            if mass > 0 and abs(mass - float(self.total_mass_prop())) > 1e-3:
+                self.total_mass_prop.set(mass)
                 changed = True
         if changed:
             self._ensure_processor(rebuild=True)

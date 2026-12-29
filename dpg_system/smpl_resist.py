@@ -440,7 +440,8 @@ class SMPLResistNode(Node):
         self.attack_prop = self.add_option('attack_s', widget_type='drag_float', default_value=0.12)
         self.damp_prop = self.add_option('damp_c0', widget_type='drag_float', default_value=20.0)
         self.max_dev_prop = self.add_option('max_deviation', widget_type='drag_float', default_value=1.5)
-        self.total_mass_prop = self.add_option('total_mass', widget_type='drag_float', default_value=75.0)
+        self.total_mass_prop = self.add_option('total_mass', widget_type='drag_float', default_value=75.0,
+                                               min=1.0, callback=self._on_total_mass_changed)
         self.up_axis_prop = self.add_option('up_axis', widget_type='combo', default_value='Y')
         self.up_axis_prop.widget.combo_items = ['Y', 'Z']
         self.axis_perm_prop = self.add_option(
@@ -479,11 +480,14 @@ class SMPLResistNode(Node):
         if self.filter is not None:
             self.filter.reset()
 
+    def _on_total_mass_changed(self):
+        self.processor = None       # rebuilt on the next frame
+
     def _ensure_processor(self, rebuild=False):
         if self.processor is None or rebuild:
             self.processor = SMPLProcessor(
                 framerate=self.framerate, betas=self.betas, gender=self.gender,
-                total_mass_kg=float(self.total_mass_prop()),
+                total_mass_kg=float(self.total_mass_prop()), exact_mass=True,
                 model_path=os.path.dirname(os.path.abspath(__file__)))
             self.filter = ResistFilter(self.processor)
             print('smpl_resist: body = %s, %g Hz, betas %s'
@@ -508,6 +512,10 @@ class SMPLResistNode(Node):
             b = self._to_array(cfg['betas'])
             if self.betas is None or not np.array_equal(self.betas, b):
                 self.betas = b; changed = True
+        if 'total_mass' in cfg:
+            mass = float(cfg['total_mass'])
+            if mass > 0 and abs(mass - float(self.total_mass_prop())) > 1e-3:
+                self.total_mass_prop.set(mass); changed = True
         if changed:
             self._ensure_processor(rebuild=True)
 

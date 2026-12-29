@@ -8,6 +8,7 @@ from dpg_system.moderngl_base import MGLContext
 import moderngl
 
 from dpg_system.limb_scale import LimbScaleSet
+from dpg_system.smplh_models import smplh_gender_tag
 
 try:
     import torch
@@ -567,7 +568,7 @@ class MGLSMPLHeatmapNode(Node):
         self.ambient_prop = self.add_input('ambient', widget_type='drag_float',
                                             default_value=0.45, speed=0.01)
         self.gender_prop = self.add_input('gender', widget_type='combo', default_value='male')
-        self.gender_prop.widget.combo_items = ['male', 'female']
+        self.gender_prop.widget.combo_items = ['male', 'female', 'neutral']
         self.model_path_prop = self.add_input('model_path', widget_type='text_input',
                                                   default_value='assets/')
         self.up_axis_prop = self.add_input('up_axis', widget_type='combo', default_value='Y')
@@ -633,9 +634,8 @@ class MGLSMPLHeatmapNode(Node):
             print("MGLSMPLHeatmapNode: smplx/torch not available")
             return False
 
-        gender_map = {'male': 'MALE', 'female': 'FEMALE'}
-        g_tag = gender_map.get(self.gender_prop(), 'MALE')
         model_path = self.model_path_prop() or 'assets/'
+        g_tag = smplh_gender_tag(self.gender_prop(), model_path)
 
         try:
             self.smpl_model = smplx.create(
@@ -2453,7 +2453,7 @@ class MGLSMPLHeatmapNode(Node):
             if isinstance(gender, np.ndarray):
                 gender = str(gender)
             gender = gender.lower().strip()
-            if gender in ('male', 'female') and gender != self.current_gender:
+            if gender in ('male', 'female', 'neutral') and gender != self.current_gender:
                 self.gender_prop.set(gender)
                 needs_reload = True
 

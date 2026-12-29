@@ -122,7 +122,7 @@ TREE = {
         ('Cleaning and correcting', ['mag_offset', 'mag_yaw_correct', 'shadow_arm_correct', 'shadow_mag_correct', 'shadow_heading_adjust', 'elbow_hinge', 'elbow_turn', 'hang_symmetry', 'pose_symmetry', 'body_contact', 'cadence_filter', 'check_burst', 'sensor_to_root', 'tracker_align',
                                      'noise_review', 'json_npz_frame_picker']),
         ('Poses and joints', ['pose', 'active_pose', 'active_joints', 'target_pose', 'pose_adjust', 'calibrate_pose', 'body_to_joints', 'quaternion_diff_and_axis', 'take']),
-        ('SMPL bodies', ['shadow_to_smpl', 'smpl_pose', 'smpl_body', 'smpl_take', 'smpl_beta_editor', 'smpl_pose_adjust', 'smpl_mag_yaw_correct', 'floor_zero', 'smpl_pose_to_joints']),
+        ('SMPL bodies', ['shadow_to_smpl', 'smpl_pose', 'smpl_body', 'smpl_take', 'smpl_beta_editor', 'video_to_betas', 'smpl_pose_adjust', 'smpl_mag_yaw_correct', 'floor_zero', 'smpl_pose_to_joints']),
         ('Effort and dynamics', ['smpl_torque', 'torque_gang', 'smpl_ragdoll', 'smpl_resist', 'pybullet_body',
                                  'effort_fader', 'crossfade_scanner']),
         ('Drawing bodies', ['mgl_body', 'body_proportions', 'mgl_body_orientation', 'mgl_orientation_disks', 'mgl_contact_disks', 'mgl_torque_arc', 'mgl_smpl_mesh', 'gl_body', 'limb_size']),

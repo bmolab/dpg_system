@@ -138,7 +138,7 @@ dir bias:
 How strongly colour favours the muscle pulling in the torque's direction over its opposite, 0 to 1. Used by the directional and muscle modes. Default 0.7.
 
 gender:
-Which SMPL model: male or female.
+Which SMPL model: male, female or neutral.
 
 model_path:
 The folder the SMPL model files are loaded from. Default assets/.

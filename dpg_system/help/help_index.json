@@ -1380,6 +1380,9 @@
   "smpl_torque": [
     "smpl_torque"
   ],
+  "video_to_betas": [
+    "video_to_betas"
+  ],
   "_socket_nodes": [
     "--- socket_nodes.py ---"
   ],

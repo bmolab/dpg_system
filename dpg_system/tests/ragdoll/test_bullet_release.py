@@ -7,7 +7,7 @@ from dpg_system.smpl_processor import SMPLProcessor
 from dpg_system.smpl_ragdoll import RagdollParams
 from dpg_system.smpl_bullet import BulletRagdollSim
 HERE=os.path.join(ROOT, 'dpg_system'); FR=120.0
-proc=SMPLProcessor(framerate=FR, betas=np.zeros(10), gender='neutral', total_mass_kg=75.0, model_path=HERE)
+proc=SMPLProcessor(framerate=FR, betas=np.zeros(10), gender='neutral', total_mass_kg=75.0, model_path=HERE, exact_mass=True)
 p_=RagdollParams(); p_.dt=1/FR; p_.floor_enable=False
 V0=np.array([1.4,3.2,0.35]); H0=6.0; SPIN=2.4
 def cap_trans(t): return np.array([V0[0]*t, V0[1]*t-0.5*9.81*t*t+H0, V0[2]*t])

@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation as R
 from dpg_system.smpl_processor import SMPLProcessor, SMPLProcessingOptions
 from dpg_system.smpl_bullet import BulletBody, build_urdf
 HERE=os.path.join(ROOT, 'dpg_system')
-proc=SMPLProcessor(framerate=120, betas=np.zeros(10), gender='neutral', total_mass_kg=75.0, model_path=HERE)
+proc=SMPLProcessor(framerate=120, betas=np.zeros(10), gender='neutral', total_mass_kg=75.0, model_path=HERE, exact_mass=True)
 opts=SMPLProcessingOptions(input_type='axis_angle', input_up_axis='Y', axis_permutation=None, quat_format='xyzw', dt=1/120)
 def fk(pose, trans):
     t,aa,q=proc._prepare_trans_and_pose(pose.reshape(1,24,3).copy(), np.asarray(trans).reshape(1,3), opts)

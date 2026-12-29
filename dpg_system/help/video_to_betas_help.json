@@ -1,0 +1,392 @@
+{
+    "height": 1158,
+    "width": 1756,
+    "position": [
+        100,
+        100
+    ],
+    "id": 755,
+    "name": "video_to_betas_help",
+    "path": "/Users/drokeby/dpg_system/dpg_system/help/video_to_betas_help.json",
+    "nodes": {
+        "0": {
+            "name": "",
+            "id": 237,
+            "position_x": 0,
+            "position_y": 0,
+            "width": 9,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "protected": true,
+            "presentation_state": "hidden",
+            "properties": {
+                "0": {
+                    "name": "",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        },
+        "1": {
+            "init": "comment video_to_betas - a body shape from a video",
+            "name": "comment",
+            "id": 274,
+            "position_x": 24,
+            "position_y": -4,
+            "width": 525,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "video_to_betas - a body shape from a video",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "48",
+                    "value_type": "str"
+                }
+            },
+            "comment": "video_to_betas - a body shape from a video"
+        },
+        "2": {
+            "name": "text_block",
+            "id": 311,
+            "position_x": 908,
+            "position_y": 45,
+            "width": 808,
+            "height": 1016,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "block",
+                    "value": "video_to_betas looks at a video of a person and works out the shape of their body, as SMPL betas for the other SMPL nodes.\n\nHOW IT WORKS:\nA body does not change shape during a video, so nothing is tracked. The node looks at frames scattered over the whole video, keeps those where the person is whole, inside the frame and clear of anyone else, estimates a shape from each, and takes the median. 40 usable frames take well under a minute, however long the video is. It works in the background; the patch keeps running.\n\nHEIGHT AND WEIGHT:\nA single camera sees proportions well and size badly: a small person close by looks like a large one further off. If you know the performer's height, enter it. The whole body is scaled to it. A measured weight adjusts the girth and keeps the bones and height; it goes on where weight usually does, more at the waist than the legs. Leave either at 0 if you do not know it.\n\nChanging gender, height or weight after a run refits at once, without looking at the video again.\n\nGENDER AND CONVERSION:\nBetas only mean something for the body model they were made with. The estimate is made with the neutral SMPL body. Choose neutral and the betas are passed on as they are; choose male or female and this node converts them. Betas from VIBE itself have not been converted: put straight into the male model they can give a body more than 10 cm too tall.\n\nCHECK WHO IT FOUND:\n'frames used' is a picture of every frame it used, numbered. If the wrong person is in some of them, send 'drop' and their numbers, such as drop 3 17. keep_all brings them back. A few wrong frames hardly move the median. If there are many, set 'person', or choose a stretch of the video where the performer is alone with 'start seconds' and 'end seconds'.\n\nWHAT IT NEEDS:\nThree files that come with VIBE: spin_model_checkpoint.pth.tar, smpl_mean_params.npz and SMPL_NEUTRAL.pkl. They are looked for in dpg_system/models/vibe_data and then ~/Dev/VIBE/data/vibe_data, or in the folder you give in the options. The first run ever downloads a person detector (74 MB).\n\nSYNTAX:\nvideo_to_betas [path]\n\nEXAMPLE:\nvideo_to_betas ~/Movies/take1.mov\n\nINPUTS and PARAMETERS:\n\nrun:\nStart looking at the video.\n\npath:\nThe video file.\n\nchoose:\nChoose the video file in a dialog.\n\ngender:\nmale, female or neutral: which SMPL-H body the betas are for.\n\nheight cm:\nMeasured height without shoes, or 0 if unknown.\n\nweight kg:\nMeasured weight, or 0 if unknown.\n\ncancel:\nStop a run. The previous result is kept.\n\nperson (option):\nWhom to use when several people are in the frame: tallest, leftmost or rightmost.\n\nsamples (option):\nHow many usable frames to collect.\n\nstart seconds (option):\nWhere in the video to start looking.\n\nend seconds (option):\nWhere to stop looking. 0 is the end of the video.\n\nvibe_data folder (option):\nWhere the VIBE files are, if not in the usual places.\n\nOUTPUTS:\n\nconfig:\nA dictionary with 'betas' and 'gender', and 'total_mass' if a weight was given. Send it to smpl_beta_editor to see, adjust and save the shape, or straight to the config inlet of the other SMPL nodes.\n\nbetas:\nThe ten numbers on their own.\n\ninfo:\nA dictionary: height and weight of the result, the height and weight the video alone suggested, how many frames were used, how much the estimates varied, and the error of the conversion in millimetres.\n\nframes used:\nA picture of the frames that were used, numbered, with their times.\n\nRELATED:\nsmpl_beta_editor adjusts and saves betas. smpl_torque, floor_zero and mgl_smpl_mesh take the config.",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "lock",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "2": {
+                    "name": "width",
+                    "value": 800,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "height",
+                    "value": 1000,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "text_size",
+                    "value": "30",
+                    "value_type": "str"
+                }
+            },
+            "text": "video_to_betas looks at a video of a person and works out the shape of their body, as SMPL betas for the other SMPL nodes.\n\nHOW IT WORKS:\nA body does not change shape during a video, so nothing is tracked. The node looks at frames scattered over the whole video, keeps those where the person is whole, inside the frame and clear of anyone else, estimates a shape from each, and takes the median. 40 usable frames take well under a minute, however long the video is. It works in the background; the patch keeps running.\n\nHEIGHT AND WEIGHT:\nA single camera sees proportions well and size badly: a small person close by looks like a large one further off. If you know the performer's height, enter it. The whole body is scaled to it. A measured weight adjusts the girth and keeps the bones and height; it goes on where weight usually does, more at the waist than the legs. Leave either at 0 if you do not know it.\n\nChanging gender, height or weight after a run refits at once, without looking at the video again.\n\nGENDER AND CONVERSION:\nBetas only mean something for the body model they were made with. The estimate is made with the neutral SMPL body. Choose neutral and the betas are passed on as they are; choose male or female and this node converts them. Betas from VIBE itself have not been converted: put straight into the male model they can give a body more than 10 cm too tall.\n\nCHECK WHO IT FOUND:\n'frames used' is a picture of every frame it used, numbered. If the wrong person is in some of them, send 'drop' and their numbers, such as drop 3 17. keep_all brings them back. A few wrong frames hardly move the median. If there are many, set 'person', or choose a stretch of the video where the performer is alone with 'start seconds' and 'end seconds'.\n\nWHAT IT NEEDS:\nThree files that come with VIBE: spin_model_checkpoint.pth.tar, smpl_mean_params.npz and SMPL_NEUTRAL.pkl. They are looked for in dpg_system/models/vibe_data and then ~/Dev/VIBE/data/vibe_data, or in the folder you give in the options. The first run ever downloads a person detector (74 MB).\n\nSYNTAX:\nvideo_to_betas [path]\n\nEXAMPLE:\nvideo_to_betas ~/Movies/take1.mov\n\nINPUTS and PARAMETERS:\n\nrun:\nStart looking at the video.\n\npath:\nThe video file.\n\nchoose:\nChoose the video file in a dialog.\n\ngender:\nmale, female or neutral: which SMPL-H body the betas are for.\n\nheight cm:\nMeasured height without shoes, or 0 if unknown.\n\nweight kg:\nMeasured weight, or 0 if unknown.\n\ncancel:\nStop a run. The previous result is kept.\n\nperson (option):\nWhom to use when several people are in the frame: tallest, leftmost or rightmost.\n\nsamples (option):\nHow many usable frames to collect.\n\nstart seconds (option):\nWhere in the video to start looking.\n\nend seconds (option):\nWhere to stop looking. 0 is the end of the video.\n\nvibe_data folder (option):\nWhere the VIBE files are, if not in the usual places.\n\nOUTPUTS:\n\nconfig:\nA dictionary with 'betas' and 'gender', and 'total_mass' if a weight was given. Send it to smpl_beta_editor to see, adjust and save the shape, or straight to the config inlet of the other SMPL nodes.\n\nbetas:\nThe ten numbers on their own.\n\ninfo:\nA dictionary: height and weight of the result, the height and weight the video alone suggested, how many frames were used, how much the estimates varied, and the error of the conversion in millimetres.\n\nframes used:\nA picture of the frames that were used, numbered, with their times.\n\nRELATED:\nsmpl_beta_editor adjusts and saves betas. smpl_torque, floor_zero and mgl_smpl_mesh take the config."
+        },
+        "3": {
+            "init": "comment choose a video, then run",
+            "name": "comment",
+            "id": 348,
+            "position_x": 685,
+            "position_y": 62,
+            "width": 156,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "choose a video, then run",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "choose a video, then run"
+        },
+        "4": {
+            "name": "video_to_betas",
+            "id": 385,
+            "position_x": 30,
+            "position_y": 105,
+            "width": 277,
+            "height": 182,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {},
+            "highlight": true
+        },
+        "5": {
+            "init": "comment see, adjust and save the shape",
+            "name": "comment",
+            "id": 422,
+            "position_x": 685,
+            "position_y": 102,
+            "width": 193,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "see, adjust and save the shape",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "see, adjust and save the shape"
+        },
+        "6": {
+            "name": "smpl_beta_editor",
+            "id": 459,
+            "position_x": 430,
+            "position_y": 105,
+            "width": 229,
+            "height": 350,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "7": {
+            "init": "comment leave out frames by number",
+            "name": "comment",
+            "id": 496,
+            "position_x": 685,
+            "position_y": 420,
+            "width": 168,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "leave out frames by number",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "leave out frames by number"
+        },
+        "8": {
+            "name": "message",
+            "id": 533,
+            "position_x": 30,
+            "position_y": 460,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "drop 3 17",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "9": {
+            "name": "message",
+            "id": 570,
+            "position_x": 210,
+            "position_y": 460,
+            "width": 130,
+            "height": 42,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text in",
+                    "value": "keep_all",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            }
+        },
+        "10": {
+            "init": "comment the frames that were used",
+            "name": "comment",
+            "id": 607,
+            "position_x": 685,
+            "position_y": 600,
+            "width": 162,
+            "height": 30,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "text",
+                    "value": "the frames that were used",
+                    "value_type": "str"
+                },
+                "1": {
+                    "name": "font size",
+                    "value": "24",
+                    "value_type": "str"
+                }
+            },
+            "comment": "the frames that were used"
+        },
+        "11": {
+            "name": "mgl_context",
+            "id": 644,
+            "position_x": 30,
+            "position_y": 640,
+            "width": 496,
+            "height": 384,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "auto_render",
+                    "value": true,
+                    "value_type": "bool"
+                },
+                "1": {
+                    "name": "width",
+                    "value": 896,
+                    "value_type": "int"
+                },
+                "2": {
+                    "name": "height",
+                    "value": 560,
+                    "value_type": "int"
+                },
+                "3": {
+                    "name": "display_width",
+                    "value": 480,
+                    "value_type": "int"
+                },
+                "4": {
+                    "name": "display_height",
+                    "value": 300,
+                    "value_type": "int"
+                },
+                "5": {
+                    "name": "display_mode",
+                    "value": "node",
+                    "value_type": "str"
+                }
+            }
+        },
+        "12": {
+            "name": "mgl_image",
+            "id": 681,
+            "position_x": 560,
+            "position_y": 640,
+            "width": 88,
+            "height": 56,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {}
+        },
+        "13": {
+            "name": "close",
+            "id": 718,
+            "position_x": 24,
+            "position_y": 1054,
+            "width": 88,
+            "height": 44,
+            "visibility": "show_all",
+            "draggable": true,
+            "presentation_state": "show_all",
+            "properties": {
+                "0": {
+                    "name": "close patch",
+                    "value": null,
+                    "value_type": "NoneType"
+                }
+            }
+        }
+    },
+    "links": {
+        "0": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "config",
+            "dest_node": 459,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "betas_in"
+        },
+        "1": {
+            "source_node": 533,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 385,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "path"
+        },
+        "2": {
+            "source_node": 570,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "",
+            "dest_node": 385,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "path"
+        },
+        "3": {
+            "source_node": 644,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "mgl_chain",
+            "dest_node": 681,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "mgl chain in"
+        },
+        "4": {
+            "source_node": 385,
+            "source_node_name": "",
+            "source_output_index": 0,
+            "source_output_name": "frames used",
+            "dest_node": 681,
+            "dest_node_name": "",
+            "dest_input_index": 0,
+            "dest_input_name": "texture"
+        }
+    }
+}

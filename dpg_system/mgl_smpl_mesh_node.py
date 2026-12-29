@@ -6,6 +6,7 @@ from dpg_system.moderngl_base import MGLContext
 import moderngl
 from dpg_system.moderngl_nodes import MGLShapeNode
 from dpg_system.limb_scale import LimbScaleSet
+from dpg_system.smplh_models import smplh_gender_tag
 
 try:
     import torch
@@ -56,7 +57,7 @@ class MGLSMPLMeshNode(MGLShapeNode):
 
         # Properties
         self.gender_prop = self.add_property('gender', widget_type='combo', default_value='male')
-        self.gender_prop.widget.combo_items = ['male', 'female']
+        self.gender_prop.widget.combo_items = ['male', 'female', 'neutral']
         self.opacity_prop = self.add_property('opacity', widget_type='drag_float',
                                               default_value=1.0)
         self.model_path_prop = self.add_property('model_path', widget_type='text_input',
@@ -86,9 +87,8 @@ class MGLSMPLMeshNode(MGLShapeNode):
             print("MGLSMPLMeshNode: smplx/torch not available")
             return False
         
-        gender_map = {'male': 'MALE', 'female': 'FEMALE'}
-        g_tag = gender_map.get(self.gender_prop(), 'MALE')
         model_path = self.model_path_prop() or 'assets/'
+        g_tag = smplh_gender_tag(self.gender_prop(), model_path)
         
         try:
             self.smpl_model = smplx.create(
@@ -288,7 +288,7 @@ class MGLSMPLMeshNode(MGLShapeNode):
             if isinstance(gender, np.ndarray):
                 gender = str(gender)
             gender = gender.lower().strip()
-            if gender in ('male', 'female') and gender != self.current_gender:
+            if gender in ('male', 'female', 'neutral') and gender != self.current_gender:
                 self.gender_prop.set(gender)
                 needs_reload = True
         

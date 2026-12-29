@@ -754,7 +754,8 @@ class SMPLProcessor:
         
         return positions
     
-    def __init__(self, framerate, betas=None, gender='neutral', model_path=None, total_mass_kg=75.0):
+    def __init__(self, framerate, betas=None, gender='neutral', model_path=None, total_mass_kg=75.0,
+                 exact_mass=False):
         """
         Initialize the SMPLProcessor.
         
@@ -764,7 +765,13 @@ class SMPLProcessor:
             gender (str): 'male', 'female', or 'neutral'.
             model_path (str): Optional path to SMPL model file.
             total_mass_kg (float): Approximate total body mass for physics calculations.
+            exact_mass (bool): Make the body segments add up to total_mass_kg.
+                Off, they add up to about 79% of it (the trunk is too light),
+                while floor contact uses total_mass_kg as it is. Off
+                is kept for the AMASS archive and the analysis scripts, and floor
+                contact detection uses those masses either way.
         """
+        self.exact_mass = exact_mass
         self.framerate = framerate
         self.betas = betas if betas is not None else np.zeros(10)
         self.gender = gender
@@ -855,9 +862,8 @@ class SMPLProcessor:
         if hasattr(self, 'model_path') and self.model_path:
              model_path = self.model_path
              
-        # Map gender. Default to MALE if neutral requested but likely only M/F exist for SMPLH
-        gender_map = {'male': 'MALE', 'female': 'FEMALE'}
-        g_tag = gender_map.get(self.gender, 'MALE') # Fallback to MALE for neutral
+        from dpg_system.smplh_models import smplh_gender_tag
+        g_tag = smplh_gender_tag(self.gender, model_path)
         
         try:
             # Use the module-level cache so the smplx model is loaded
@@ -1297,32 +1303,28 @@ class SMPLProcessor:
             lengths = {k: v * scale_factor for k, v in defaults.items()}
             
         # Masses
-        # Base Mass (Neutral)
+        # total_mass_kg is the mass of this body, whatever its betas. (It used
+        # to be scaled by betas 0 and 1, the wrong way round: a heavier beta_1
+        # is negative.)
         m_base = self.total_mass_kg
-        
-        # Adjust for Shape (Betas)
-        # Beta[0]: Stature (Height/Size). +1 sigma ~ +8% mass.
-        # Beta[1]: Girth (BMI/Fat). +1 sigma ~ +20% mass (Volume scalling).
-        scale_mass = 1.0
-        if self.betas is not None and len(self.betas) > 1:
-            scale_mass += self.betas[0] * 0.08
-            scale_mass += self.betas[1] * 0.20
-            
-        m = m_base * max(0.4, scale_mass) # Safety clip (min 40% of base)
-        
-        # print(f"Computed Total Mass: {m:.2f} kg (Base: {m_base}, Betas: {self.betas[:2] if self.betas is not None else 'None'})")
 
-        masses = {
-            'pelvis': m * mass_fractions['pelvis'],
-            'spine': m * mass_fractions['spine'] / 3.0, # split across 3 spine joints
-            'head': m * mass_fractions['head'],
-            'upper_leg': m * mass_fractions['upper_leg'],
-            'lower_leg': m * mass_fractions['lower_leg'],
-            'foot': m * mass_fractions['foot'],
-            'upper_arm': m * mass_fractions['upper_arm'],
-            'lower_arm': m * mass_fractions['lower_arm'],
-            'hand': m * mass_fractions['hand']
-        }
+        def split(m, f):
+            out = {k: m * f[k] for k in ('pelvis', 'spine', 'head', 'upper_leg', 'lower_leg', 'foot',
+                                         'upper_arm', 'lower_arm', 'hand')}
+            out['spine'] = m * f['spine'] / 3.0     # split across 3 spine joints
+            return out
+
+        masses = split(m_base, mass_fractions)
+        # Floor contact was tuned on these masses, so it goes on using them
+        # when the torques use exact ones.
+        self._contact_limb_masses = masses
+        if self.exact_mass:
+            # The limbs are Winter's fractions; the trunk above the pelvis is
+            # what is short (Winter has about 0.355). It gets the remainder.
+            limbs = sum(mass_fractions[k] for k in
+                        ('upper_leg', 'lower_leg', 'foot', 'upper_arm', 'lower_arm', 'hand'))
+            mass_fractions['spine'] = 1.0 - mass_fractions['pelvis'] - mass_fractions['head'] - 2.0 * limbs
+            masses = split(m_base, mass_fractions)
 
         # Weights for segment mass distribution (approximate)
         self.mass_fractions = mass_fractions # Store for later use
@@ -2485,7 +2487,7 @@ class SMPLProcessor:
         
         # Lazy initialization
         if not hasattr(self, '_frame_evaluator') or self._frame_evaluator is None:
-            seg_masses = self._seg_mass if hasattr(self, '_seg_mass') else np.ones(24)
+            seg_masses = self._contact_seg_mass if hasattr(self, '_contact_seg_mass') else np.ones(24)
             self._frame_evaluator = DynamicFrameEvaluator(
                 total_mass=self.total_mass_kg,
                 segment_masses=seg_masses,
@@ -3093,25 +3095,8 @@ class SMPLProcessor:
 
     def _init_contact_consensus(self):
         """Initialize the consensus contact detection module."""
-        # Build per-joint segment masses from limb_data
-        limb_masses = self.limb_data['masses']
-        segment_masses = np.zeros(24)
-        for idx in range(24):
-            name = self.joint_names[idx]
-            m = 0.0
-            if 'pelvis' in name: m = limb_masses['pelvis']
-            elif 'hip' in name: m = limb_masses['upper_leg']
-            elif 'knee' in name: m = limb_masses['lower_leg']
-            elif 'ankle' in name: m = limb_masses['foot']
-            elif 'spine' in name: m = limb_masses['spine']
-            elif 'neck' in name: m = limb_masses.get('head', 1.0) * 0.2
-            elif 'head' in name: m = limb_masses['head'] * 0.8
-            elif 'collar' in name: m = limb_masses['upper_arm'] * 0.2
-            elif 'shoulder' in name: m = limb_masses['upper_arm'] * 0.8
-            elif 'elbow' in name: m = limb_masses['lower_arm']
-            elif 'wrist' in name: m = limb_masses['hand']
-            segment_masses[idx] = m
-        
+        segment_masses = self._joint_masses(self._contact_limb_masses)
+
         self._consensus = ContactConsensus(
             parents=list(self._get_hierarchy()[:24]),
             segment_masses=segment_masses,
@@ -3198,7 +3183,7 @@ class SMPLProcessor:
         if not hasattr(self, '_logodds_estimator') or self._logodds_estimator is None:
             # Get frame evaluator for structural stream
             frame_eval = getattr(self, '_frame_evaluator', None)
-            seg_masses = getattr(self, '_seg_mass', None)
+            seg_masses = getattr(self, '_contact_seg_mass', None)
             self._logodds_estimator = LogOddsContactEstimator(
                 framerate=self.framerate,
                 total_mass_kg=self.total_mass_kg,
@@ -3218,7 +3203,7 @@ class SMPLProcessor:
         # 0.0 for all groups, leaving kinematic noise unchecked.
         if self._logodds_estimator.structural_stream.evaluator is None:
             from dpg_system.dynamic_frame_evaluator import DynamicFrameEvaluator
-            seg_masses = getattr(self, '_seg_mass', None)
+            seg_masses = getattr(self, '_contact_seg_mass', None)
             if seg_masses is None:
                 seg_masses = np.ones(24)
             n_j = world_pos.shape[1] if world_pos.ndim == 3 else world_pos.shape[0]
@@ -4079,6 +4064,20 @@ class SMPLProcessor:
                    10, 11, 22, 23, 7, 8] # Included 28, 29 (Heels). 27->23.
         return parents
 
+    def _joint_masses(self, limb_masses):
+        """Mass of the segment starting at each of the 24 joints."""
+        out = np.zeros(24)
+        for idx, name in enumerate(self.joint_names[:24]):
+            for key, limb, share in (('pelvis', 'pelvis', 1.0), ('hip', 'upper_leg', 1.0), ('knee', 'lower_leg', 1.0),
+                                     ('ankle', 'foot', 1.0), ('spine', 'spine', 1.0), ('neck', 'head', 0.2),
+                                     ('head', 'head', 0.8), ('collar', 'upper_arm', 0.2),
+                                     ('shoulder', 'upper_arm', 0.8), ('elbow', 'lower_arm', 1.0),
+                                     ('wrist', 'hand', 1.0)):
+                if key in name:
+                    out[idx] = limb_masses[limb] * share
+                    break
+        return out
+
     def _precompute_inertia_tables(self):
         """
         Pre-compute static inertia lookup tables at init time.
@@ -4134,10 +4133,16 @@ class SMPLProcessor:
                 continue
             elif 'foot' in name: m, l = limb_masses['foot'] * 0.4, 0.08
             
+            if self.exact_mass and 'ankle' in name:
+                m *= 0.6    # the other 0.4 of the foot is at the 'foot' joint
+
             seg_mass[idx] = m
             seg_length[idx] = l
         
         self._seg_mass = seg_mass
+        self._contact_com_mass = self._joint_masses(self._contact_limb_masses)
+        self._contact_seg_mass = self._contact_com_mass.copy()
+        self._contact_seg_mass[[10, 11]] = self._contact_limb_masses['foot'] * 0.4
         self._seg_length = seg_length
         self._seg_local_inertia = (1.0/12.0) * seg_mass * (seg_length**2)
         self._seg_is_leaf_skip = seg_is_leaf_skip
@@ -4705,8 +4710,8 @@ class SMPLProcessor:
         # Vectorized end positions for all joints
         end_pos_all = self._compute_nonleaf_end_positions(world_positions)  # (F, 24, 3)
         
-        # Use cached segment masses from _precompute_inertia_tables
-        joint_segment_masses = self._grav_seg_masses if hasattr(self, '_grav_seg_masses') else self._seg_mass
+        # The masses floor contact was tuned on; it is what uses this CoM
+        joint_segment_masses = self._contact_com_mass if hasattr(self, '_grav_seg_masses') else self._contact_seg_mass
         
         total_mass = 0.0
         weighted_pos_sum = np.zeros((F, 3))
@@ -5007,6 +5012,12 @@ class SMPLProcessor:
         # subtree_com[:, 0, :] is the CoM of the whole tree (rooted at 0)
         # Note: If F=1, simple assignment. If F>1, whole array.
         self.current_com = subtree_com[:, 0, :] # (F, 3)
+        if self.exact_mass:
+            # Contact, balance and the CoM outlet stay on the tuned masses
+            w = self._contact_com_mass
+            has = w > 0
+            seg_com = node_weighted_com[:, :24][:, has] / node_masses[:, :24][:, has, None]
+            self.current_com = np.einsum('fjk,j->fk', seg_com, w[has]) / w.sum()
         self.current_total_mass = subtree_masses[:, 0] # (F,)
         
         # --- 4. Standing Correction (Ground Reaction Gravity) ---
