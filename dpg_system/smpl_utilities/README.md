@@ -4,6 +4,57 @@ Pipeline for cleaning Shadow mocap takes and converting them to AMASS-style
 SMPL `.npz` files for downstream use (`smpl_torque`, AMASS-format consumers,
 etc.).
 
+## Standard conversion (start here)
+
+`convert_shadow_takes.py` turns a session of recorded takes into SMPL takes in one step:
+
+```
+python convert_shadow_takes.py SESSION_FOLDER            # writes SESSION_FOLDER/smpl/<take>_smpl.npz and a report
+python convert_shadow_takes.py SESSION_FOLDER --check    # the report only
+```
+
+It takes the `*betas*.npy` beside the takes (or `--betas`), with its gender and mass. It reads the 20-joint files with a
+back tracker (`trans_raw`/`trans_ori`, or the earlier `trans`/`tracker_ori`) and the older 37-joint files with `positions`
+(their root is kept as recorded; only the floor is set). A new recorded layout needs a change in `read_take` only.
+
+Always done: joints with the T-pose differences; tracker spikes and repeats bridged, 8 Hz zero-phase low-pass; tracker
+world turned to the suit's; tracker moved from the back to the pelvis; floor at z = 0. Joint angles are not touched.
+
+- **The turn comes from planted feet**, not from the file's live turn and not from `trans_ori`. In December 2026 the feet
+  gave about -63 in every session in the old space and about -89 in the new one, whatever the live patch had used (-68 to
+  -88). Assuming the tracker sits square on the back is up to 110 deg wrong (Subjects 12, 13, 15), so `trans_ori` is only
+  used to report the tracker moving on the back. Each take's value is blended with the room's by how sure it is; feet
+  that disagree wildly (wheelchair) leave the room's value. A new room needs a line in `ROOMS`.
+- **Reported, not corrected:** tracker gaps, tracker jumps that do not come back, tracker turning on the back, feet off
+  the floor level for long, knees off their hinge. Leave those stretches out. They are also in the file (`_` fields).
+
+- **Where the tracker was strapped.** By default its place on the back is fitted in each take from planted feet. That is
+  enough for performers who stay upright. When they go upside down an error in its height counts double (Subject 14: hands
+  12-25 cm under the floor), and it may not be on the back at all (Subject 15, contortion: on the left thigh). The report
+  says which segment the tracker turns with, and how far the lowest point of the body is from the floor when the trunk is
+  upright, level and upside down. If those look wrong, run `find_tracker_mount.py SESSION_FOLDER` and put its answer in the
+  recipe: `{"all": {"tracker_on": "left_thigh", "tracker_at": [18, -28, -3], "floor": "body"}}`. `"floor": "body"` sets the
+  floor by whatever the body rests on, for sessions with much floor work. A tracker that never moved is refused.
+
+Optional, off unless asked for, with `--fix` or per take in a `--recipe` JSON (see the script's header):
+
+| To correct | Use |
+|---|---|
+| one sensor turned on its segment, or its heading, whole take or a stretch | `segment_offset segment=right_shin bone=12` |
+| deep back-bends with the feet far off the floor: the arch is all in the hips, the spine straight | `shared_arch` (share=0.4 onset=35); measured on Subject 15 only |
+| the same, and hands and feet of a bridge at different heights; takes with bridges only, high kicks can fool it | `planted_arch`, instead of `shared_arch`; measured on Subject 15 only |
+| elbows hinging the wrong way (upper-arm roll) | `elbow_turn left=auto right=auto`, or degrees |
+| arms hanging to one side | `arm_symmetry sym=a:b,c:d relax=e:f`, or `fit=saved.npz` and dials (`ARM_FIX_TUNING.md`) |
+| a one-frame shift of the tracker's reference | recipe setting `"shifts": [45.24]` |
+| turn, floor, low-pass by hand | `turn`, `floor`, `lowpass` |
+| where the tracker was strapped | recipe settings `tracker_on`, `tracker_at` |
+
+These run on the converted file, for the older takes with the tracker on the right thigh: `correct_thigh_offset_flexion.py`
+(hip offset), `smooth_stomp_jolt.py`, `reconstruct_shadow_100hz.py` (60 Hz files), `repair_chest_orientation.py`.
+Corrections that need video are in `SHADOW_CORRECTION_PROCESS.md`; its per-sensor results can be entered as `segment_offset`.
+
+Test against known truth (AMASS takes rewritten as suit files): `../tests/shadow_takes/test_convert_shadow_takes.py`.
+
 ## How tall was the performer?
 
 `height_from_video.py` measures it from the session video and the back tracker, to about 3 to 5 cm. It changes no takes.
@@ -30,7 +81,7 @@ December 2026, assumed in the betas / measured (cm): Subject 13 165 / 158 +- 5, 
 
 Test against known truth: `../tests/shadow_takes/test_height_from_video.py`.
 
-## TL;DR pipeline
+## The earlier step-by-step pipeline
 
 ```
 Shadow .npz  (quats + positions, Y-up)
