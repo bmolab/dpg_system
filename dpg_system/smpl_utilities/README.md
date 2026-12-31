@@ -4,6 +4,32 @@ Pipeline for cleaning Shadow mocap takes and converting them to AMASS-style
 SMPL `.npz` files for downstream use (`smpl_torque`, AMASS-format consumers,
 etc.).
 
+## How tall was the performer?
+
+`height_from_video.py` measures it from the session video and the back tracker, to about 3 to 5 cm. It changes no takes.
+
+```
+python height_from_video.py SESSION_FOLDER --video FOLDER_OF_CLIPS          # clips named ...take3.mov, one per take
+python height_from_video.py SESSION_FOLDER --pairs pairs.json               # any other naming, or one long video
+```
+
+A camera alone sees proportions, not size; the tracker's path is in metres. Where the camera stands still, that path is a
+ruler for the picture. Camera, time offsets, room turn and one body size are solved together. The report and the joints
+found go to `SESSION_FOLDER/height_from_video/`; a second run uses the joints again. Needs `~/Projects/GVHMR` (ViTPose).
+
+- **Not from planted feet.** Making feet skate least in metres shrinks the body: 3 deg of suit error gave 20% too small on
+  optical takes of known size. Turned round, the fit reads far too high on real takes (163 against 213 cm, Subject 20).
+- **Trust** the overall height when single takes that travel over 1 m agree. Takes that stay in one place say little.
+- **It gives one scale** for the body in the betas file; it does not correct proportions. "legs" reads 4 to 12% high in five
+  of six subjects, which is mostly the joint finder's idea of a hip.
+- Other people, and the skeleton projected on the wall, are sorted out by pose and then by where they stand.
+- Leave out stilts and long skirts with `--skip`.
+
+December 2026, assumed in the betas / measured (cm): Subject 13 165 / 158 +- 5, 14 180 / 175 +- 4, 15 167 / 168 +- 5,
+17 165 / 165 +- 3, 18 175 / 177 +- 3, 20 162.5 / 162 +- 3.
+
+Test against known truth: `../tests/shadow_takes/test_height_from_video.py`.
+
 ## TL;DR pipeline
 
 ```
