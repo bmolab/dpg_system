@@ -619,10 +619,494 @@ before smoothing), smpl_nodes.py (option + `tracker_place`). Copies from before:
 - 3-4 ms a frame (support_balance 2.3-3); the model itself .3 ms. First ever use compiles for about 14 s, then cached.
 - Runs at 100/s inside; 50-240/s in give the same carrying foot 98.6-99.5% of the time. Quaternions, z up, 22 joints, dropped frames (bridged to .25 s), no position, 30 minutes non-stop, reset, worker process, save and reload: fine.
 - **The body that goes to the torques is the corrected one**, so joint_positions, com_pos and contact_points are too; a body drawn from the incoming pose will stand a few cm and degrees off from them.
-- **Belt is untested on real data**: no archive take has it. 'right_thigh' is the default because the takes have it.
+- ~~Belt is untested on real data: no archive take has it.~~ **WRONG (David, 2026-12-30):** Subject 10 onwards wear the tracker on the back; S1-7 on the right thigh. Every S10 figure from shared_body before 2026-12-30 used the thigh setting. S10 has tracker position only; tracker orientation starts with S11.
 - Fine balance: in S10 house some moments are so even between two stories that a rounding error tips them (first pass; offline too). A 1 micrometre jitter changed a foot's load by over .2 on .8% of frames there, none elsewhere. Suspect: a reading far from
   every story pulls less the further off it is, so a lost story can stay lost. Not changed; worth a look.
 - A cut of metres between takes spikes the torques about 3400 Nm in every method, old ones included: use reset_state.
+
+### 2026-12-28 — shared_body: whose vertical acceleration sets the total load? (tested only, live code unchanged)
+
+Question (David): does the new method still use required support? Yes: total load = mass x (g + vertical acceleration). But shared_body still takes that from the 60 ms curve fit, and then pulls it back towards full weight when contact is confident.
+Tested: the model's own vertical acceleration instead, without that pull. Everything else the same; the replay equals the live run exactly (159 of 159). Scripts prototype/vert15.py, score15.py, pertake15.py, ay15.py; data work/vert15*.
+References: clean optical takes with hindsight, method run on suit-like copies; marked suit moments, body above the one carrying foot, pose only (no tracker).
+
+- Total load error, suit-like optical, live -> model: tune .242 -> .185, held back .368 -> .300 body weights. Better in 22 of 22 takes.
+- Standing on average too heavy by .07-.10 of body weight live, 0 with the model. Suit marks (one foot, quiet): +.09 / +.06 -> +.01 / 0.
+- Eased (needs .3-.8, foot down): error .448 -> .239, held back .613 -> .334; better in 18 of 18 takes. Suit marks .32 -> .22, .36 -> .25. Still too heavy: these spells last ~0.1 s and the load arrives ~50 ms late.
+- The pull alone is NOT the main fault: removing it but keeping the fit gives more flicker and more lost support.
+- Seven suit stretches: leg flicker 4.09 -> 3.68 Nm (lower in all seven); supported but under half 2.2 -> 2.4%, under .8 4.3 -> 6.7%.
+- WORSE: hard pushes under-read more, on average -.40 -> -.56 / -.57 (typical size of the error unchanged; better in 8 of 19 takes). Load left in flight, held back, .19 -> .32, nearly all one take (skipping .22 -> .61 error): a foot is wrongly believed down there and the curve fit was hiding it.
+- Reason for the weak pushes: a supported body is assumed to accelerate up or down by about 3 m/s2 (`ay`). At 6 / 10: pushes -.46 / -.40, contact against the marks unchanged, flight not helped, load flicker .059 -> .097 / .133 (live .083). A trade, not a cure.
+- Counting "nothing holds" once instead of twice (acceleration and shares): no real difference.
+
+### 2026-12-28 — Archive takes: which capture errors cost most, and is there vibration to remove?
+
+Question (David): can noise sources be identified in the recorded sessions, which are worst, which are handled, can the sessions be corrected?
+**One error at a time** (prototype/source16.py, score16.py; 14 optical takes of 15 s, DanceDB + SFU, sizes from the error ledger; compared with the same method on the clean take, scored after 6 s). Leg torque off, share of the average leg torque, logodds_valved / shared_body:
+leg glide (skating) 30 / 26%; fixed leg misalignment 28 / 21% (3 deg ASSUMED, never measured); pelvis tilt 33 / 14%; tracker shake 12 / 10%; tracker place on thigh 18 / 5%; heading 5 / 2%; slow height 1 / 1%; all measured ones together 49 / 34%.
+- Limits: shared_body starts from a 3 deg forward tilt guess and the added tilt was 3.5 deg, which flatters it; tilt was added to the whole body, a pelvis sensor alone would tilt only the pelvis. The errors have the form the model assumes.
+- **Total load is a different story: delay, not noise.** Error against the truth (130 ms centred fit), clean / all errors: logodds_valved .244 / .265, shared_body .195 / .199 body weights. A centred (hindsight) fit on the SAME faulty tracker: .07-.08 at 130-210 ms.
+**Vibration in the suit takes** (vib16.py, ring16.py; both feet planted, movement the feet share = tracker or pelvis, contact from the ledger):
+- No steady shaking tone. Sharpest: 40 per s in S1 and S2 (x2.6-4.8 its surroundings, 20 per s in S5), probably left over from the 60 to 100 per s conversion; not confirmed (whole takes show only x1.4-2). The 50 ms root mean cancels exactly 20 and 40 per s.
+- After a hard landing the shared false acceleration is about 6 times the calm level in the first 50 ms, back near normal after 200-300 ms. It rebounds once (60 ms, so ~8 per s) and dies: S4 -.55, S1 -.48, S10 -.42, S7 -.38 of its size; hardly returns (+.1 to +.2). Calm stretches also show -.28, so part of that is the smoothing itself. No fixed tone to filter out.
+- After the 50 ms mean it is worth 11-22% of body weight just after landings, 2-11% when calm (worst calm S4 11, S10 9, S1 8).
+
+### 2026-12-28 — Improving recorded takes offline WITHOUT damaging the dynamics (David's condition)
+
+Tests, on 14 optical takes (15 s) and suit-like copies: a clean take must hardly change; accents keep size and time; real sliding survives; leg torques get closer to the truth. Nothing applied to any real take. Scripts prototype/legs17.py, try17.py, oracle17.py, hind17.py, hind17b.py; data work/err16.
+- **Leg angles corrected from planted feet: FAILED, dropped.** (whole-take fit, small drifting correction per hip, knee, ankle.) Feet steadier (.176 -> .092 m/s) but leg angles worse (2.80 -> 3.27 deg), clean takes changed by 1.1 deg, real sliding cut to 17-27%. Eight settings, same result.
+  Told the true movement of every planted foot, the best of three settings only gives 3.44 -> 3.09 deg: many joint errors put the foot in the same place. A steadier foot is NOT proof of a better leg. Do not retry from feet alone.
+- **Hindsight on root and loads, limbs untouched: works.** Heading, tilt, thigh place from the take's end estimate; tracker smoothed by a centred 210 ms curve; loads from centred acceleration, no pull to full weight. Faulty copies, live shared_body -> offline: leg torque off 18.7 -> 14.9 of 37 Nm;
+  total load off 17.2 -> 5.5% of body weight, each foot 12.2 -> 6.5%; torque accents lost (under half size within 50 ms) 23 -> 13%, false ones 194 -> 193, timing 20 ms late -> 0; pushes over 1.4 body weight .87 -> .94 of true.
+  - 130 ms instead of 210: fewer lost (8%) but false accents 481. Too jumpy.
+  - Without the constants: 17.0 Nm, so they earn 2 Nm. But one take of 14 got a tilt of the wrong sign, and clean takes change by 5.5 Nm (median .8 deg tilt learned where there is none). 15 s is little to learn from; whole takes untested.
+- Limit: the "truth" is the clean take through the same offline processing (130 ms), so it favours offline over live. What remains (15 Nm) is mostly leg angle error.
+
+### 2026-12-28 — Scratch copies of suit takes for David to judge (S6 take 9, S5 take 6, S10 takes 1 and 4)
+
+Files and page: contact_labels/work/copies18 (git-ignored); `python before_after.py` there, port 8771. Scripts prototype/copies18.py, calm18.py, pick18.py, check18.py, smooth18.py. Originals only read; limb angles bit-identical; root turn/tilt, thigh offset and light tracker smoothing changed.
+- **Constants from each half of the take, neutral start:** S5 t6 heading +10 / +18 deg, tilt +2.1 / +2.0, side +2.4 / +2.3; S6 t9 heading -2.7 / -.9, tilt +3.9 / +2.2, side -1.5 / +1.4 (disagree); S10 t1 and t4 near 0. Used: mean, scaled down by disagreement. Thigh offsets mostly disagree between halves.
+- Effect on the body: S5 t6 planted sliding .227 -> .177 m/s. S6, S10 unchanged. Right-leg lifts: no gain (standing foot 1 cm lower in S6 and S5).
+- **CORRECTION: 210 ms smoothing of the tracker is too much.** It keeps only 71% of the strongest true root accelerations on clean optical takes (130 ms 84%, 90 ms 95%); the earlier test hid this because its truth was itself smoothed over 130 ms. Copies now use 90 (S6, S10 t1), 130 (S5), 50 ms (S10 t4).
+- **TRAP: S10 take 4 house has NO tracker data** (`_trans_method`): root rebuilt from video and feet travel, so planted feet agree with it by construction. Never use it to judge tracker noise or smoothing. S10 takes 1 and 5: Vive, already low-passed at 8 Hz both ways.
+- Loads, two versions: quick (130 ms fit) and calmer (210 ms). Leg flicker live / quick / calmer: S6 2.45 / 3.04 / 2.34, S5 5.77 / 6.78 / 5.54, S10 t1 4.83 / 6.60 / 4.88, S10 t4 7.51 / 9.83 / 8.34. On optical copies the quick fit made 2.5 times as many false accents, so the extra may be noise: David's eye decides.
+- Average load over a take must be 1.00: live 1.03 / 1.05 / 1.06 / 1.01 (S6, S5, S10 t1, t4), offline .99 / .96 / .99 / .92. The shortfall in S10 t4: over half is moments when no foot is believed down though the body needs support.
+
+### 2026-12-28 — David's verdict on the copies, and which suit takes have a real heading error
+
+- **David, by eye: Subject 5 looks better turned; the CALMER loads (210 ms centred fit) look truer than the quick ones.** Calmer is now the offline choice. Checks on it: leg flicker near live (S10 t4 +11%), new accents not in live 0-1%, 20-30 ms earlier than live.
+- **Heading test that does not rely on the shared_body estimate** (prototype/turn18.py, turnall18.py): sweep the turn, find where planted feet slide least, fit on one foot and score on the other, and likewise by halves of the take. S5 t6: sliding .313 -> .262 m/s on the other foot.
+- S5 t6's error drifts (about +9, +20, +6 deg over 114 s), but a drifting turn gains only 1-2% more than a fixed one: keep it fixed.
+- **All 58 takes (middle 240 s of longer ones).** Feet and halves agree and sliding drops on the held-out part, in 24: Subject 1 all 11 (+6 to +16), Subject 5 takes 1, 2, 3, 6 (+8 to +16), Subject 6 takes 1, 2, 4, 5, 6, 11, 12 (-6 to -14), Subject 7 jathiswaram and padam (-8). Gains .7 to 17%, largest S5 t6, S5 t3, S1 t7, S5 t2. No dependable turn in Subjects 2, 3, 4, 10, nor S5 t4, t5, t7, S6 t8, t9, t10. Per-take table: work/turnall18.pkl.
+- This tests the turn only, not tilt or thigh offset.
+- **CORRECTION, S6 t9 "planted height varies 10 cm":** mostly the opening floor work, where raised feet with the pelvis at 25 cm were believed planted (sole up to 80 cm). One-foot plants vary 2.8 cm. Room place, time and pose explain almost none of it. The real fault there is false foot contact while on the floor.
+
+### 2026-12-28 — What the heading correction is worth: a little torque, NO contact improvement
+
+prototype/worth18.py (runs), worth18s.py (scores). A turn about the vertical leaves gravity's joint torques alone; it changes foot sliding and the direction of the sideways acceleration relative to the body.
+- **Known error on 14 optical takes, 8 / 16 deg.** Leg torque off: older method (logodds_valved) 8 / 15%, live shared_body 3 / 5% (it already finds most of the heading itself), offline pass with no heading correction 9 / 17%. Contact differs .2-2% of the time. Average leg torque and total load unchanged: the error redistributes torque, mostly at the hip.
+- **David's marks, 39 moments in takes that need the turn, before -> after:** contact timing 79 -> 79 ms older, 45 -> 45 live, 36 -> 38 offline; raised foot given load 16.6 -> 17.0, 8.5 -> 8.6, 6.8 -> 7.1%. No gain. On these takes the turn changes leg torque by 9% (older), 5% (live), 11% (offline); whether that is nearer the truth there rests on the optical test, suit takes have no true torque.
+- The method matters far more for contact than the turn: older -> live halves both errors. Offline -> better timing and fewer loaded raised feet than live, BUT a carrying foot gets no load more often (1.8 -> 2.7%; Subject 1 4 -> 7%). Same fault as the S10 house shortfall. Look at this before applying the offline pass widely.
+
+### 2026-12-28 — Identifying and correcting physically impossible landings (offline, awaiting David's eye)
+
+David's direction: the most valuable change is removing the sudden displacement-and-return of the foot on landing, since it upsets other pipelines too; identify the severe, clearly impossible cases rather than subtract something simple.
+Scripts prototype/jump19*.py, predict19.py, ident20.py, settle20.py, test20.py, apply20.py. Page: contact_labels/work/jolts20, `python jolts.py`, port 8772.
+- **Jolts are different every time:** a per-performer template, even with arrival speed and leg pose, removes 9% at most on takes left out. Across the floor mostly shin and thigh sensors, up-down mostly the tracked root.
+- **Tried first, dropped:** a correction on every landing (least total sliding path). Either moved clean feet 1.7 cm, or was too weak.
+- **Identifier:** in the 350 ms after touch-down, and only if the foot then settles: slides away and straight back while low (limit 2.3 cm), sinks below its own settled height (2.8 cm), pops up and drops (6 cm, weak evidence: real hops do it). Limits = what 99% of 1,075 settled landings in 197 optical dance clips stay under (pop-up 99.7%). Before the pop-up limit was loosened: 430 of 2,075 settled suit landings beyond them, against 3% optical.
+- **Correction:** identified landings only, strength rising smoothly with how far beyond the limits. Foot path with least total sliding, height to where it settles; shared between thigh, shin, foot and root by least effort, fading out in .4 s. The other planted foot is held.
+- **Known jolts on 14 optical takes:** no jolts, 1 of 168 landings touched; severe jolts, 19 identified, all nearer the truth, foot error 3.4 -> 1.6 cm, false pelvis acceleration 6.9 -> 5.9, leg 13.4 -> 9.0. Leg angle error does NOT improve (.93 -> 1.13 deg): which sensor was jolted is not known. Finds only 18% of landings off by over 2 cm: severe ones only, by design.
+- **58 suit takes (first 180 s of each): 404 of 4,094 landings identified, 47 still beyond the limits after.** S4 123 of 613, S7 78 of 519, S5 66 of 807, S6 42 of 731, S10 36 of 180, S3 30 of 486, S1 22 of 646, S2 7 of 112. Typical leg change 1-3 deg, but up to 14.5: too much for a sensor jolt, those may be a wrong contact instead. S6 t5 at 101.6 s has no floor load at all, probably floor work wrongly flagged.
+- Small changes up to .7 deg / .8 cm leak outside the identified landings.
+
+- **David's eye on the first page:** both S6 examples were floor work (feet up to 1 m in the air, contact estimate wrongly says planted), and a clear LEFT stomp in S7 take2 just after 77.9 s was missed (12 cm in 50 ms; held only 250 ms, touch-down before the contact estimate). Second identifier (ident21.py): touch-down from the foot itself, holds from 150 ms, foot must be at floor level, limits rising with arrival speed. Flags 2% of real optical landings; S4 41%, S7 34%, S10 28%, S5 24% of settled ones (fixed limits). The correction on top of it (settle21, test21, apply21) is written, NOT yet run or checked.
+
+### 2026-12-28 — Subject 4: whole body rises when the right (tracker) leg lifts
+
+David: it is wrong, and it makes checking by eye hard; this subject has very thick thighs. Scripts rise22*, thigh22, both23, free24, lift22. Page: contact_labels/work/lifts22, `python lifts.py`, port 8773.
+- In all 11 takes the standing LEFT foot rises with the lifted right leg: middle 3 cm, up to 6.7 cm by take. Subject 4's body model has the thickest thigh (12.0 cm bone to skin at the front, others 8.8 to 10.5).
+- **TRAP: fitting the tracker's place from left-foot stances alone** cuts the rise (3.2 -> .7 cm) but spoils right-foot stances (planted height spread 1.23 -> 2.27 cm). Fit from BOTH feet.
+- With both feet: the place is nearly right while the right leg carries; it is different when the leg is FREE. Model "free x lift": extra displacement in the thigh frame, scaled by how free the leg is, plus a part growing with forward lift; shared by the subject's other takes, 1.5 cm freedom per take.
+- Held-out halves, 124 lifts: rise 2.9 -> .4 cm, typical size 3.0 -> 1.3; right stances 1.00 -> 1.04, left 1.97 -> 1.76 cm. Whole copies: strong pelvis accelerations 31.5 -> 30.1, right spread 1.23 -> 1.19. Single lifts still miss by a few cm either way.
+- The free-leg shift across the thigh has the same sign and size (5-9 cm) in S1, S3, S5, S6, S10 too, so part of it may be the pelvis sensor under-reading the hip drop, not flesh. Not separated.
+- Rise in others, held-out before -> after: S1 1.8 -> -.2, S3 3.2 -> .2, S6 1.6 -> .1; S5, S7, S10 hardly rise. S1 left stances and S5 get slightly less steady: not for them as is.
+- Both feet planted, left and right heights differ by 2.65 cm in S4: a leg or pelvis angle error, the tracker cannot fix it.
+
+### 2026-12-28 — Subject 4: big jolts, found from movement alone and undone on the sensor that moved
+
+David: really large jolt displacements in some of these takes. He was right, and ident21 missed the largest (up to 35 cm): they make the landing look unsettled, break the contact estimate, or fall mid-stance. Scripts spike26 (finder), settle26 (two passes), base26/base26b/probe26 (limits), test26 (known jolts), jolts27 (run). Page: contact_labels/work/jolts27, `python jolts4.py`, port 8774.
+- **Finder, no contact estimate:** a foot near floor level is thrown and comes back within .4 s. Limit on how fast the round trip is: 14 m/s2 while the foot stays within about 4 cm of the floor, rising to 45 if it lifts. Real optical feet .16 a minute when low, S4 7.8, S10 8.1, S7 2.5.
+- TRAP: the optical reference has marker glitches (over 1,000 m/s2); 23 of 197 clips left out.
+- **Correction follows the sensor that went out and back** (tracker, thigh, shin, foot), sharpness scaled with the jolt. If the other planted foot jumps along, the root moves.
+- Known single-sensor jolts, 12-25 cm, foot off: tracker 19.0 -> 1.6 cm, thigh 17.8 -> 2.6, shin 17.8 -> 3.7; found 91 / 88 / 75%. Leg angles now improve too (thigh 13.2 -> 8.9 deg, shin 25.9 -> 15.3). 5-12 cm jolts mostly still missed (11-44% found).
+- **S4, 11 takes, 16 min, on the rise-corrected copies:** big jolts 128 -> 8, jolted landings 84 -> 11, highest accelerations (99.9%) pelvis 59 -> 48, ankles 82 -> 75 and 96 -> 75. Outside the touched 28% at most .5 deg, .1 cm.
+- To judge by eye: several of the largest (t13 58.3 and 61.8 s, t3 63.2, t1 87.2) take 240-330 ms and need 25-43 deg of leg change: may be REAL quick steps. t7 66.8 s: knee peak rises 245 -> 477 Nm, a bad correction.
+
+- **David's verdict on 20 moments (work/verdicts28.json): this version is WRONG for most.** Nearly everything blamed on shin or thigh was a real quick step or a heel/toe swivel. Dropped: any leg angle change, the middle of the foot as the contact point, anchoring feet that are off the floor.
+
+### 2026-12-28 — The real jolts: the RIGHT foot lands and throws the tracker (root only)
+
+David: jolts come from sudden contact of the right foot deflecting the Vive tracker on its strap and soft tissue. Confirmed. Scripts verd28, trk29 (finder and correction), chk29, fix29. Page: contact_labels/work/jolts29, `python tracker.py`, port 8775.
+- **Sign:** the right foot lands while the left foot stands, and the standing foot is thrown exactly as the root is (legs still against the body). Foot judged by the sole point that stays stillest, so swivels do not count.
+- Verdicts: all 6 right-foot jolts and the later one in 20 found, 9 missed (left-foot landing), no false ones.
+- With the other foot standing: S4 right landings 48% throw the tracker, left 1%; real optical 0 of 814 right, 1 of 855 left. Others, right landings: S7 10%, S1 9%, S6 5%, S3 and S5 4%, S2 and S10 0; left 0-1%.
+- **Correction:** the standing foot's displacement taken off the root over about .4 s. Leg angles never touched. S4: 126 -> 4, standing foot thrown 3.9 -> 1.3 cm, 9% of the time touched, pelvis acceleration 99.9% 58.8 -> 52.7. Landing right foot, NOT used by the correction: 9.7 -> 8.0 cm off its settled spot, the same as landings without a jolt (7.9).
+- Known tracker jolts on optical: only 27-56% found; found ones 5.0 -> 2.1, 8.4 -> 3.3, 15.0 -> 6.1 cm, better in 77-88%; false body acceleration NOT reduced there (16.6 -> 17.3 m/s2).
+- Not covered: right landings with no standing left foot (hops), and left-foot jolts such as 9.
+
+- **David's verdict on this page (jolts29):** vertical fixed; most right landings still shake HORIZONTALLY (4, 5, 7, 8, 10-13; 6 less; 15 big), "thigh or calf sensor shake?". 9, 14 clean. 3: body rise before the band made worse. 19: the right leg lifts the body, not a jolt.
+
+### 2026-12-28 — Horizontal shake left in the landed foot: thigh and shin sensors
+
+Scripts shake30, calf31 (evidence), trk32 + calf32 (correction), s4_32, fix32, net33. Page: contact_labels/work/jolts32, `python shake.py`, port 8776.
+- **Evidence:** foot low, turning less than 12 deg by its own direction, landing faster than 1 m/s: real optical feet go sideways and back .4 cm (99% within 1.5), S4 right after a tracker jolt 3.9 (81% over 3 cm), split about evenly between thigh and shin.
+- **Separation from real steps and swivels:** these turn the foot 38-98 deg in most cases; shakes 2-16 deg.
+- **Correction:** from real contact (the fall stops) to the last frame at rest, needs the other foot standing still. Thigh and shin turned; body, foot angle and the straight line contact-to-rest (real sliding) kept. TRAPS: starting 30 ms after touch-down hides the shake; a window running into the next step smears the step back over the stance.
+- Known shakes on optical: found ones foot 6.3 -> 2.3 cm, better in all 15, but only 41% of those over 3.5 cm found, and **hip and knee angles do not get truer (3.2 -> 3.4 deg)**: it fixes the foot's place, not which sensor shook. Clean takes: 4 of 193 landings touched, up to 4.3 cm.
+- S4: 157 -> 20 shakes, 10.7% of the time touched, right ankle acceleration 99.9% 92.9 -> 88.0, loads and knee torques nearly unchanged. On the page the improvement is modest (typically 1-3 cm); 11 (old 15) and 9 (old 12) hardly change.
+- **What is left is drift:** the foot ends 3-4 cm from where it hit (90%: 5.5-10.5), real feet .6-.8 (90%: 2-3). Kept as possible real sliding: David to decide.
+- Old 3: the jolt correction ran into the next right leg lift, held the body 8 cm down and let go. It now ends before the foot leaves. The body rise itself (18 cm in both) is untouched; its fall looks close to free fall, so a small hop is not ruled out by physics.
+
+- **David's verdict on jolts32 (work/verdicts32.json):** 1 is a real hop, sideways movement included. 2-4 good, 8-11 minor. NOT jolts: 7 (forward slide), 12 (swivels), 13 (swing), 14 and maybe 19 (sensor turns as leg muscles take weight), 5 and 6 maybe natural. **The issue he means is the STOMP; other foot instability is a different source: do not mix them.**
+
+### 2026-12-28 — Stomps only: how hard the landing kicks the tracker
+
+Scripts stomp34, slip35, opt36, fix36, page36. Page: contact_labels/work/jolts36, `python stomps.py`, port 8777.
+- **What makes a stomp:** peak acceleration of the tracked body at landing. David's clear stomps 122-234 m/s2; the ones he called not jolts or natural 18-82 (exception: the muscle-loading one, 129). Coming-down speed and the foot's own stop do not separate them. Real optical bodies in hard landings (over 1.6 m/s) reach 77 at most. Both corrections (trk32, calf32) now scale with the kick, half strength at 100.
+- S4, 16 min: 84 landings kick over 100 (65 right). Corrected 53: standing foot off its place 11.5 -> 7.8 cm, landing foot 10.5 -> 7.3; pelvis acceleration 99.9% 58.8 -> 48.4; 4.8% of the time touched. On the page, peak floor load of corrected ones typically 3-4 -> 1.4-2.4 body weights.
+- **Fault found and fixed:** the correction held the body to the standing foot's old spot, then let go: the planted right foot jumped up to 18.6 cm at .4 s (6 of 54 over 3 cm). Now the landed foot is a second anchor, trusted more and more from 60 ms after touch until it lifts (trk32 `landed`; old version kept as trk32_noanchor, check snap37). Worst added jump 3.7 cm, 3 over 3 cm. Known jolts of 10-20 cm, found ones: 15.0 -> 4.2 cm (was 6.1), better in 98% (was 78%); still only 55% found.
+- Remaining bad: take3 57.5 s, the two feet disagree about where the body belongs and the landing foot gets worse (18.6 -> 25.1 cm); take7 69.4 s no gain at the knee (462 -> 475 Nm).
+- **31 hard kicks NOT corrected** (still 9.5 cm): 21 because the other foot is not standing, so nothing tells where the body should be.
+- Kicks over 100 elsewhere, right/left landings: S5 6/3%, S3 2/1%, S1, S6, S7 1% or less, S2 and S10 none; S4 17/11%.
+- Left foot slipping forward in 6 of jolts32: 7 cm in the original, 12 after the body-rise correction (lifts22). Over all right-leg movements that correction lowers the left foot's sideways travel (6.0 -> 5.3 cm; better 48%, worse 27%) and up-down 6.0 -> 3.3: kept.
+- TRAP: ProcessPoolExecutor workers here start fresh (spawn): module settings changed under `__main__` do not reach them.
+- During this work another session changed smpl_processor.py (exact_mass option, off by default; contact keeps the old masses).
+
+- **David's verdict on jolts36 (work/verdicts36.json):** vertical jolts corrected well (3, 6, 8, 16; 5 improved). Left over: slow drift of the planted foot after contact, mostly forward (1, 2, 4, 7, 9, 14; 10 and 11 backward), small down bounces (13, 15), body down as the right leg straightens and up as it bends (18), right leg lifts lift the body (20). 14 and 17 are not stomps. Not worth using the stomping foot as the only anchor.
+
+### 2026-12-28 — What is left after stomps: two different slow errors
+
+Scripts drift38, settle39.
+- **Height, from the legs.** Both feet planted and not turning: the left-to-right foot vector cannot change and the tracker plays no part. Its false up-down change follows weight on the leg and knee bend. Removed on unseen takes: S4 39% (48% with leg lean), S5 65, S7 55, S2 40, S1 22, S3 19, S6 17, S10 12. Size is small there: .84 cm sd in S4.
+- **Forward, not from the legs in S4:** the same fit removes at most 7% forward, and time since the start nothing. Muscle load is not the main cause (S7 is the exception, 33%, from leg lean).
+- **Forward drift belongs to hard right landings in S4:** .12-.6 s after touch the planted foot goes forward 2.3 cm (kick 30-80) and 1.6 (over 80) against .2 for soft ones; other subjects about 0. With both feet planted the OTHER foot goes forward too, by more (3.8 and 4.2 cm; follow each other r .89 and .49, only 11 and 13 cases). So the whole body slides: tracker, or the right thigh angle its offset hangs on.
+- Not built yet: (1) height correction per leg from weight and knee bend, fitted per person; (2) after a stomp, hold the body to whichever feet are planted until they lift, then let go slowly.
+
+### 2026-12-28 — Drift against muscles engaging and releasing (David's idea): real in Subject 4, partial
+
+Scripts musc40 (signed joint torques per muscle group, whole takes), musc41 (fit, wrong-moment control), echo42 (made-up drift), which43 (which muscles, other subjects), after44 (after right landings). Corrects "muscle load is not the main cause" above: weight and knee bend were poor stand-ins for muscle effort.
+- **Both feet planted, legs only (S4):** muscles remove 47% of the false up-down change on unseen takes, 63% with weight and posture; wrong-moment muscles -5%. Forward part there is mostly echo (made-up 21, real 22, all inputs): do not claim it.
+- **Left foot planted, against the floor (S4):** muscles remove 18-27% forward and 28-31% up; posture and weight alone 7-10% forward. Muscles from the wrong moment about -2%.
+- **Not an echo of torque computed from the faulty motion:** made-up body drift, 3-7% forward, about 0 up.
+- Strongest: RIGHT calf (planted left foot forward 9.7 cm per 100 Nm, same sign in all 11 takes), then right hip extension and inward pull (4-4.5). These rise together as weight goes onto the right leg, so which muscle is the cause is not settled. Drift comes about 80-150 ms before the torque; part of that is the torque's own smoothing delay, not measured.
+- Engaging against releasing: no clear difference (single-muscle slopes mix with weight transfer).
+- **After right landings (.12-.6 s):** kick over 30, drift of the standing LEFT foot follows the prediction, r .62 (n 36, chance under .001), size 6.8 -> 5.6 cm. Drift of the landed RIGHT foot does not: r .09 (n 95).
+- Others: S5 mainly sideways (left foot 49-54%, only 77 stretches), S7 forward nothing, up 13-20%. Person-specific.
+- TRAP: a muscle group that is almost never active blows the fit up (scores of -400000%); some both-feet-planted lags at -80 to -200 ms are unusable for the same kind of reason.
+- Would settle the cause: a short recording standing still, tensing and releasing one muscle group at a time.
+
+### 2026-12-28 — The stomp correction on Subject 5, unchanged: harmless, but it misses nearly everything
+
+David: Subject 4 is uniquely muscular and the style uniquely muscular, stompy and punchy, so Subject 4 must not be the only test case. Scripts look45, look46, look47, fix45, page45; copies in work/jolts45; page 8778. Base is the ORIGINAL takes (the leg-lift height correction does not suit Subject 5). Nothing retuned.
+- 1,155 landings in 7 takes, 55 kick the tracker over 100 m/s2, 32 of them in take 4 (fast footwork, about 38-55 s). **Corrected by the usual count: 3** (one jolt, one leg shake, one wrong). Four take 4 landings change by more than 2 cm (at most 6.6).
+- Harmless: takes 1 and 3 untouched, others touched under 1% of the time, take 4 3.4%. Pelvis acceleration take 4 (99.9%) 61 -> 56. Turning the heading first (takes 1, 2, 3, 6) finds no more.
+- **Why it misses:** the evidence is a standing foot thrown together with the body. In only 3 of the 55 is the other foot standing (Subject 4: 75% of hard landings); in 35 the other foot lands within 120 ms.
+- The throws look real: quick part of the tracker movement 4.0 cm in take 4 and 3.8 elsewhere, against 5.0 in Subject 4 stomps. Not proven: with neither foot standing there is nothing independent to check against.
+- The 60 -> 100 per s rebuild does not inflate the kick (5-frame against 9-frame ratio 2.43, Subject 4 2.54).
+- **Tracker jumps, a different error:** body and feet move together in one frame while the joints do not: take 5 9.5 s (48 cm), take 7 27.1 s (9), 174.1 s (22), 216.3 s (6), take 4 66.1 s (6). They pass as hard kicks. The one at take 7 216.3 s stays 6 cm away, yet was corrected as a stomp: WRONG. A jump that does not come back must be excluded.
+- Unclear: take 1 44.7 s and take 5 43.9 s, body at 6 m/s or more over several frames with fast joints too.
+- Take 7 has the pelvis under 60 cm 80% of the time: only 20 landings, little use here.
+
+### 2026-12-28 — Tracker jumps in all suit takes (search only, nothing changed)
+
+Scripts jump48 (search), why49 (jumps against stomps, feet around a jump), see49, list50, chk50. List: contact_labels/work/tracker_jumps.csv (take, start, end, number of jumps, largest step, sort). A jump = the body position steps over 3 cm in one frame beyond the movement around it, stands out at least 2.5x, and stays.
+- **57 converted takes, 166 min: 77 jumps in 50 episodes, 21 takes; 18 episodes over 10 cm.** Subject 6 worst (35 jumps, up to 630 cm), Subject 3 22, Subject 5 7, Subject 4 5, Subject 7 4, Subject 2 3, Subject 1 1. False alarms on optical movement: 2 in 197 takes (50 min). S10 take 4 left out (no tracker data). Three of the S4 ones (take 4 20.9, take 8 50.4, take 13 62.0 s) stand out only 3-3.5x: may be stomps.
+- **Tracking lost, body flung away and back:** S6 take 8 336.1-341.4 s (over 4 m under the floor), S6 take 1 24.7-25.0, S3 take 3 87.0-87.6 to near the end. S5 take 7 174.0-174.4 is a cluster of the same kind but smaller.
+- Runs exactly 130 ms apart (S3 take 2 216.4-217.1, S3 take 3 38, S3 take 4 127.6, S6 take 10 64.6-65.1): 11 of the short gaps are 13 frames. Looks like corrections arriving at a fixed rate while sight is poor; not confirmed.
+- **What a jump is:** in the 6 cases over 4 cm where the legs hardly move, the foot is still before, still after, and in a new place: a clean shift. So closing the gap is right there. With legs moving under 15 cm, 13 of 33 also slide the opposite way in the 390 ms before, 6 the same way: some drift first, a minority. Over all 77 it is 29 against 27, i.e. chance: do NOT label jumps "stuck then catches up" from this.
+- 43 of 77 have over 3 cm of up-down: closing them changes the floor height, so the floor must decide which side is right.
+- Later subjects, raw files (162 takes; pose not converted, feet not checked): 251 episodes. Capoeira (S14) 26 over 10 cm, wheelchair (S16) 20, up to 329 cm; others few. Raw trans repeats 0-32% of samples; bridged before the search.
+- Same recording under two names (same length, same first 2000 positions): S13 take 13 = take 12, S13 take 4 stilts = take 3, S16 take 3 = take 2, S18 mime_1 baton = Mime.
+- `*_stomp.npz` files (October, S1 and S3-S7) leave the jumps: shrunk by over 30% in 1 of 43 episodes. They were called the right base here at first; tested and NOT so, see the next entry.
+
+### 2026-12-28 — October `_stomp` smoothing against the present stomp correction (David: do not assume the base, check)
+
+Scripts cmp51 (known jolts on optical, Subject 4) and ref52 (natural shake: same person's left stomps, optical stomps). The October method is re-run on the same input as ours; its stomp count for S7 (571 right, 532 left) equals the October notes. "Ours" = body part of fix36.
+- **Known jolts with a kick over 100, on optical takes (241):** body off 14.2 cm; October 13.8, ours 10.8. Error in peak load 3.17 body weights; October 2.93, ours 2.07. October finds only 25% of these landings.
+- **Real optical landings, no jolt:** ours changes none. October acts on 28%; on the 35 harder ones (kick over 40) it moves the body .8 cm (90%: 1.4) and lowers peak load by .30 body weights on average.
+- **Subject 4 right stomps over 100 (65):** standing foot off 12.2 cm; October 11.5, ours 8.5. Peak load 4.33; October 3.12, ours 2.27, both (ours first) 1.64, which is under real optical stomps of that speed (1.84): too soft.
+- **Subject 4 right stomps 40-100 (104):** ours does almost nothing (peak load 2.85 -> 2.60), October 2.01. So October does treat something ours leaves.
+- **That something is real:** fast shake after right stomps against left ones: S7 2.7x, S4 2.4, S3 and S6 1.7, S1 and S5 1.5, S2 and S10 1.0-1.1, optical 1.0. But October takes it to .3-.4 of the natural level: oversmoothed. On optical stomps it keeps 82% of the load above body weight.
+- Peak load after October against the left side: much closer in S7 (2.15 -> 1.51, left 1.54), S4 and S3; no closer in S1, S5, S6 (falls below the left).
+- **Decision for the experiments: base = the files BEFORE `_stomp`.** October smoothing not used as base; a gentler treatment of the medium shake, down to the left-side level, is open. Subject 7's `_vc` files already contain the October smoothing: take their poses but the body position from the unsmoothed file.
+
+### 2026-12-28 — Tracker jumps corrected on scratch copies (awaiting David's eye)
+
+Scripts jfix53 (method), jtest53 (known jumps), fix53 (copies), page53 (page 8779). Copies: contact_labels/work/jumps53/*_jump.npz, whole takes in the original format; only `trans` changed; extra keys `_jump_fixed_frames`, `_tracking_lost`, `_jump_offset_cm_zup`. Base: files before `_stomp`; Subject 7 = `_vc` poses with the unsmoothed body position.
+- **Method:** remove the false step so the body goes on at its speed; keep the sideways offset (longest stretch between jumps keeps its place in the room); height: floor level before and after (lowest point of the whole skin, any posture), the part the floor does not confirm is spread over up to 1.5 s before the jump, never more than the jump itself; sideways drift before a jump undone only if planted feet clearly show it (never triggered in the suit takes).
+- **Known jumps on optical takes (163 each):** a shift that stays: body acceleration error 28.3 -> .1 m/s2, false sideways speed .327 -> .001 m/s. Drifts away and snaps back: 28.4 -> 1.3, speed .326 -> .102, but the floor ends 2.0 cm off (90%: 5.8). Runs 130 ms apart: 15.7 -> .2, 77% found. One wrong jump in 163 clean takes, 3.6 cm.
+- **Suit takes:** 38 moments (66 steps) in 16 takes. Away from them the path is identical (under .00001 cm a frame). S7 padam 81.6 s, standing still: peak floor load 2.7 -> 1.0 body weights, torque 82 -> 26 Nm. S5 take 5 9.5 s 902 -> 396 Nm, S6 take 10 60 s 717 -> 146.
+- Stricter than the search (50 episodes): a step must stand out 3.5x, 6x beside a foot landing. Left out: the three doubtful S4 ones and other weak ones, S3 take 2 200.7, S6 take 12 411.8.
+- **Still rough after (body acceleration over 150 m/s2):** S3 take 4 53.5-54.6 (333, unchanged), S5 take 7 174.2 (320), S6 take 10 60-62 (536), S6 take 2 53.2 (182), S3 take 2 216-217 (161). Several fast wrong frames, not clean steps: tracking was poor, not only shifted.
+- **Marked lost, not corrected:** S6 take 8 335.9-341.4 (take 7 holds the same data), S6 take 1 24.55-25.08, S3 take 3 86.85-87.65 (marks reach .3 s further each side).
+- TRAP: feet are no floor reference in floor work (in the air; "floor" 10-25 cm too high). Use the lowest point of the skin.
+
+### 2026-12-28 — Tracker jumps, David's verdicts and second version (awaiting David's eye)
+
+Verdicts on page 8779 (contact_labels/work/verdicts53.json): fixed or good #1, 5, 8, 13, 14, 16; mostly #2, 4, 10, 15; a glide or stall beside the jump #2, 3, 4, 10, 12; body rises with the right leg before the jump #6; **#7 floats before the jump, caused by my height easing**; #9 no gain; #11 body sinks far into the floor when the legs go up. #17-28 not judged.
+- **Second version** (touch55, fix55, page55; work/jumps55, page 8780, same numbers, three versions): steps closed as before; near the jump (soft, fading over about 1.2 s before and 1.8 s after) the skin touching the floor is asked to stay still and at floor level, only where it and the tracker disagree for more than a tenth of a second, and only when the body can be on the floor. Replaces the height easing.
+- **TRAP, found before showing it:** without a limit this INVENTS glides. A person lying or sitting who slides a leg out has a moving contact and still hips; holding the foot still pushed the body 96 cm (S2 take 3 244.9), 57 (S6 take 1 185.1), 59 (S3 take 3 38.1) while the tracker was right. "Slip against the contact" looks better there because the method makes it so: never use it alone as a score.
+- **The limit:** the tracker error cannot exceed the jumps it ends or begins with. Sideways correction = parts (0..1) of the jumps; height within their up parts, 2 cm spare.
+- **Known faults on 14 optical takes (28 each), last page -> second:** clean shift: false speed .000 -> .001 m/s. Stuck then catches up: .148 -> .066 m/s, carried away 15 -> 4 cm (worst tenth 51 -> 35), height off 1.9 -> 1.3 cm. Shift, then glides another way: NO gain sideways (.089 -> .089).
+- **Suit takes:** #2 share of time slipping .51 -> .12, #1 .46 -> .09, #3 .08 -> .03 and torque 396 -> 282 Nm, #7 highest skin 26 -> 14 cm (original 11), #6 11 -> 4, #10 6 -> 3. Unchanged: #9, #12 (glide there is not explained by a 7 cm jump), #11 sinking, #2 second shake (529 m/s2), #7 (319). Slightly worse: #7 torque 348 -> 420 Nm, #11 256 -> 369 (original 814, 570).
+- TRAP: page 8779 drew the floor from the feet, too high in floor work: #9 8 cm, #24 8, #16 6, #5 and #13 5, #7 1.5, #11 2.5. Page 8780 uses the usual level of the lowest skin. The floating in #7 and sinking in #11 are real (38 cm above, 42 below).
+- Verdicts #17-25 (seen on 8779): #18, 23, 25 fixed or smooth, #21 little rise after, #22 bit rough, #24 corrected but sinks, #19 stall before. **#17, #20 "no jump in original": the page's grey band was in the wrong place** (takes end just after; #19 too; fixed on 8780). Both jumps are real: body and both feet shift 5.8 and 6.0 cm in one frame, joints nearly still.
+- Second version there: #21 after the jump level within 1 cm, but 5 cm rise in the .6 s before it; #22 adds a 2 cm lift at the jump (worse); #24 sinking unchanged (8 cm, original 12), not caused by the jump; #19 the stall 3 s before now moves on (.2 -> .7 cm a frame).
+- #6 and #11 look like the thigh tracker's place on the leg (the body moves with the raised leg), not jumps: a separate, take-long error. Not tested yet.
+
+### 2026-12-28 — Tracker jumps, third version: some jumps are a stuck tracker catching up (awaiting David's eye)
+
+Verdicts on the second version (work/verdicts55.json): better #2 (pivot stable), 3 (still a hiccup), 6, 10, 7 a bit (still floats); fixed #17, 20, 22; #19 a short glide just before; #21 some drifting up. Second version preferred or equal everywhere compared.
+- **#3 is a frozen tracker:** for .3 s it moves .1-.3 cm a frame while the foot rolls on at 1.5; the missing 45 cm match the 48 cm jump. Closing such a jump is wrong: its distance belongs in the frozen stretch, and the tracker's place afterwards is right.
+- **Third version** (`stuck` in touch55; copies work/jumps57, page57, port 8781; run fix55 with OUT=jumps57 OLD=jumps55 REACH=2): weighs "frozen, then caught up" against "shifted" from speed before and after, the floor contact, and how still the tracker is; the jump's distance goes back where speed is missing, in proportion to that certainty. The 2 cm spare height is gone (it caused slow lifts).
+- **TRAP:** without "a frozen tracker hardly moves", thrashing in #2 was taken for freezing and the stable pivot was lost (slipping 12 -> 37% of the time).
+- **Known faults (28 each), second -> third:** stuck then catches up: carried away 4.3 -> .4 cm (worst tenth 35 -> 5), false speed .066 -> .049 m/s, height off 1.3 -> .7 cm. Clean shift unchanged. Shift then glides: no gain.
+- **Suit takes:** stuck in 3 of 38 moments: #3 (1.0), #6 (1.0), #10 (.73). Torque at the jump, original / second / third: #3 902/282/266, #6 447/183/220 (body acceleration 148 -> 92), #10 336/303/271. Added lift before the jump: #21 2.0 -> .1 cm, #22 2.7 -> .7, #24 2.0 -> 0, #19 1.9 -> 1.5 (little changed). Worse: #12 75 -> 203 Nm (original 165). #7 unchanged, still floats.
+
+### 2026-12-28 — Tracker glides, fourth version: whole-figure slides (awaiting David's eye)
+
+Verdicts on the third version (work/verdicts57.json): fine or good #3, 5, 6, 8, 13, 14, 16, 17, 18, 20, 22, 25, #24 as good as it gets; glides left #2, 4, 7, 9, 10, 12, 15, 19, 21, 23; #1 root still while the legs move; #11 sinks. **David: "linear glides that are not jumps but read as wrong ... no body parts are contributing to make them happen."**
+- **That is a test.** If the hips really dart, some part stays behind and moves the other way relative to the hips. If nothing does, the whole figure was slid. Slides last 2-5 frames, each frame below the 3 cm jump limit, so the jump search missed them (burst62).
+- **How often, over 2.5 cm:** suit takes 9.0 an hour (25 in 166 min), clean optical 1.2 an hour (1 in 50 min, judged by feet only, so an upper figure). Known slides found: 51% at 2.5-4 cm, 79% at 4-8, 96% over 8; size right to .2 cm.
+- Newly found: S6 take 2 10.67 s (20 cm), S6 take 12 411.79 (14 cm, left out before as weak), S3 take 4 54.2, S5 take 7 59.6, 101.3, 102.1, S5 take 4 1.45. Doubtful (a part partly stays): S1 take 10 126.3, S5 take 5 18.0.
+- **Another fingerprint, not used yet:** the tracker sometimes coasts: its step changes by .001 cm a frame where .03-.1 is usual. Before S6 take 2 53.2 (.6 s) and S6 take 11 588.2 (3 s or more): it was not measuring.
+- **Fourth version** (work/jumps63, page64, port 8782; fix55 with OUT=jumps63 OLD=jumps57 REACH=2; now all 57 takes, 29 changed, 76 moments): slides closed like jumps, softly by size and by how surely nothing stayed behind; height changes put where the body itself moves; a body already off the floor is never lifted.
+- **Results, third -> fourth:** leftover jolt #4 181 -> 9 m/s2, #2 529 -> 143, #10 76 -> 14; torque at the jump #12 203 -> 81 Nm; #7 lowest skin just before the jump 6-7 -> 1-2 cm above the floor (its 18 cm peak is in the raw take); peak floor load #26 2.9 -> 1.2, #30 2.6 -> 1.1 body weights. Worse: #28 load 1.7 -> 2.2. Known-fault test unchanged.
+- **Not mended:** #21 (raw creep of 3 cm in .3 s while the pose is still), #15 (cluster of 1-2 cm steps), #19 (1 cm step), #1, #23 (cause not found), #9 partly.
+
+### 2026-12-29 — The tracker's own path; fifth version: steps against the local noise (awaiting David's eye)
+
+Verdicts on the fourth version (work/verdicts63.json): fixed #4, 9 (all three), 10, 12 (first), 26, 28 (quick one), 29, 30; better #31, 32; #7 no change; left: #1 root still while the legs walk, #12 slower glide just after, #19 slight translation with no reason, #27 and #28 unstable stretches just before. David: #21's signature is "an implausibly linear section of tracker position"; #23 may be Vive base stations switching (nothing in the files can show this); #11 not much to do.
+- **Body position was computed through the right thigh's angle** (lever66): in 10 of 10 takes tried (7 subjects) the smoothest point is 12-18 cm down the right thigh and 3-7 cm to the outside, where a strapped tracker sits; roughness there .74-.91 of the hips', .52-.80 when the thigh shakes; left thigh and shin give nothing. So the tracker's own path can be rebuilt (`tracker` in shape67). This is the lever the files USED, not proof that it is the true place on the leg.
+- **Linear sections are real, seen in that path:** #12 +.30 to +.37 s constant .15 cm a frame, then 5 times faster at once; #1 +.64 to +1.34 s about .1 cm a frame while the feet say .6-1.0, then .7 within a frame or two, no jump. #21: the straight part is the .28 s BEFORE the jump (hips .01-.02 cm a frame, changes .003-.01); the 3 cm rise after it is not straight: it slows, .12 to .04 cm a frame, unevenly. A strict detector found none in 14 optical takes but missed #1 and #12: not used.
+- **#27, #28:** the shaking is in the tracker itself (2-14 cm steps out and back), at the moment the thigh sensor also turns 5-10 degrees a frame; only one frame of #28 comes from the thigh angle alone (hips 8.3, tracker 2.3).
+- **Fifth version** (small68-70, `tiny` in touch55, work/jumps70, page71, port 8783; OUT=jumps70 OLD=jumps63 REACH=2): no fixed size limit. One-frame steps in the tracker's path, 15x the noise around, clean neighbours, whole figure along: suit .5-4 cm 30 an hour, optical hips 0 in 50 min (14 optical takes with thigh: 0 under 4 cm, 3 of about 6 cm, probably real faults there). TRAP: noise alone gives many false alarms; the whole-figure test is needed.
+- **Results, fourth -> fifth:** #19 all its steps closed, peak load 1.3 -> 1.0; #7 a missed 11 cm step before the main one closed, but torque at the jump 445 -> 491 Nm, load 2.5 -> 2.8; #27 torque 204 -> 158; #35 load 3.1 -> 2.5. Worse: #37 141 -> 195 Nm, #9 357 -> 387. #1, #12 unchanged. 34 takes, 160 moments. #34 and #35 (S4) were earlier taken for stomps.
+
+### 2026-12-29 — Verdicts on the fifth version; stream breaks (missing frames); stomps snap back in one frame
+
+Verdicts (work/verdicts70.json): #19 fixed, #36 tracker fault, fixed; #33 tracker fault, softened, still a bit funny; #34, #35 stomps; #37 "a very short stream break" = one or more MISSING FRAMES, the opposite of a stall; #38 usual floor instability; #7, #9 no visible difference (torque numbers slightly worse).
+- **Stream breaks are real** (gap73, gap74): many segments leap in the same frame, along the way they were turning, and carry on. #37 has three, 14.39, 14.45, 14.51 s (12-14 of 20 segments). Size, as frames' worth of movement, by sensors / by tracker path: S1 take8 99.51 3.7/3.6, 99.52 4.3/4.2, 99.58 4.4/3.3; S7 sarukkal 26.57 2.7/2.8, 26.66 5.2/5.0; S5 take7 100.83 3.6/3.4; S2 take1 434.86 2.8/2.5; #37 6.3/5.4, 3.4/4.4, 7.6/6.2 (rougher). Missing frames = that less one. S7 sarukkal 27.82 disagrees (3.9/.5); S7 padam 136.7-137.2 has five too still to size. S5 take7 174.09 (near #7): sensors 9, tracker 5 in another direction: break AND tracker fault mixed. S1 take6 45.04: sensors turn against their earlier direction, not this kind.
+- TRAP: a first test (gap72) needing 6 steadily moving segments found nothing at #37: blind in slow movement.
+- **The fifth version wrongly closed #37's step at 14.51** (true travel, only time missing): torque 141 -> 195 Nm. Right repair = put the missing frames back; that lengthens the take. Not done.
+- **Stomps #34, #35** (stomp75): the tracker is pushed off over about .1-.15 s, then snaps BACK 8-10 cm in one frame. The step is the recovery; the fault is the stretch before it. Closing the step is the wrong repair; belongs to the stomp correction. Shake before the step, times usual: #34 26, #6 26, #35 8, known faults 0-8: does not separate #35 from #33 (8).
+- **#33** is an excursion: off 3.4 cm at 274.41, drifts 2.5 cm more, back 6.6 cm at 274.47. The fifth version closed most of the return but about a fifth of the departure, so the body is left about 5 cm aside just afterwards. The two ends must be treated as a pair.
+
+### 2026-12-29 — Change of direction: leave out faulty stretches, repair only what is certain
+
+David: we risk overfitting to special cases; better to not use sections with tracker trouble or stream breaks (as with AMASS), and fix only clean tracker errors where the repair is effectively perfect. The sixth version is dropped; the fifth-version copies (jumps70) are an investigation, not final takes.
+- **Test (clean76, cost78; settings chosen once, not tuned):** one frame; neighbours tell that frame to .3 cm; no other step within .5 s; sensors do not leap; some foot point stays within 1.5 cm for .3 s before, for .3 s after, and through the closed jump. Repair: the one frame moves as its neighbours say.
+- **Known faults on 197 optical takes (50 min):** repair error of accepted one-frame jumps .02 cm middle, .09 worst tenth, .50 worst. Accepts 23% of them (strict: dancers' feet move; those refused would mostly have been fine too, .03/.17). Faults it must refuse, over 3 cm: stuck then catches up 12 of 2592 accepted, wanders off and snaps back 1 of 2183, slides of 2-4 frames 0 of 1302. Under about 2 cm it is NOT safe: 35 pieces of real optical movement of 1-2 cm pass.
+- **Suit takes:** 18 of 160 moments pass, but only 2 are over 3 cm: S7 padam 81.62 (6.7 cm, #14) and S2 take3 960.15 (3.8 cm). The other 16 are .2-1.2 cm, where the test cannot be trusted.
+- **Cost of leaving out** all but the 18, plus marked tracking losses and missing-frame breaks: .5 s either side 1.6%, 1 s 3.0% (297 s of 166 min; S3 5.2, S6 4.8, S7 3.3, S5 3.1, S4 1.6, S1 1.0, S2 .9), 2 s 5.6%. With 1 s, stretches longer than 10 s hold 94.6%. Leaving out the other 16 too adds up to about half a minute. Only covers faults found so far; slow drifts are not in it.
+- **The AMASS break detector on the original suit takes (amass77):** flags 20 of 21 of our moments over 6 cm, 15 of 29 of 3-6, 3 of 33 of 1-3, 0 of 77 under 1; 2 of 11 missing-frame breaks. 156 flags elsewhere, many inside the marked loss in S6 take8; the rest not looked at.
+
+### 2026-12-29 — Three classes (David): breaks never, sudden shifts yes, linear drift with careful calculation
+
+David: stream breaks cannot be perfectly reconstructed; sudden shifts are easy to repair perfectly; linear drift arguably can be, but the ramp takes more careful calculation. Tested by adding known faults to unflagged stretches of the suit takes (ramp79-81; ramp81 is the valid one).
+- **Shifts:** repair is not the difficulty, recognition is: one-frame jumps refused by the strict test of the entry above were still repaired to .03 cm middle, .17 worst tenth.
+- **Ramp that ends in a snap back: repairable.** The snap gives the total, so only the start frame is unknown (change of step there = snap / length, and feet). Drifts over 15 cm: start clear in 84%, error left .03 cm middle, .20 worst tenth, 91% within .3 cm. 5-15 cm: clear 54%, .03 middle but 3.8 worst tenth (79% within .3). 2-5 cm: clear 38%, 69% within .3. So a clear start is needed and is still not proof for small drifts.
+- **Ramp that just stops, no snap: NOT repairable this way** (error 3-13 cm middle; the two corners are too small to pair).
+- **Line filled in instead of the movement: never repairable**, the movement is not in the data. It LOOKS like a ramp with a snap: the ramp repair accepts 64% of the large ones and leaves 17 cm. So straightness must be judged first: change of step in the tracker's path against equally long stretches of the same take with as much leg movement.
+- **Real glides, that ratio (share of ordinary stretches that are straighter):** filled in: #1 .43 (.6%) and .33 (0%), #12 first .11 (0%), #19 before .29 (0%). Unclear: #21 .49 (6%). Movement still there: #10 .95, #29 1.02, #3 1.27, #12 after .92. Shaken, neither: #33, #9 over 6, #6 2.8, #23 2.5. The stretches were picked by eye beforehand. Not yet tested whether #3, #10, #29 really fit a ramp.
+- TRAPS: ramp79/80 have errors (removal one frame early; snap measured half a frame of drift too large). "Movement kept" by comparing with the standing foot does not work: ordinary stretches score only .2.
+
+### 2026-12-29 — Fresh copies, clean-stretch lists and repair page
+
+Work: sort82 (the rule), build83, page85; output work/clean_takes (57 `*_clean.json`, overview.csv, 2 `*_repaired.npz`) and work/repairs85 (page, port 8784). Built from the original takes; the five earlier versions are not used. Originals and AMASS scripts untouched.
+- **What tells a shift from a drift is the standing foot:** counted back from the snap, it has slid as far as the tracker drifted, whatever shape the drift had. Shift = slide under .2 of the snap over .6 s (along and across); ramp = slide that is a straight line within .15 and a corner of the right size.
+- **Known faults, 3706 in all; margins set on 32 takes, checked on the other 25:** repairs accepted there 94, worst error left .1 cm; first half 121, worst .4 cm. Accepted wrongly: 0 of 1082 in the second half and 0 of 1346 in the first (filled-in lines, pushed off and snapped back, slides, slow drifts); 0 on 50 min of real optical movement. Price: only 23-24% of shifts and 10% of ramps are accepted. A first rule using corner evidence without the feet was wrong 1 time in 3: do not go back to it.
+- **Applied:** 2 certain repairs, both shifts: S2 take3 960.15 (3.8 cm; floor load 2.1 -> 1.1), S7 padam 81.62 (6.7 cm; torque 82 -> 27 Nm, load 2.7 -> 1.0). No ramp is certain.
+- **Undecided over 3 cm: 9**, on the page as proposals A (shift) and B (drift), NOT in the copies. S5 take5 9.5 (47 cm) looks like a .33 s drift (foot slid .90 of the snap).
+- **Kept 95.8%** of 166 min with 1 s cut either side: S10 100, S1 99.0, S2 98.7, S5 96.6, S7 95.7, S3 94.8, S6 94.4, S4 90.3. S4's gaps are mostly AMASS-detector flags, checked: 3-8 cm out of step with neighbouring frames = tracker shaken, not fast movement. 100 gaps' reasons are steps under 2 cm.
+- Subject 7: poses from the `_vc` files, positions from the files before `_stomp` (differ up to 1.4 cm); each list names both.
+- Not covered: slow drifts without a snap, straight stretches without a jump after them, the rest of the AMASS noise rating (not run).
+
+### 2026-12-29 — David's verdicts on the repair page; 11 repairs applied
+
+Verdicts (work/verdicts85.json): A (shift) better #2, #8; B (drift) much better #3, better #5; equivalent #1, 4 (A keeps the figure from descending into the floor), 6, 7, 9, 10, 11.
+- **Why A and B differ outside the critical area (David's question; diff86):** same up to the start of B's drift; then B bends the path until the snap (up to 1.49 s, #1, #2, #4); after the snap they differ for the whole rest of the clip by the size of the snap, height included (up to 9.5 cm, #4), because A carries the later part over to the earlier one and B leaves it where the file has it. FLAW of the page: B was always drawn, even where the drift did not fit (misfit .76 in #1, .95 in #2, 1.06 in #8, 1.62 in #10).
+- **Independent hint, height of the lower foot 2 s before / after:** A fits better in #1 (10.5/11.0 against 8.6), #2 (-.2/-.6 against 2.7), #4 (-7.5/2.3 against 11.8), #6, #10, #11; B in #3 (4.3/2.7 against 7.0), #9 (3.8/3.2 against 6.1). #8 same; #5, #7 feet in the air, no help. Agrees with every preference David stated that it can judge. Not yet part of the rule.
+- **Applied:** 4, 6, 7, 8, 10, 11 as shifts, 3, 5, 9 as drifts (#9 a tie, by foot height; #7 a tie without evidence). 11 repairs in 7 copies; each list says decided_by rule or eye. Kept 95.9%.
+
+### 2026-12-29 — Are tracker shifts switches between a few fixed coordinate frames (base stations)?
+
+David's suspicion: the shift depends on which base stations the tracker sees, so there is a definite number of coordinate sets; do not add a ramp to accommodate, take the most consistent section without a jump as THE reference and bring the others to it. Tested on original takes (frames87, 88, 89; read only).
+- **A fixed set of offsets is not visible.** Repeats of the same jump or its reverse beat chance in S3, S4, S6 only because of quick out-and-back pairs; without matches inside 3 s: chance gives as good a match in 24, 6, 18% (S7 74%). Levels of a flat standing foot do not fall into clear separate groups.
+- **The level does not follow place or facing** (predicted from similar standings 20 s or more away: place -.03, facing -.07, both -.04, middle of 15 takes). It follows time (.64, same foot; .38 from the OTHER foot, .75 in S6 take1), so part is an offset of the whole body, and leg posture (.35), which is not the tracker's frame.
+- **The level wanders without jumps:** 2-5 cm over tens of seconds in long S2 and S6 takes; steady to about .3 cm in S1 take4 and S5 take3.
+- **At the jump itself only 6 cases can be judged:** S7 padam 81.62 behaves as a switch of frame (snap 3.3 up, level changed 2.7 and stayed). Four or five of the others are S4 snaps where the level does not follow: short pushes that return.
+- Limits: files hold no base-station record; dancers' own arms and body block the view, so place and facing are only a rough stand-in; sideways offsets cannot be tested this way. The idea is not refuted, only not visible.
+- **Consequence:** two different events. Switch of frame: stays, no ramp, bring to the reference (David's rule). Temporary drift that snaps back: before and after are the same frame already, the drift is removed (#3: foot slid .90 of the snap; #5). #9 was given a 1.18 s ramp only on a tie: under David's rule it should be a shift. In the copies the reference is now the longest section within each clean stretch, not one for the whole take.
+
+### 2026-12-29 — Rule: outside the repair point the movement is exactly the original
+
+David: ideally A and B are identical except at the repair point. Built into build83 as a check that stops the build; confirmed on the saved files (check90).
+- #9 (S5 take7 207.12) is now a shift. Drifts stay only for #3 (.33 s) and #5 (.16 s), where the standing foot slid. All 7 copies: 60 frames move differently from the original (1 a shift, 34 for #3, 17 for #5).
+- What cannot be made identical: a shift says the two sides are in different frames, a drift says they are in the same one, so the sections before and after stand one snap apart. That is a fixed offset of a whole section; movement is the same either way, but height counts for floor contact.
+- Whole stretches are NOT moved to one height across gaps: level differs from the take's own by .5 cm middle, 2.0 worst tenth, less than the spread inside a stretch (1.5 / 3.9); only 11 of 116 stretches with enough standings are off by more than their own spread (largest S5 take7 +9.4, S6 take1 -5.9, S6 take11 +3.7, S2 take3 -3.7). Level, spread and number of standings are written in each list instead.
+
+### 2026-12-29 — Do the systems insert ramps? Jumps lined up and averaged (leg tracker against back tracker)
+
+David asked what supports "drift = same frame before and after", and what the solver / tracker software do when the reference shifts.
+- **Withdrawn:** "same frame" for #3 and #5 was an assumption. In both the dancer steps during the event (feet move 107 and 17 cm against each other), so no foot stands from before to after (frame91).
+- **Back tracker (stack92; S11-22, 96 usable takes, 223 min): no ramp.** 151 clear jumps over 2.5 cm: 142 take one frame, 8 two, 1 three. Movement along the jump beyond the background, share of the jump: .05 s before -.00 +- .02, .05 s after -.03 +- .02, .25 s before +.03 +- .07, after -.00 +- .06.
+- **Leg tracker (stack93, 94; S1-7): the jump itself is not smoothed either** (47 of 68 in one frame), **but some jumps undo a slide.** Of 20 jumps of 6 cm and over, the standing foot slid against the coming jump by over half its size in 11 (4 of 5 in S4), under .2 in 5, and WITH it in 0. A ramp put in to blend towards a new frame would go with the jump. So: something goes astray, then is corrected at once. The slide is .56-.99 of the jump in the six non-S4 cases below 1 and over 1 in #5, so the return need not be complete: part can still be a change of frame. Small jumps with a right-foot landing (S4, S7) show the same: stomp deflection.
+- Cause of the slide not known: strap deflection, inertial dead reckoning while the view is blocked, or the Shadow solver. That it is absent on the back speaks for something particular to the leg or to the Shadow path.
+- **Documents:** Shadow 4.0 manuals (Motion Tutorial, Getting Started, SDK, Scripting) say nothing on Vive, blending or tracking loss. motionshadow.com/steamvr-setup: skeleton "Shadow Hybrid", tracker mentioned on the "right hip". No Valve document found. A forum user reports step-like jumps on occlusion, about 1 cm off afterwards (search summary, page itself blocked).
+- **Consequence:** B forces the drift to equal the whole snap, which is not shown for #3 (.8) or #5. Neither is a certain repair.
+
+### 2026-12-29 — Only one-frame reference changes are repaired; noise rating run on the suit takes; live side read
+
+- **Rule (David):** recorded files are touched only for a true change of reference between two frames. The two drift repairs (S5 take5 9.50, S5 take7 27.09) are now gaps. `build83.py` rerun: 9 repairs, all one frame, 6 copies, 95.9% of 166 min kept; poses identical, movement differs in 9 frames in all (check90). The S5 take5 copy (mine) is deleted.
+- **Next step (David):** use the noise estimate code to record which stretches are usable and which are not for training.
+- **Noise rating run (noise95, lens version, no torque pass, default dials), 57 takes, on the 6 repaired copies and otherwise the originals:** `work/clean_takes/noise/*_noise.json`, one line per cut in `noise_cuts.csv` (test, body part, at a foot strike or not, already in a tracker gap or not). Kept: tracker lists 95.9%, noise rating 92.5%, both 88.9% (pieces under 1 s dropped). Both, by subject: S2 98.9, S5 96.4, S10 94.8, S6 91.0, S3 85.7, S4 83.6, S1 79.0, S7 76.4. No final usable list made yet: two things need David's eye.
+  - **S7 (and S4) legs:** 267 of 297 one-frame leg cuts in S7 fall at a foot strike (such moments are 12% of the time); S4 34 of 39. All subjects: 1046 of 2778 cuts are leg cuts at a strike. Real stamps, or the foot sensor ringing at impact: not decided. Cutting them would take the stamping out of the training data.
+  - **S1 hands:** 424 "too fast" and 283 "impossible turn" cuts, nearly all at the wrists, mostly takes 1, 5 and 6. Middle step 24 degrees in one frame, carried on over the frames either side, bends of 150-200 degrees. The speed runs over several frames, so not single-frame faults; whipped hands or a slipped hand sensor: not decided. (The rating's own joint label says elbow; measured on the poses it is the wrist.)
+- **Live side, read only, nothing changed (`vive_tracker_nodes.py`, `vive_openvr.py`, OpenVR 2.18 definitions):**
+  - `vive_base_stations` reports which stations are connected and where SteamVR thinks each one is. OpenVR has no property for which stations a given tracker sees, so a tracker losing sight of one station does not show there.
+  - The node's drift is a 5 s average (250 samples at 50/s), so a sudden move of a station's reported place shows late; the station count change is only printed; stations with no pose keep their last place.
+  - `vive_tracker` checks only "pose valid". OpenVR also gives a tracking status (OK / out of range / rotation only / calibrating) and the tracker's own velocity; both are thrown away. Events saying the coordinate space changed are read and thrown away in `poll_vr_events`.
+  - The two nodes sample at separate moments (250/s and 50/s); one OpenVR call returns all devices at the same instant.
+  - Idea, untested: a change of reference is a step in place that the tracker's own velocity does not account for, decided on the frame itself, no look-ahead. If the stations' reported places step in the same frame, the shift can be computed from them. Needs a recording: tracker still, stations covered one at a time and uncovered, then the same while moving. That would also settle whether there is a definite number of coordinate sets, and ramps.
+
+### 2026-12-30 — Subject 19 (tap), and Subject 10 with the right tracker setting
+
+Ten SMPL takes from David (Subject19/smpl, convert_shadow_takes.py), 19 min; tracker on the back, low-passed at 8 Hz, room turn already applied. Whole pipeline, node defaults: prototype/tap100 (runs), tap101 (checks), tap103, tap104 (taps); data and page work/tap100, `python page.py`, port 8785. No marks exist for S19: consistency checks, not a score. Stretches near tracker gaps and jumps left out.
+- **Tracker setting (S10 had been run as thigh, wrongly):** belt or thigh makes almost no difference. S10 against David's marks (takes 1, 5), belt / thigh / support_balance: carrying foot unloaded 5.7 / 5.8 / 14.3%; foot off the floor loaded 7.6 / 9.2 / 7.1%; touching foot given over half 15 / 15 / 7%.
+- **S19, shared_body / support_balance / logodds_valved:** standing body given under half its weight 3.6 / 6.1 / 22.3%, under .8 7.2 / 13.8 / 35.2%; main foot raised over 5 cm 2.5 / 1.6 / 3.3%; leg flicker 4.7 / 5.8 / 2.9 Nm; load kept while falling .34 / .22 / .30. Support gaps are short: middle 20 ms, 90% under 40, none over 150.
+- **Taps (SUPERSEDED by the sound test in the next entry: shared_body is the BEST of the three on taps, and the 80 ms rule is not the cause).** 154 taps beside a foot that stays within 2 cm: given some load 89 / 42%, over half 27 / 7% (shared_body / support_balance). The model's story there is "both feet hold" (over .5 in 94%), so balance shares the weight out. Of 96 with the foot 2+ cm up shortly before and after: separate contact 38 / 56, run together with the neighbour 51 / 11, not seen 7 / 29. So shared_body holds on through the lift; support_balance misses more taps outright. Suspect the 80 ms stay-down rule and "both" being cheap; NOT tested.
+  The other ~1800 tap-like contacts have the other foot moving too: tap or quick weight change cannot be told apart from movement.
+- **In the air:** 275 falls with feet clearly up, .33 of body weight kept (support_balance .20).
+- **Tracker without the 8 Hz smoothing (nearer to live):** support under half 4.5 instead of 3.6%, otherwise the same.
+- **Slow errors:** heading within about 6 deg, tilt under 3. Height follows the floor drifting: travis_1 up to 31 cm, acapella_5 -9 cm, acapella_8 +9 cm. travis_1 is not usable for contact.
+- Small mismatch: the files store AMASS trans (pelvis minus the rest pelvis joint); the pipeline puts the pelvis AT trans, so S19 stands 2.3 cm low there. shared_body's height correction can take it up; the other methods use their own floor.
+- Truth for taps would be SOUND: an a cappella recording gives the strike times.
+
+### 2026-12-30 — Contact against the SOUND of the taps (Subject 19): shared_body clearly best
+
+David's session video /Users/drokeby/P1000781.MOV (72 min, read only; original PCM sound). Only the sound was copied: work/tap100/session.wav. Scripts prototype/snd105 to snd109; take positions work/tap100/place.pkl.
+- **All ten takes placed by matching foot stops to tap sounds:** likeness .39-.51, next best place .05-.10; no clock drift beyond about 10 ms in any take. Starts: 1 08:13.54, 2 15:42.58, lost_chill 25:10.17, lost_chill_2 31:54.51, a3 36:19.82, a4 41:40.85, a5 46:48.49, a6 54:19.66, a7 60:55.51, a8 69:21.13.
+- **1451 clear strikes** (one foot clearly, arriving from 2+ cm up; travis_1 and tracker faults left out). shared_body / support_balance / logodds_valved: new contact within 60 ms 73 / 51 / 34%; already down 16 / 9 / 20%; missed 11 / 40 / 46%; contact starts 12 / 24 / 29 ms after the strike. Same sounds moved in time (chance): 23 / 24 / 20%. Unsmoothed tracker: same as smoothed.
+- **Quick taps (611, foot up again within .18 s): new contact 76 / 40 / 29%, missed 13 / 52 / 52%.** Steps and stamps (598): 72 / 62 / 38%.
+- Either foot, every clear sound: 60 / 52 / 39%, chance 41 / 46 / 36% (many are heel drops of a foot already down). Same order.
+- Contact starts with no sound at all, down to faint ones: 20 / 34 / 36%. Soft placements are silent, so not all are errors.
+- **My earlier reading was wrong:** judged from 96 taps picked by movement alone, support_balance seemed to separate taps better. The sound says the opposite.
+- **The 80 ms stay-down rule is NOT the cause of the remaining misses:** 40 ms or off changes nothing (77.3% each, model's belief over .5). Weaker leg evidence (x.7) 80.0%. Not adopted: must be checked against David's marks on other performers first.
+- Limits: timing is relative to the foot stop in the suit data (sound delay and suit delay cannot be split), sound says nothing about weight, and which foot comes from the movement.
+
+- **Synced video page (port 8785):** work/tap100/page.py, make_page.py; clips from prototype/vid110.py (18 moments of 6 s, 55 MB, git-ignored), camera side and feet place from vid111.py (camera direction solved from the feet's path, 118-127 degrees in all clips). Moments 13-18 were chosen from the sound: a random pick within the most extreme fifth of each kind, so NOT typical. The body is driven by the video frame actually shown (0 ms apart while playing, within one video frame when paused). Weight on taps is still open: awaiting David's eye.
+
+### 2026-12-30 — David: rapid taps are missed by contact but clear in the ankles. Confirmed.
+
+After watching page 8785 David saw that contact cannot follow very rapid tapping, while small, clear ankle movements and foot orientation do. Tested on 9 S19 takes, all 3306 sharp sounds, by time to the nearest other sound (prototype/tap112 to tap114). Found = a mark on either foot within 30 ms; chance = same sounds moved.
+- Under 90 ms apart / all sounds: shared_body new contacts 33 / 40% (chance 22 / 21), support_balance 31 / 30 (25 / 23), logodds_valved 23 / 18 (19 / 18).
+- **Same number of marks (3162) from ankle movement:** one plain signal (downward speed of ball or heel from the foot turning, suddenly taken away) 45 / 52%; learned combination, past plus 20 ms, each take scored by a fit on the other eight, 58 / 62% (chance 24 / 22), and 67% of its marks have a clear sound, 82% at least a faint one, against 44 / 56% for shared_body. The combination also uses foot height over the lowest of the last 3 s and the leg stopping. With 5000 marks: 73 / 79%, chance 37 / 33, 56% with a clear sound.
+- Rocking between heel and ball without lifting is NOT the explanation: the foot rises over 1.5 cm between nearly all taps (floor drift makes this rough).
+- **Force, rough estimate only** (assumed foot + shoe .006-.012 kg m2, stop within 20 ms): stopping the foot's own turning takes about 11-22 N in the middle case, 27-55 N at the 90% level: a few % of body weight. (TOO LOW as a tap force: it leaves out the shank coming down with the foot; see the next entry.) shared_body's load on the tapping foot rises by 24-39% in the middle case, 83-92% at the 90% level. Some of these are real steps.
+- Meaning: contact answers who carries the body; a tap is a different event, light and brief. Suggested, NOT built: a separate tap signal from the ankle beside shared_body, with light force, so it does not trigger weight transfer.
+- Limits: one dancer, tap shoes. The ankle also stops in mid-air (muscles); false taps on other dancers are untested.
+
+### 2026-12-30 — Muscle effort of fast light movement: lost in the torque calculation, not in contact
+
+David: a missed light tap hardly matters for body carriage; what matters is the effort at ankle and knee and the floor's resistance to harder taps. Do not over-index on tap; the taps are a test case. Scripts prototype/eff115 to eff119; live code only read out, not changed.
+- **Gesture alone** (floor force removed at the torque sum, frames within .2 s of a tap with the foot in the air, slow part taken out, S19 a4, a6, a7), against a full calculation of foot + shank: true fast effort ankle 1.1 Nm typical (2 at the 95% level), knee 27 Nm (52).
+  - LIVE OUTPUT carries **2% of it at the ankle, 35% at the knee**, 30-40 ms late.
+  - With the last smoothing off (`adaptive_effort_smooth`): 22% and 75%, 20 ms late.
+  - One-point simplification alone (no filters): 16% and 77%.
+  - Full calculation from past frames only: 115% and 140% (likeness .86 and .79; too large = noise, it needs some filtering).
+- **Cause 1:** `adaptive_effort_smooth` in process_frame averages over about 200 ms when a joint works under 10% of its strength (ankle 100 Nm, knee 250). Its rule for letting fast changes through does not open here. Not exposed on the smpl_torque node.
+- **Cause 2:** `_compute_com_dynamic_torque` is r x m a of everything below the joint as ONE point; the segments' own resistance to turning is missing. Applies to every limb.
+- "torques_grav_vec" is weight PLUS floor force (vertical only); nothing is counted twice.
+- **Floor resistance to taps** (force needed to stop foot and shank, if the floor does all the stopping; so an upper estimate), softest / middle / loudest third of 679 light taps: 65 / 125 / 213 N = 9 / 17 / 29% of weight (90% level 48 / 56 / 62%); shifts ankle effort by 5 / 8 / 16 Nm, knee by 10 / 15 / 25. It follows loudness (rank likeness .29); the load shared_body gives (26 / 31 / 35%) hardly does (.06), support_balance's (7 / 10 / 6%) not at all (-.09).
+- Not visible in any torque from movement: both sides of the ankle tightening against each other to stiffen it.
+- Suggested, NOT built: add the segments' own turning; rework the last smoothing from a noise model; let the leg's sudden stop size a short floor force separate from weight sharing. First test on ordinary dance takes and quiet standing (noise).
+
+- **How much resistance to turning the live movement torque contains** (David asked about the shoulder with a bent elbow; prototype/arm120.py, live function, filters opened, one joint turned; segments' own spread is a rod-like estimate): shoulder, elbow bent 90: twist of the upper arm **30%**, swing forward 68%, raise 83%; straight arm raise 71%; hip, knee bent 90: twist of the thigh **21%**, lifting the knee 64%; straight leg swing 66%. So turning is NOT ignored: the part from the centre of weight circling the joint is there, the spread around that centre is missing. Weight (gravity) torques are complete. Remedy: sum the segments one by one and add each one's own turning; no tuning involved.
+
+### 2026-12-30 — Test copy of the torque calculation (built, not live)
+
+contact_labels/prototype/torque_test.py: `TestProcessor` on top of SMPLProcessor; switches `limbs` (point / segments) and `smooth` (live / noise / off). At live settings the torques are identical (difference 0). Viewer: work/torque_page/page.py, port 8786. Scripts tq121 to tq135, air131, air132, src133, src134, eff136, page137.
+1. **Segments:** six small weights per segment carry its weight, centre and resistance to turning; 99-102% of the full resistance in the bent-elbow / bent-knee cases (live 21-83%).
+2. **Steady body (sensor wobble):** the plain segment calculation gave IMPOSSIBLE lower-back torques (99% level 382 Nm, peaks over 800). A synthetic known-truth test missed it, because it took the suit's trunk movement as true. Found with physics: in the air the whole body's turning effort must be 0, it was about 97 Nm (230 at the 90% level). Source: the CHEST segment shaking at 10-20 Hz (99% turning acceleration 200-380 rad/s2), multiplied by arms and head; NOT mainly the tracker. Remedy: each segment is followed only as fast as a third of its joint's strength could move what it carries against a sensor slip of 0.6 degrees (one number, two averaging steps, lead .4): foot over 100 Hz, knee 28, chest 13, lower back 10, pelvis 9.
+3. **Noise smoother:** follows the torque as far as it moves more than the measured quiet jitter of that joint; replaces adaptive_effort_smooth.
+- Tap gesture (floor removed): ankle 2 -> 68% of the effort, knee 32 -> 96%.
+- 8 performers, quick effort kept, live -> test (reference still contains wobble, so 100% is not the goal): knee 52 -> 70, hip 23 -> 49, lower back 10 -> 59, chest 11 -> 58, shoulder 42 -> 62, elbow 13 -> 18. Lower back 99% level 81 -> 165 Nm, highest 115 -> 296.
+- **Worse than live:** one-frame 6 degree glitch 41 -> 59 Nm; holding still, lower back jitter .23 -> .90 Nm, hip .13 -> .59; cost 3.3 -> 3.8 ms a frame.
+- Air test rests on few frames (58-290), mostly Subject 19. Settings were chosen on these same performers. Large lower-back peaks remain in S3 and S5, where the tracker jolts.
+- Side finding: the floor force of shared_body arrives 30-40 ms after the body's own up-down acceleration; movement torque about 20 ms.
+
+- **David on moment 1 (Subject 1, Waacking): two sets of very high chest peaks are wrong; the movement is alike throughout.** The chest sensor sits between the pecs and is the least reliable of all; it jiggles, and pops when pecs pulse (Subject 4). Confirmed (chest138, chest139): at .75 and 3.31 s only the chest turns quickly (2-4 times its usual), about 6 degrees in 2-3 frames and back within 50 ms; pelvis, head and arms unchanged. The neighbouring joints inherit it (waist .36 / .61, neck .52, collars .7).
+  - Change in the test copy: the chest sensor has its own slip, 5 degrees (others .6), shared out to its neighbours. Moment 1, chest: 106 and 144 -> 49 and 58 Nm (rest of the stretch 49 at its 95% level; live 22 and 23). Lower back: 180 and 227 -> 67 and 71 (rest 66). 8 performers, lower-back 99% level 165 -> 126 Nm, highest 296 -> 201 (live 81, 115). Glitch 59 -> 55 Nm.
+  - Limits: a REAL quick chest pop (Popping, Krumping) is damped too; torque alone cannot tell it from a sensor pop. Subject 4 not run. Subject 5's high lower back (99% about 330) does not come from the chest. Version before this change: torque_test_v3.py, on the page as "first version".
+
+- **David: no spring model (too specific per body). Use the other spine sensors: two on the shoulder blades, one at the back of the waist, one on the head; the chest rarely moves briskly without them showing it.** Confirmed (spine141, 142): the blades (SMPL collars 13, 14) are independent sensors and stay calm during both pops. Chest turning explained by the others: .5-3 Hz 66-96%; 3-8 Hz 0-23%; 8-20 Hz none, Subject 10 (Popping) included. My sharing of the chest's slip with the collars was wrong. One relation serves everybody (fitted leaving each performer out): .80 x mean of the blades + .10 x waist + 0 x head.
+  - `RibCage` in torque_test.py: the ribcage's turning from frame to frame comes from those sensors, weighed by how far the two blades agree (80 ms; 40-200 ms alike); the chest sensor only says where it settles (2 Hz). Waist pieces and neck are corrected in proportion; collars untouched. Replaces the 5 degree chest slip.
+  - Moment 1: chest 47 and 57 Nm, lower back 63 and 61 (first version 106 / 144 and 180 / 227; rest of the stretch 48 and 63).
+  - Added pops of 6 degrees: false chest torque 68 (first) / 25 (5 degrees) / 15 Nm (ribcage), lower back 131 / 50 / 29. Added real brisk turns of 10 degrees, blades following .8 (assumed): 50 / 31 / 36 Nm, 87% of the turn comes through.
+  - Undecided: in-the-air error is the same (60-63 Nm). Lower-back 99% level is higher than with 5 degrees in tap (142 against 104) and Vogue (257 against 226): real or shaking waist and blade sensors, not known.
+  - Not covered: the raw chest sensor still shapes the body shown, weight torques and floor contact.
+  - Full comparison repeated (tq135): legs, hips and shoulders as with 5 degrees; lower-back 99% level 139 Nm (5 degrees 126, first 165, live 81), highest 176 (201, 296, 115); one-frame glitch 59 Nm (55, 59, live 41); 3.8 ms per frame. Switches at live still give exactly the live torques (same147, 4 performers).
+
+- **David on moment 2 (Subject 2, contemporary): considerable, roughly periodic chest torque, which seems wrong.** Confirmed: a 5-13 Hz ripple, a beat every 110-130 ms; chest 15.8 Nm against 3.8 live, lower back 33.5 against 7.3 (per148-159).
+  - Largest single source (over half the ripple's power in moment 2; most of it in Subject 5): the hips' SIDEWAYS travel shakes by about 1.5 mm. With the tracker on the right thigh, the hips are worked out through the thigh sensor's angle, so its wobble moves the whole body. Evidence: the steadiest point of the body at that pitch is on the right thigh, about 15 cm below the hip, in S1, S2, S5, S6, S7 (45-78% of the hips' shake; S3 swamped by jumps), on no other part, and not on the thigh for S10 / S19 (tracker on the back). With the LEFT foot planted, that foot shakes along with the hips (share 1.02, S1, 6 s; .92, S2, 1 s only); with the right foot planted, not (-.15 to -.05).
+  - `SteadyTravel` (thigh takes only): sideways travel followed up to 7 Hz, where a slip-sized shift (.6 degrees x 16 cm) would need a sideways push of a third of body weight. A real 15 cm sidestep in .2 / .35 s keeps 79 / 89% of its effort, 20 ms late. Up and down untouched.
+  - The trunk sensors do not agree at that pitch (blades with each other: .90 below 2 Hz, .09 at 8-13 Hz in Subject 2; .03-.27 in all), so trunk slip raised from .6 to 1.5 degrees; 3 degrees gained little more and let through 80% of a brisk 10 degree turn instead of 85%.
+  - Result, moment 2: ripple chest 15.8 -> 11.5, lower back 33.5 -> 21.0 Nm; 95% level chest 54 -> 47, lower back 101 -> 84; highest single chest peak 70 -> 75. 8 performers, lower-back 99% level 139 -> 115, highest 176 -> 142. Not solved: about 70% of the chest ripple is left, spread about evenly over travel, trunk and arm sensors.
+  - Switches at live: still identical (4 performers). Glitch 55 Nm, 3.9 ms per frame. Earlier versions: torque_test_v5.py is the one before this change.
+
+- **David: there are very real limits to how quickly and erratically the trunk can move; in moment 1 trunk torque should mostly follow the effort of moving the arms, whose clear period is lost under the fast oscillation.** Confirmed (arm160-164): the arms repeat every .6 s; of the test copy's chest torque over 60% was faster than 3 Hz and over a third faster than 6.5 Hz. Treating sensors one at a time cannot enforce this: small errors from all of them add up in the trunk.
+  - `TrunkMuscle` in torque_test.py: effort of lower back, spine, chest, neck passes two 40 ms stages (about 4 Hz; muscle force building up and dying away), continuous, same for everybody. Last step, on the whole torque of those joints. Hips, legs, arms untouched.
+  - Moment 1, live / before / now: chest ripple (5-13 Hz) 3.0 / 14.6 / 4.2 Nm; repeat from swing to swing, chest .42 / .61 / .76, lower back .14 / .54 / .65 (arms themselves .83); highest chest 23 / 63 / 30, lower back 40 / 82 / 43. Moment 2: chest ripple 3.8 / 11.5 / 3.5, lower back 7.3 / 21.0 / 6.4.
+  - 8 performers against look-ahead effort below 5 Hz: chest likeness .71 -> .85, lower back .63 -> .79. Quiet standing jitter lower back .62 -> .28 (live .23).
+  - Cost: about 40 ms more delay (90-95 ms behind the look-ahead effort; before 50). Real trunk effort kept at its highest point: movement lasting .5 s 87%, .3 s 69%, .2 s 49%, .1 s 28%. Loosening the trunk sensor slip to .6 again wins back only 5 ms. Against the unsmoothed effort the trunk keeps less than live (6-7% against 10-11%), which counts the sensor shake as effort.
+  - Hip ripple is unchanged (moment 2: 32.6 Nm, live 14.0). torque_test_v6.py is the version before this.
+
+- **David: the trunk muscle limit is in general an improvement, but moment 7 (Popping) may be oversmoothed; would a Kalman filter be better?** Tested (kal165) with a known brisk 10 degree trunk turn, blades, waist and head following, added every second. Trunk effort from one Kalman filter per weight (position, speed, acceleration) replaces the slip limit, travel limit, curve fit and trunk muscle limit on the trunk joints.
+  - Middle of 8 performers, chest ripple / share of the turn's highest effort kept / its delay: chain with muscle limit 3.7 Nm / 32% / 80 ms; fixed Kalman 4 Hz 4.1 / 45% / 90 ms; two Kalmans, 4 and 10 Hz, mixed 5.8 / 50% / 60 ms. The chain loosened to the same ripple (6 Hz, 5.7) keeps 39% at 70 ms.
+  - `TrunkKalman` (switch `kalman`): the quick one is believed as far as the two keep disagreeing in ONE direction (60 ms), the calm one where the disagreement trembles. Continuous. The 60 ms was the best of five settings tried on these same takes.
+  - Page, muscle limit -> Kalman: moment 7 chest 99% level 39 -> 52 Nm (34 live, 59 before the limit), ripple 3.3 -> 5.0 (live 4.9); moment 1 ripple 4.2 -> 5.1, repeat .76 -> .75; moment 2 ripple 3.5 -> 5.7 (live 3.8). Holding still: as calm. Other joints identical; switches at live identical.
+  - Open: the hips; speed not measured on its own; moment 7's extra chest effort not verified as real.
+
+- **David: "Kalman looks very good. Do the hips."** Hip ripple split (hip167): with the load steady it is nearly all in the legs' movement part (weight+floor 5-9 Nm); the floor part is busy only when the load changes. So the Kalman pair replaces only the legs' movement part at the hips (switch `kalman_hips`); weight and floor push stay as they were.
+  - Speeds (hip168), middle of 8 performers, ripple / 20 degree leg swing in .12 s, share of highest effort kept, delay / foot strikes, movement part, share of the look-ahead peak: chain 25.2 / 98%, 30 ms / 119%; 4+10 Hz (trunk's) 7.8 / 59%, 60 ms / 42%; 6+12 Hz 15.8 / 73%, 50 ms / 63%. Chosen: 6+12, by hand on these takes. Foot strikes: 50 in all, 21 of them Subject 5.
+  - Page, Kalman trunk -> with hips (left hip ripple, live): moment 2 32.6 -> 25.4 (14.0); moment 7 33.2 -> 22.1 (12.0), highest 395 -> 190; moment 8 36.4 -> 29.6 (14.3); moment 1 8.3 -> 7.8 (5.0; mostly floor); moment 12 (S5) 81 -> 60 (36). A few right-hip peaks rise (moment 2 254 -> 289, moment 3 316 -> 334).
+  - All other joints identical; switches at live identical (4 performers). Time per frame, alone: live 2.4, with everything 3.8 ms (99% 4.5).
+
+- **David: hips look better, and with less lag than today's torques; knees and other joints are noisy too.** Split per joint (all171), test copy: arms' ripple is all movement; knee 15.6 of 17.7 Nm and nearly all of the ankle is weight + floor push.
+  - Arms (collar, shoulder, elbow, wrist) and the knees' movement part: the same Kalman pair at 6 and 14 Hz, 40 ms (switch `kalman_limbs`; sweep arms172). Known gestures of .12 s keep 77-91% of their highest effort, 40-50 ms late (chain: 94-121%, 30 ms).
+  - Floor push (floor173): ankle ripple comes from its PLACE, the heel/ball split, jumping at 5-13 Hz. `SteadyPlace` (switch `place`, .06 s, load-weighted memory, so a new landing starts afresh; the push on each foot unchanged): weight+floor ripple ankle 9.9 -> 5.6, knee 15.6 -> 14.3, hip 17.7 -> 17.3 Nm (place175). place174 is INVALID (wrong axes).
+  - Page, moments 1-16, middle, node today / before / now: ankle 8.3 / 9.5 / 6.0; collar 4.6 / 7.0 / 4.7; shoulder 4.8 / 6.4 / 4.3; elbow 1.0 / 1.3 / .9; knee 12.8 / 18.0 / 17.1. Trunk, head and total load unchanged; switches at live identical. Time per frame 2.5 -> 4.5 ms (99% 5.3).
+  - OPEN, knees: what is left is the strength and sharing of the push, in S2, S3, S5, S7. 79-92% of the body's up-down shake there is the hips' up-down travel (push177); a point at the thigh tracker is NOT steadier, so this is not the thigh sensor's slip. Tracker shake or real bouncing: undecided.
+  - Label: "Live torques" on the page meant the current smpl_torque node; renamed "Current smpl_torque".
+
+- **David: when the knee effort jumps the body looks smooth; work on the up-down travel. (He will later want the new code optimised.)** Confirmed false (up178): with a foot loaded and still, the foot seems to bob with the hips; share of the hips' 5-13 Hz up-down shake seen in the foot .68-1.16 in 13 of 16 feet (S1 right .45, S5 right 1.69), chance near 0; for the tracker on the back too. The leg's own reading of height is no steadier than the tracker's, so it cannot simply replace it.
+  - The push strength came from a 60 ms curve fit to the body centre's height, then filled in where contact is confident; that filling makes it average 103-109% of body weight. Plain filtering gains nothing (push179): what it takes from the ripple it takes from real bounces or adds as delay. The two-speed pair does not work on a single up-down signal.
+  - `SteadyPush` (switch `push`): the standing foot is a witness. Its bob is partly taken off the body's height, and a quick change (8 Hz against 4 Hz) is believed as far as tracker and standing leg both show it (100 ms, cubed, continuous); with no foot down the tracker is believed. No filling: average 95-100% of weight. Sharing between feet as before.
+  - push183, middle of 8: false ripple of the push 3.7 kg (node 6.4 with filling, 11.8 without); a real 3 cm bounce of .24 s on a standing foot keeps 84% (node 80%), 50 ms late (30); in the air 4 kg (node 11). Settings chosen by hand on these takes.
+  - Page, moments 1-16, middle, node today / before / now: knee 12.8 / 17.1 / 15.8 Nm; moments 4, 6, 10 (S5, S7, S2) 36.1 -> 29.2, 24.3 -> 19.5, 23.8 -> 19.1; moments 2, 3 only 15.5 -> 15.1, 18.6 -> 17.8. Ankle 8.3 / 6.0 / 5.5. Hip 13.2 / 24.1 / 23.8: hardly changed.
+  - What is left in the knee (knee182, one ingredient slowed at a time): standing 10.6 Nm (strength slow 8.2, sharing 9.4, place 9.7, all three 5.7); stepping 14.0 (sharing slow 10.3), where weight passing from foot to foot is partly real.
+  - Trunk torques change where hands or hip carry weight (S3 floor work): expected. Switches at live identical. About 4.6 ms per frame (node 2.5).
+
+- **David: work on how weight is shared between the feet.** One ingredient held slow at a time (share184), middle of 8 performers, 5-13 Hz:
+  - Both feet down: the split wobbles 5.7% of weight; nearly all from the sideways acceleration that places the balance point (slow: 1.4%, knee 8.4 -> 6.3 Nm). Body centre and foot heights: no effect.
+  - Weight changing feet: 8.5%, from the belief about who carries (slow: 3.7%, knee 14.9 -> 10.5).
+  - Tried causally (share185). Plain 40 ms smoothing of the belief: knee 10.6, but weight on a raised, moving foot 6.1 -> 8.7 kg. Steadying it only while the feet stay on their place gains much less (12.9): most of the quick changes are real steps, so they are left sharp.
+  - `SteadyShare` (switch `share`): sideways acceleration averaged over 80 ms; the belief used for sharing steadied over 150 ms for feet that stay in place, moving with the foot as soon as one moves or rises. Contact belief and contact strength unchanged (same188).
+  - As built (share187 with the switch passed to the workers; the first on/off comparison was void): both down 5.7 -> 2.4%, knee 8.4 -> 6.5; changing 8.5 -> 6.4%, knee 14.9 -> 12.7; raised moving foot 6.2 -> 6.7 kg; a landing foot takes its weight 30 ms after the belief instead of 10.
+  - Page, moments 1-16, middle, node today / before / now: knee 12.8 / 15.8 / 14.2; hip 13.2 / 23.8 / 21.9; ankle 8.3 / 5.5 / 4.2 Nm. Switches at live identical; 4.5 ms per frame.
+
+- **Fault found and repaired in `SteadyPush`: thin load spikes at hard landings.** The trust in the standing foot came from the load it carried, and that load from the push: the push flipped between 0 and 3 x weight from frame to frame (S5 moment 4, frames 205-208). Trust now comes from the contact belief: it builds up over .05 s and is gone when the foot leaves; without a witness the leg's reading is the tracker's. Older numbers above for the push are from before this (torque_test_v12.py).
+  - push190, middle of 8 (spikes: total): false ripple 3.9 kg (before 3.5, node 6.3); real bounce 84%, 50 ms; thin spikes in the push 21 (before 69, node 127); hard landings 86% of peak, 70 ms late (before 82%, 70 ms; node 95%, 40 ms).
+  - Page, moments 1-16, middle, with sharing: knee 14.5, hip 21.9, ankle 4.3 Nm. Thin spikes in a foot's load: node 123, now 13.
+  - Lesson: look at the curves, not only the averages; the ripple measure did not show the spikes. The page's server keeps results in memory: restart it after every new run. The page also failed to play once because its opening choice had been removed from the menu; it now opens with the newest version, tested by playing all 18 moments in a browser.
+
+- **Hips (2026-12-30), two additions to the test copy, both switchable.**
+  - `PlantedLeg` (switch `plant`): a standing leg is measured from the floor up; quick movement a planted foot seems to make is taken off the whole leg. Fades with foot speed (.3 m/s), so slides stay. Hip ripple, standing leg 14.4 -> 12.9, other times 22.2 -> 21.1 Nm (hip192-195).
+  - `FootFriction` (switch `friction`): the floor force in smpl_processor is purely up-down, so the hip was charged with stopping a landing foot sideways. Force = foot's sideways acceleration x sum of leg mass x (distance from hip / leg length) squared, x belief, limited softly by .8 of the load. Middle of 8: hip ripple near landings 25.3 -> 21.3, elsewhere 18.3 -> 16.9; knee 13.0 -> 12.3 / 11.4 -> 11.5; average hip torque of a loaded foot 84.9 -> 82.2, lower for 7 of 8, S6 unchanged (side201).
+  - Page, moments 1-16, middle, hip: node 13.2, sharing 21.9, plant 21.0, friction 19.4 Nm. Knee 14.5, ankle 4.4. Loads on the feet identical; joints outside the legs identical; same147 0.0; 4.7 ms per frame (node 2.4).
+  - Tried and dropped: `FloorStop` (giving the foot its up-down load sooner): load 15 ms sooner, hip peaks unchanged, so timing is not the cause (stop198, torque_test_v15_floorstop.py). Friction for the whole body's sideways acceleration: average hip torque rises 85 -> 100, the acceleration is too shaky for a lever of a leg's length. Friction for the whole leg's acceleration: best at landings (19.5) but knee elsewhere 11.4 -> 14.4. side199 is void: stored torques are in the parent joint's frame, not room directions.
+  - Not solved: thin hip spikes. S5 87 frames (node 29), the others 0-9. In S5 mostly the movement part, with the foot at 2-2.6 m/s; S2's come from weight+floor.
+
+- **S5's thin hip spikes are the leg alone, not the tracker (spike207; two 10 s stretches, 56 spikes).** David: hips version "in general this all looks better"; S5 has many quick jumps, steps and double steps. At a spike the head follows 6% of the foot's jump, pelvis 11%, other foot 12%; whole body jumps with it in 7%. 44 of 56 with the foot down or landing, foot jump 51 m/s2 at .7 m/s (equally quick feet without a spike: 22). So mostly feet being stopped by the floor. The 2-2.6 m/s noted above was the highest speed within 30 ms, not the speed at the spike. Not separated: true knock or leg sensor jolted by it.
+
+- **2026-12-30: the test copy is now in the code: `torque_method = 'steady'`** (`steady_torque.py`, option on `smpl_torque`, default 'standard'). Made for contact_method 'shared_body'; without it only the movement and noise parts work. torque_test.py stays as the reference.
+  - Same maths, rearranged: six weights per segment come in opposite pairs, so four vectors per segment instead of six; all three Kalman pairs in one array; both bodies in one pass; the standard movement part is skipped. Per frame, S2: standard 2.54 ms, test copy 4.75, steady 3.22 (99% 3.91). Through the node's worker process 2.9 / 3.5 ms.
+  - Checked: 'standard' bit-identical to before (3 performers x 5 contact methods x 200 frames, 51000 arrays: std209); 'steady' equals the test copy to 6e-11 Nm once a one-frame start difference has faded, 8 performers (steady210); tests/torque/test_steady_torque.py (switching, reset, broken frame, contact methods, 60/100/120 frames a second, worker process); node menu, saving, old patches load as 'standard'.
+  - Different on purpose: per-frame constants became per-second (same at 100); the trunk's weight is spread by the body's own axes, not by the first pose of the take (trunk up to 1 Nm, S3 4 Nm; pelvis up to 7); broken frames do not enter the memories.
+  - Trap: the processor must not have an attribute `_steady`: torque_test.py uses that name, and lost its memory every frame when it did.
+  - Not done: tried live on a body.
 
 ### 2026-12-23 — Contact labels: agreed definitions, painted first, checked by David
 

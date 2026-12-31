@@ -52,7 +52,10 @@ There are a great many. They divide into:
   what to include   add_gravity, enable_passive_limits, enable_apparent_gravity,
                     zero_root_torque, world_frame_dynamics
   the floor         floor_contact_enable, floor_height, floor_tolerance,
-                    contact_method, enable_body_contacts
+                    contact_method, tracker_place, enable_body_contacts
+  the calculation   torque_method - 'standard', or 'steady' for calmer torques
+                    with less lag. Made for contact_method 'shared_body': set
+                    that too, and tracker_place to where the tracker is worn
   contact sensing   the lo_ group - a log-odds estimate of which feet are
                     bearing weight, fusing height, kinematics, structural load,
                     divergence and touchdown

@@ -2189,6 +2189,10 @@ class SMPLTorqueNode(SMPLNode):
             'tracker_place', widget_type='combo', default_value='right_thigh',
             tooltip='shared_body only: where the root tracker is worn. right_thigh (the archive takes) also corrects the body rising when that leg lifts; use belt for a tracker on a belt')
         self.tracker_place_prop.widget.combo_items = ['right_thigh', 'belt']
+        self.torque_method_prop = self.add_option(
+            'torque_method', widget_type='combo', default_value='standard',
+            tooltip='steady: calmer torques with less lag, from what body, muscles and floor could really have done. Use it with contact_method shared_body and the right tracker_place. The com_ filters and the coherence gate do not act on it')
+        self.torque_method_prop.widget.combo_items = ['standard', 'steady']
 
         self.enable_body_contacts_prop = self.add_option('enable_body_contacts', widget_type='checkbox', default_value=False)
 
@@ -2523,6 +2527,7 @@ class SMPLTorqueNode(SMPLNode):
                 support_impact_caution=self.impact_caution_prop(),
                 support_carry_speed=self.carry_speed_prop(),
                 tracker_place=self.tracker_place_prop(),
+                torque_method=self.torque_method_prop(),
                 
 
                 world_frame_dynamics=self.world_frame_dynamics_prop() if hasattr(self, 'world_frame_dynamics_prop') else False,

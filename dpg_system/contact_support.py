@@ -135,10 +135,11 @@ class SupportBalanceEstimator:
 
     def process_frame(self, pos, com, com_vel, com_acc, floor_height, dt, opts,
                       surface_dists=None, gravity_torque_vecs=None, sb=None,
-                      stories=None, body_acc=None):
+                      stories=None, body_acc=None, share_stories=None):
         """stories: chances that the body is held by (nothing, left foot, right
         foot, both, something else); body_acc: its acceleration, cleaned of
-        tracker error.  Both come from SharedBodyModel; None = work them out here."""
+        tracker error.  Both come from SharedBodyModel; None = work them out here.
+        share_stories: the same chances as used for sharing the weight only."""
         sb = sb or SupportBalanceOptions()
         up = opts.up_axis
         plane = [0, 2] if up == 1 else [0, 1]
@@ -234,7 +235,8 @@ class SupportBalanceEstimator:
             share, _ = nnls(A, b)
             share /= max(share.sum(), 1e-9)
         else:
-            share = self._share_by_story(stories, A, b, side, weight, near, evidence, sb)
+            share = self._share_by_story(stories if share_stories is None else share_stories,
+                                         A, b, side, weight, near, evidence, sb)
         if sb.doubt_speed > 0:
             doubt = (absolute / sb.doubt_speed) ** 4
             if stories is not None:

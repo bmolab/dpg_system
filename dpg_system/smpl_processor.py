@@ -479,6 +479,10 @@ class SMPLProcessingOptions:
     # shared_body only: where the root tracker is worn. 'right_thigh' (archive
     # takes) also corrects the rise of the whole body when that leg lifts.
     tracker_place: str = 'right_thigh'
+    # 'standard', or 'steady': per-segment inertia, Kalman-filtered movement and
+    # floor forces no quicker than body and floor allow (steady_torque.py).
+    # Made for contact_method 'shared_body'; single frames only.
+    torque_method: str = 'standard'
 
     enable_body_contacts: bool = False   # Extend contact detection to knees, elbows, head, pelvis
     
@@ -3353,6 +3357,11 @@ class SMPLProcessor:
                     self.framerate, self.total_mass_kg,
                     self._logodds_estimator.structural_stream.evaluator)
             estimator = self._support_estimator
+            stories = None if shared is None else shared.stories
+            body_acc = None if shared is None else shared.body_acc
+            share_stories = None
+            if shared is not None and self._steady_method is not None:
+                share_stories, body_acc = self._steady_method.share(pos, stories, body_acc)
             # This frame's CoM; the log-odds path uses the previous frame's
             result = estimator.process_frame(
                 pos, np.asarray(self.prob_prev_com), com_vel, com_acc,
@@ -3362,8 +3371,7 @@ class SMPLProcessor:
                 sb=SupportBalanceOptions(
                     impact_caution=options.support_impact_caution,
                     doubt_speed=options.support_carry_speed),
-                stories=None if shared is None else shared.stories,
-                body_acc=None if shared is None else shared.body_acc,
+                stories=stories, body_acc=body_acc, share_stories=share_stories,
             )
         else:
             estimator = self._logodds_estimator
@@ -3912,6 +3920,7 @@ class SMPLProcessor:
 
     def reset_physics_state(self):
         """Reset internal state for frame-by-frame physics calculation."""
+        self._steady_method = None
         self.prev_pose_aa = None
         self.prev_pose_raw = None # For input spike detection
         self.prev_vel_aa_raw = None # For accel spike detection
@@ -6443,30 +6452,8 @@ class SMPLProcessor:
         return ang_vel_out, ang_acc_out
 
 
-    def _compute_com_dynamic_torque(self, F, world_pos, global_rots, tips, options):
-        """
-        Compute dynamic torque from subtree center-of-mass linear acceleration.
-        
-        τ_j = r_j × (m_subtree_j × a_com_j)
-        
-        Segment CoMs are computed from SMPL mesh vertex centroids (LBS weights)
-        when available, rotated into world frame by each joint's global rotation.
-        Falls back to midpoint approximation if mesh data unavailable.
-        
-        Args:
-            F: Frame count (1 for streaming)
-            world_pos: (F, J, 3) world positions from FK
-            global_rots: (F, J, 3, 3) global rotation matrices from FK
-            tips: dict mapping tip names to positions, from FK
-            options: Processing options
-            
-        Returns:
-            t_dyn_com: (F, 24, 3) dynamic torque vectors from CoM acceleration
-        """
-        dt = options.dt if hasattr(options, 'dt') and options.dt > 0 else 1.0 / self.framerate
-        parents = self._get_hierarchy()
-        n_joints = min(22, world_pos.shape[1])
-        
+    def _build_com_segments(self, n_joints, parents):
+        """Segment masses and what hangs from each joint, once."""
         # Build segment masses (cached)
         if not hasattr(self, '_com_seg_mass') or self._com_seg_mass is None:
             limb_masses = self.limb_data['masses']
@@ -6523,6 +6510,32 @@ class SMPLProcessor:
                 masses = np.array([self._com_seg_mass[k] for k in st])
                 total = np.sum(masses)
                 self._com_subtree_weights.append(masses / max(total, 1e-8))
+
+    def _compute_com_dynamic_torque(self, F, world_pos, global_rots, tips, options):
+        """
+        Compute dynamic torque from subtree center-of-mass linear acceleration.
+        
+        τ_j = r_j × (m_subtree_j × a_com_j)
+        
+        Segment CoMs are computed from SMPL mesh vertex centroids (LBS weights)
+        when available, rotated into world frame by each joint's global rotation.
+        Falls back to midpoint approximation if mesh data unavailable.
+        
+        Args:
+            F: Frame count (1 for streaming)
+            world_pos: (F, J, 3) world positions from FK
+            global_rots: (F, J, 3, 3) global rotation matrices from FK
+            tips: dict mapping tip names to positions, from FK
+            options: Processing options
+            
+        Returns:
+            t_dyn_com: (F, 24, 3) dynamic torque vectors from CoM acceleration
+        """
+        dt = options.dt if hasattr(options, 'dt') and options.dt > 0 else 1.0 / self.framerate
+        parents = self._get_hierarchy()
+        n_joints = min(22, world_pos.shape[1])
+        
+        self._build_com_segments(n_joints, parents)
         
         seg_mass = self._com_seg_mass
         subtrees = self._com_subtrees
@@ -7483,6 +7496,33 @@ class SMPLProcessor:
                 return False
         return True
 
+    def _steady_torque(self, options, F):
+        """The state of torque_method 'steady', or None for the standard method.
+        Either method starts afresh when the other hands over to it: stale
+        memories would read as a jump."""
+        steady = getattr(self, '_steady_method', None)
+        if options.torque_method != 'steady' or F != 1:
+            if steady is not None:
+                self._com_filter_params = None     # rebuilds the standard filters
+                self._adapt_smooth_tv = self._adapt_smooth_en = None
+            self._steady_method = None
+            return None
+        if self.limb_data.get('segment_com_offsets') is None:
+            if not getattr(self, '_steady_refused', False):
+                self._steady_refused = True
+                print("SMPLProcessor: torque_method 'steady' needs the body model files; using 'standard'")
+            return None
+        dt = options.dt if options.dt > 0 else 1.0 / self.framerate
+        key = (dt, options.tracker_place, options.contact_method == 'shared_body')
+        if steady is None or self._steady_key != key or self._steady_body is not self.limb_data:
+            from dpg_system.steady_torque import SteadyTorque
+            self._build_com_segments(22, self._get_hierarchy())
+            steady = self._steady_method = SteadyTorque(
+                dt, self._com_seg_mass, self.limb_data['segment_com_offsets'],
+                self.max_torque_array, self.total_mass_kg, options.tracker_place)
+            self._steady_key, self._steady_body = key, self.limb_data
+        return steady
+
     def _shared_body_correct(self, pose_data, trans_data, effort_pose_data, options):
         """Show the shared-body model this frame and return the same data with
         its slow capture errors removed (root rotation and position only)."""
@@ -7793,6 +7833,8 @@ class SMPLProcessor:
         )
         
         
+        steady = self._steady_torque(options, F)
+
         # --- Contact Method Selection ---
         # Coming back to support_balance after another method, its motion history
         # is stale and would read as a jump, so it starts afresh.
@@ -8151,7 +8193,19 @@ class SMPLProcessor:
         
         # --- Compute CoM dynamic torque (before final torque call) ---
         t_dyn_com_world = None
-        if options.world_frame_dynamics:
+        if steady is not None:
+            stories, est = None, getattr(self, '_support_estimator', None)
+            if self._shared_body is not None and est is not None:
+                stories = self._shared_body.stories
+                self.contact_mass[0] = steady.load(
+                    self.contact_mass[0], world_pos[0], stories, est._share,
+                    est._com[-1][1], est.total_mass)
+            else:
+                self.contact_mass[0] = steady.load(self.contact_mass[0], world_pos[0])
+            t_dyn_com_world = np.zeros((1, 24, 3))
+            t_dyn_com_world[0, :22] = steady.movement(
+                world_pos[0], self._prev_global_rots, self.contact_mass[0], stories)
+        elif options.world_frame_dynamics:
             t_dyn_com_world = self._compute_com_dynamic_torque(F, world_pos, global_rots, tips, options)
         
         # Recompute torques with the smoothed contact pressure
@@ -8298,7 +8352,11 @@ class SMPLProcessor:
         #   Distal (ankle/elbow): α=0.6 → ~15 Hz cutoff
         #   Extremity (wrist/hand/foot/head): α=0.8 → ~26 Hz cutoff
         #     Low inertia, fast movements (e.g. gestures, footwork).
-        if getattr(options, 'adaptive_effort_smooth', False) and F == 1:
+        if steady is not None:
+            torques_vec = steady.smooth(torques_vec[0])[np.newaxis]
+            efforts_net = self._effort_with_raw_direction(
+                torques_vec, self.max_torque_array[:torques_vec.shape[1]] + 1e-6)
+        elif getattr(options, 'adaptive_effort_smooth', False) and F == 1:
             lo = getattr(options, 'adaptive_effort_lo', 0.1)
             hi = getattr(options, 'adaptive_effort_hi', 0.5)
             alpha_min = getattr(options, 'adaptive_effort_alpha_min', 0.05)
