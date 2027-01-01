@@ -565,5 +565,5 @@ Faulty stretches and everything before a mid-take recalibration left out. S21 ga
   -5.5, five of six within 2 deg. Caution: in the new-only map the high spot sits on S24's calibration spot (-0.1, -1.9),
   0.6 m from the earlier one, and most of the near group is one performer, so calibration place and field are not fully
   separated. Time at the odd spot itself after calibrating elsewhere is 12 s: too little to read.
-- Still not a correction. Map: `magnetometer_assessment/leg_twist_map_new_space_2026-12-31.png`; scripts map2.py, map3.py in
-  `logodds_evaluator/contact_labels/work/room_size/`.
+- Still not a correction. Map: `magnetometer_assessment/leg_twist_map_new_space_2026-12-31.png`; scripts
+  `leg_twist_map_sessions.py`, then `leg_twist_calibration_spot.py`.
