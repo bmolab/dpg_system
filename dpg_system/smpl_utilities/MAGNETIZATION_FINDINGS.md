@@ -517,3 +517,53 @@ posture-vs-sensor question, not a two-suit question.)
   single-frame solver glitches, separate from magnetization, rare, removable.
 - METHOD LESSON: scan ALL sensors + FULL orientation (geodesic), not one DOF on a few sensors — the
   glitches were in feet/knees/wrist, invisible to a shoulder-twist scan.
+
+## 2026-12-30: New space, both legs twist the same way where the floor field is disturbed
+
+David: interference in the new lab shows mostly as both ankles twisting the same way about the up axis. Tested with
+`magnetometer_assessment/leg_twist_map.py`: shins + feet against thighs, left and right averaged, upright frames, each
+take's mean removed, tracker position with a 3 s lag (best of 0, 3, 10, 30 s).
+
+- **It follows the place [strong].** Unseen takes of the same performer, share of the twist predicted by floor position:
+  S22 33-37%, S19 23%, S9r 9-10%, S20 3-7%. Old space: S11, S12, S17, S18 -1 to 3%. Facing alone: S22 11%, S19 13%, and
+  it adds 1-2 points to position.
+- **It carries over between performers and months.** A map from the other new-space sessions predicts S22 28%, S19 23%,
+  S9r 8%, S20 3% (chance below 0).
+- **Opposite-way twist** (what loose straps give) does not follow the place in S19 and S22.
+- Most of the twist is still unexplained by the map, so the map is not a correction. S19 take acapella_5 has the
+  right shin about 30 deg further round than the left on top of it: probably a sensor that slipped as well.
+- `convert_shadow_takes.py` now reports the same-way twist every 20 s and warns over 20 deg (S22 6 of 9 takes; S17 and
+  S18 together 2 of 28). It does not correct it.
+- Map: `magnetometer_assessment/leg_twist_map_new_space.png`, in the back tracker's floor coordinates. It shows only
+  where performers stood; relative to each take's own mean, so a disturbance under the whole area would not show.
+- **The zero may belong to the starting place [~].** The map's odd spot (tracker x -0.7, z -1.7, about 1 m across) is where
+  most S19 and S22 takes start, with twist near 0; away from it their median is -19 to -27. S9r started near z -2.8 and
+  reads near 0 there. That fits a zero taken where the suit was calibrated, but the files do not record that place. So
+  the map shows differences between places, not which one is disturbed. Test: one sensor, fixed orientation, ankle
+  height, readings on the calibration spot and at 0.5 m steps around it.
+- **It fades with height [strong in S19, S20, S22]** (David's prediction; `magnetometer_assessment/leg_twist_by_height.py`).
+  Heading against the pelvis, share of one common floor map in unseen takes, thigh / shin / foot: S19 .45 / .89 / 1.17,
+  S22 .39 / .97 / 1.28, S20 .18 / .47 / .85. Foot over shin in every redraw of the takes for these three; S9r points the same
+  way but is weak. The old space has no map worth comparing (0-5% predicted). Shin about three quarters of the foot in
+  S19 and S22. The thigh share may include real movement.
+  From the odd spot to over 1.5 m away, S19: thigh -6, shin -17, foot -26 deg. So the knee takes up more of the false turn
+  than the ankle joint does.
+
+## 2026-12-31: Subjects 21, 23, 24 added to the leg-twist map
+
+Faulty stretches and everything before a mid-take recalibration left out. S21 gave only 2.9 upright minutes, S23 26.6, S24 9.6.
+
+- **The map repeats [moderate].** Made from S21+S23+S24 alone it agrees with the earlier one (S9r, S19, S20, S22) where both
+  stood over 20 s: correlation .67 over 3.2 m2. The earlier map predicts S23 9%, S21 4%, S24 2% of the twist (chance below
+  0); S24 alone agrees weakly (.24).
+- **More floor, not much more accuracy.** Stood on over 60 s: 2.7 -> 5.0 m2; over 5 s: 11.4 -> 14.4 m2. Prediction of the
+  earlier sessions with the new ones added: S9r 5.5 -> 8.0%, S19 22.8 -> 24.4, S20 -0.3 -> 6.2, S22 27.0 -> 26.8.
+- **The zero belongs to the calibration spot [strong].** At 16 one-frame recalibrations while standing still (15 of them S23,
+  S24) the twist goes from up to 36 deg to 0 (one 3.6). This settles the open [~] point above.
+- **Where the suit is calibrated matters [moderate, few takes].** Calibrated within .8 m of the odd spot (-0.7, -1.7), the
+  twist over 1 m from it is negative in all 7 takes that went there (-3 to -28 deg). Calibrated 1.1-1.6 m from it: +0.3 to
+  -5.5, five of six within 2 deg. Caution: in the new-only map the high spot sits on S24's calibration spot (-0.1, -1.9),
+  0.6 m from the earlier one, and most of the near group is one performer, so calibration place and field are not fully
+  separated. Time at the odd spot itself after calibrating elsewhere is 12 s: too little to read.
+- Still not a correction. Map: `magnetometer_assessment/leg_twist_map_new_space_2026-12-31.png`; scripts map2.py, map3.py in
+  `logodds_evaluator/contact_labels/work/room_size/`.
