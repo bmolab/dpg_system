@@ -970,7 +970,7 @@ Ten SMPL takes from David (Subject19/smpl, convert_shadow_takes.py), 19 min; tra
   The other ~1800 tap-like contacts have the other foot moving too: tap or quick weight change cannot be told apart from movement.
 - **In the air:** 275 falls with feet clearly up, .33 of body weight kept (support_balance .20).
 - **Tracker without the 8 Hz smoothing (nearer to live):** support under half 4.5 instead of 3.6%, otherwise the same.
-- **Slow errors:** heading within about 6 deg, tilt under 3. Height follows the floor drifting: travis_1 up to 31 cm, acapella_5 -9 cm, acapella_8 +9 cm. travis_1 is not usable for contact.
+- **Slow errors:** heading within about 6 deg, tilt under 3. Height follows the floor drifting: S19_1 up to 31 cm, acapella_5 -9 cm, acapella_8 +9 cm. S19_1 is not usable for contact.
 - Small mismatch: the files store AMASS trans (pelvis minus the rest pelvis joint); the pipeline puts the pelvis AT trans, so S19 stands 2.3 cm low there. shared_body's height correction can take it up; the other methods use their own floor.
 - Truth for taps would be SOUND: an a cappella recording gives the strike times.
 
@@ -978,7 +978,7 @@ Ten SMPL takes from David (Subject19/smpl, convert_shadow_takes.py), 19 min; tra
 
 David's session video /Users/drokeby/P1000781.MOV (72 min, read only; original PCM sound). Only the sound was copied: work/tap100/session.wav. Scripts prototype/snd105 to snd109; take positions work/tap100/place.pkl.
 - **All ten takes placed by matching foot stops to tap sounds:** likeness .39-.51, next best place .05-.10; no clock drift beyond about 10 ms in any take. Starts: 1 08:13.54, 2 15:42.58, lost_chill 25:10.17, lost_chill_2 31:54.51, a3 36:19.82, a4 41:40.85, a5 46:48.49, a6 54:19.66, a7 60:55.51, a8 69:21.13.
-- **1451 clear strikes** (one foot clearly, arriving from 2+ cm up; travis_1 and tracker faults left out). shared_body / support_balance / logodds_valved: new contact within 60 ms 73 / 51 / 34%; already down 16 / 9 / 20%; missed 11 / 40 / 46%; contact starts 12 / 24 / 29 ms after the strike. Same sounds moved in time (chance): 23 / 24 / 20%. Unsmoothed tracker: same as smoothed.
+- **1451 clear strikes** (one foot clearly, arriving from 2+ cm up; S19_1 and tracker faults left out). shared_body / support_balance / logodds_valved: new contact within 60 ms 73 / 51 / 34%; already down 16 / 9 / 20%; missed 11 / 40 / 46%; contact starts 12 / 24 / 29 ms after the strike. Same sounds moved in time (chance): 23 / 24 / 20%. Unsmoothed tracker: same as smoothed.
 - **Quick taps (611, foot up again within .18 s): new contact 76 / 40 / 29%, missed 13 / 52 / 52%.** Steps and stamps (598): 72 / 62 / 38%.
 - Either foot, every clear sound: 60 / 52 / 39%, chance 41 / 46 / 36% (many are heel drops of a foot already down). Same order.
 - Contact starts with no sound at all, down to faint ones: 20 / 34 / 36%. Soft placements are silent, so not all are errors.
