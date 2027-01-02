@@ -49,8 +49,15 @@ BODY_GROUPS = {
     'HD': [15],   # Head
     'PV': [0],    # Pelvis
 }
+# Only used with opts.trunk_contacts (smpl_torque_landing); they need the real depth of the skin, about 10 cm at the chest
+TRUNK_GROUPS = {
+    'LS': [16],   # L_Shoulder
+    'RS': [17],   # R_Shoulder
+    'CH': [9],    # Chest
+}
 PRIMARY_GROUPS = {**FOOT_GROUPS, **HAND_GROUPS}
 ALL_GROUPS = {**PRIMARY_GROUPS, **BODY_GROUPS}
+WITH_TRUNK = {**ALL_GROUPS, **TRUNK_GROUPS}
 HEEL_MAP = {'LF': 28, 'RF': 29}
 BALL_MAP = {'LF': 10, 'RF': 11}
 # Push-off joint pairs: (secondary, primary)
@@ -66,7 +73,7 @@ PUSHOFF_JOINTS = {
 def get_active_groups(opts):
     """Return the contact groups to evaluate based on options."""
     if getattr(opts, 'enable_body_contacts', False):
-        return ALL_GROUPS
+        return WITH_TRUNK if getattr(opts, 'trunk_contacts', False) else ALL_GROUPS
     return PRIMARY_GROUPS
 
 
@@ -163,6 +170,7 @@ class LogOddsContactOptions:
 
     # Body contacts (knees, elbows, head, pelvis)
     enable_body_contacts: bool = False   # OFF by default — preserves hand/foot quality
+    trunk_contacts: bool = False         # chest and shoulders too; with enable_body_contacts only
     body_decay_rate: float = 0.95        # Slower decay for body contacts (stickier)
 
     # Foot model
@@ -1181,7 +1189,9 @@ class StructuralStream:
         joints = set(StructuralStream.BASE_CONTACT_JOINTS)
         j2g = dict(StructuralStream.BASE_JOINT_TO_GROUP)
         if getattr(opts, 'enable_body_contacts', False):
-            for gname, joint_list in BODY_GROUPS.items():
+            for gname, joint_list in get_active_groups(opts).items():
+                if gname in PRIMARY_GROUPS:
+                    continue
                 for j in joint_list:
                     joints.add(j)
                     j2g[j] = gname
@@ -2427,7 +2437,7 @@ class IntensityPressureModel:
         BODY_DEADZONE = 0.15  # Body contacts need higher confidence
         for g in groups_map:
             intensity = intensities.get(g, 0.0)
-            dz = BODY_DEADZONE if g in BODY_GROUPS else opts.intensity_deadzone
+            dz = opts.intensity_deadzone if g in PRIMARY_GROUPS else BODY_DEADZONE
             if intensity > dz:
                 active_groups[g] = intensity
 
@@ -2600,12 +2610,12 @@ class IntensityPressureModel:
 
         # Body groups: single joint, no intra-group split needed
         for gname in active_groups:
-            if gname not in BODY_GROUPS:
+            if gname in PRIMARY_GROUPS:
                 continue
             gforce = group_forces.get(gname, 0)
             if gforce <= 0:
                 continue
-            joints = BODY_GROUPS[gname]
+            joints = WITH_TRUNK[gname]
             for j in joints:
                 if j < J:
                     pressure[j] = gforce

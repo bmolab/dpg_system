@@ -10,6 +10,7 @@
  "numpy_nodes": true,
  "torch_nodes": true,
  "smpl_nodes": true,
+ "smpl_torque_landing_nodes": true,
  "prompt_nodes": true,
  "pybullet_nodes": false,
  "socket_nodes": true,

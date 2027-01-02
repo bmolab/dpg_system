@@ -60,6 +60,7 @@ optional_import = [
     'torch_nodes',
     'pybullet_nodes',
     'smpl_nodes',
+    'smpl_torque_landing_nodes',
     'prompt_nodes',
     'socket_nodes',
     'ultracwt_nodes',

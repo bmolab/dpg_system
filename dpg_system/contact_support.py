@@ -31,7 +31,7 @@ import numpy as np
 from scipy.optimize import nnls
 
 from dpg_system.contact_logodds import (
-    LogOddsContactEstimator, PRIMARY_GROUPS, ALL_GROUPS)
+    LogOddsContactEstimator, ALL_GROUPS, get_active_groups)
 
 G = 9.81
 LEFT_FOOT, RIGHT_FOOT = (7, 10, 24, 28), (8, 11, 25, 29)
@@ -193,7 +193,7 @@ class SupportBalanceEstimator:
         self.support_needed = need
 
         # --- 2. who provides it ---
-        groups = ALL_GROUPS if opts.enable_body_contacts else PRIMARY_GROUPS
+        groups = get_active_groups(opts)
         J = pos.shape[0]
         points = [(g, j) for g, js in groups.items() for j in js if j < J]
         joints = np.array([j for _, j in points])

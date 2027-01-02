@@ -3180,7 +3180,7 @@ class SMPLProcessor:
         acceleration. It keeps its own state, apart from the log-odds one.
         """
         from dpg_system.contact_logodds import (
-            LogOddsContactEstimator, LogOddsContactOptions, ALL_GROUPS
+            LogOddsContactEstimator, LogOddsContactOptions, WITH_TRUNK
         )
         
         # Lazy-init estimator
@@ -3400,7 +3400,7 @@ class SMPLProcessor:
         
         # Build contact probability output using intensity
         contact_probs = np.zeros((F, J))
-        group_joints = dict(ALL_GROUPS)
+        group_joints = WITH_TRUNK
         for gname, intensity in result.intensity.items():
             if intensity > 0.05 and gname in group_joints:
                 for j in group_joints[gname]:

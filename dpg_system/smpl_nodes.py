@@ -2353,6 +2353,10 @@ class SMPLTorqueNode(SMPLNode):
         if self.processor:
             self.processor.set_axis_permutation(self.axis_perm_prop())
 
+    def _contact_places(self, up):
+        """Where to draw each contact point, (30, 3), or None for: below the joint, on the floor."""
+        return None
+
     def _reset_noise_stats(self):
         """Reset noise statistics for a new file evaluation."""
         if self.processor:
@@ -2742,6 +2746,7 @@ class SMPLTorqueNode(SMPLNode):
                     thresh = float(self.contact_force_threshold_prop())
                     floor_h_val = float(floor_h) if floor_h is not None else 0.0
                     n = min(len(forces), last_frame_pos.shape[0])
+                    places = self._contact_places(up)
                     active = []
                     for j in range(n):
                         f_j = float(forces[j])
@@ -2749,6 +2754,8 @@ class SMPLTorqueNode(SMPLNode):
                             p = last_frame_pos[j]
                             xyz = [float(p[0]), float(p[1]), float(p[2])]
                             xyz[up] = floor_h_val
+                            if places is not None:
+                                xyz = [float(v) for v in places[j]]
                             active.append([xyz[0], xyz[1], xyz[2], f_j])
                     self.contact_points_output.send(np.array(active) if active else np.zeros((0, 4)))
             
