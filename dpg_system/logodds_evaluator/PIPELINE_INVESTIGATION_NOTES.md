@@ -1364,6 +1364,58 @@ Checked on 12 stretches (`contact_labels/work/touch_check`: runreg.sh replays, c
 Open: at the start of the plank the hands are captured 14-25 cm above the floor and still get too little, so the
 imbalance at the pelvis rises there (peak 370 -> 460 Nm); knees get up to 29 kg. That is a pose error.
 
+### 2027-01-02 — "Must carry" (trial `work/scan/must.py`, makes `land_must.py`; BUILT, `must_carry`), and the node made faster
+
+- SPEED, ms per frame of process_frame (`work/scan/ms.py`; `stages` splits it, `plain` is smpl_torque): smpl_torque 2.6; landing node before 9-11 (plank, floor work), with must carry 11; now
+  3.1-3.4, 99% under 4.0, worst 4.1. Compiled with numba: the sharing of the load (`shared_out`, `on_soles`), `not_held`, `reach`, the contact circles (`skin_below`).
+  scipy's nnls is gone: `least_squares` (block principal pivoting, .013 against .3 ms) never gave up in 45000 problems, so no fallback is needed.
+- SAME ANSWERS: 17231 frames of 71 stretches, torques within 3e-8 Nm of the trial, and with must_carry off of the version before (`work/scan/eq.py`; it must load each copy
+  separately: the first try compared one with itself and read zero).
+- First run after a change of the file compiles for some seconds. Constants used in compiled code cannot be changed with --set on the node itself, only with --code.
+
+- The hands fix and the fallback solver are BUILT: on = the trial exactly over 71 cases, off = the node before exactly. A restart of the shared body now forgets what touched.
+  Left open: a hand hanging in the air has `may` .055 (the evidence model's resting level), so it pushes a little: torque change .2 Nm in the middle, 6.7 at most over 64 pieces.
+- A rule "not if the body is well below it" for hands was tried and TAKEN OUT: David: relative heights of parts far apart in the skeleton are unreliable. Height may be used for what MAY
+  carry, not against what MUST carry.
+- MUST: do the feet, and what is already seen to carry, explain how the body moves? Asked of the measured path of the centre of mass alone (fit over the last .35 s), because the
+  model's own acceleration already supposes the feet. Distance of that balance point from the hull of the soles and those parts, against STRAY, CALM. Then another part may push and carry
+  with that chance; its height (RAISED) only makes it likelier than others. The load is worked out with and without, and mixed.
+  Look backs of .15, .25, .5 s must agree; as far as they do not, that is added to the error. WITHOUT THAT 7% of calm feet-only time had a tenth of the weight on a knee in the air, and
+  neither the case set nor the detectors showed it: check with `air2.py`. With it 1% in the 90 pieces it was found on, .3% in 90 others.
+- S7 low plank (hands read 30 cm up) 45 -> 10 cm, 361 -> 105 Nm; S18 knee 29 -> 3 cm, 238 -> 75 Nm. All else within .05, marks and taps the same. Load away from balance 50 -> 42 s
+  (mostly the S18 piece) and, on pieces not looked at, 43 -> 37 s.
+- Not helped: hands that slide (S14 2739, S3 24398), squats, quiet-standing flicker.
+- Tried and left out: what may carry pushes only if the feet alone do not explain it (floor work 5-10% more torque, `must_asked.py`).
+
+### 2027-01-02 — Case set, sweep of all takes for impossible loads, and the floor pushing on hands (BUILT, `hands_push`)
+
+- David asked: redundant mechanisms? keep the difficult examples as tests; scan for more situations like the unsupported slides.
+- CASE SET: `tests/torque/run_landing_cases.py`, `landing_cases.json`, `landing_taps.json` (Subject 19's strikes, heard; the scorer gives the same 10.5% missed as tapscore4.py).
+  Every moment behind a change of this node, with what must hold there and why; "open" = known not right yet. `--set x=False` switches a part off, `--code FILE` runs a changed copy
+  (without numba's cache, so the trap cannot happen), `--taps`. About two minutes.
+- SWEEP (`work/scan`: scanrun.py saves, look.py finds, draw.py draws): 636 random pieces of 15 s out of 1969, 204 takes, 21 subjects, 155 min. Loads against the movement with hindsight.
+  Held but nothing carries 5.2 s; falling but carried .4 s; push off by over .6 body weights for .1 s: 21 s; LOAD OVER 25 cm FROM THE BALANCE POINT FOR .3 s: 248 s.
+  "Foot carries while rising" (56 s) is push-off, no fault. S16 is carried by the wheelchair, which the node cannot know.
+- CAUSE of the last one: in contact_shared_body a foot that is believed to carry pushes the body straight away from itself (the stories know no hands). In a plank held still (S2 t1
+  f3015-4375) that is a false sideways acceleration of 7 m/s2, and the balance point made with it falls back onto the feet, so balance can never ask for the hands. Hand low
+  and seat up: balance point moved by over 15 cm 31-38% of the time; hands up: 3%.
+- TRIAL: the model already lets the floor push anywhere between two feet. The same between a foot and any other part, as far as this node already lets that part carry (`may`, last frame).
+  No new number. S2 plank 33 -> 8 cm, typical highest torque 254 -> 102 Nm; S15 t2 folded 29 -> 5 cm, 214 -> 37; S15 t10 plank 31 -> 7 cm, 254 -> 80. Judged on 180 swept
+  pieces: hand low, middle 17.4 -> 5.1 cm (strongest 90), 8.6 -> 3.3 (hands low 40); torque 2.16 -> 1.09 N m/kg; random pieces unchanged. Marks within .2, taps 10.5 -> 10.5%, standing the same.
+  "Weight jumps between still feet" went up only because those feet now hold under 10%: weight moved between parts per second is the same.
+- SOLVER: scipy's nnls gave up ("Maximum number of iterations") in 3 of 636 pieces, one frame each; alone the same pieces run through, so it hangs on rounding. Replaced, see above.
+- David's TURNING test as a referee: on one-foot standing (60 pieces) adding the body's turning to the balance point does not bring it closer to the sole (7.7 -> 8.3 cm at 130 ms, 5.6 -> 5.7 at
+  330); the leftover goes the opposite way (factor -1.06, correlation .27). Likely shaking of the whole body about the planted foot, which enters both. So not to be trusted as a general referee yet.
+- SWITCHED OFF ONE AT A TIME, on top of the trial, over the case set (`work/scan/ablrep.py`, `ablrep2.py`). Nothing is fully redundant. What each is still for:
+  check_touch: most of it. real_shoulders: S15 bridge feet .57 -> .44. trust_heights: S15 bridge .57 -> .29 (the planks no longer need it). trunk_contacts: S15 chest stands only.
+  foot_ends: S13 heel .01 -> .36, marks touching +11.7. foot_width: S6 hover .04 -> .27, touching +7.3. calm_balance: S6 hover .04 -> .09, touching +2.3. middle_split: S24 t5 weight moved
+  1.2 -> 3.5 per s, touching +2.0. Strikes (LEG): taps missed 10.5 -> 15.2%. sliding, its stealing (OUT) and its level test (LEVEL): each breaks its own case. spot_calibration: 19 -> 304 Nm.
+  WEAKEST: rebound: S23 raised foot .117 -> .077 (take 4), .147 -> .135 (take 1), taps .2% the other way. SPARE, TEACH: small.
+  Overlap in the code, not in effect: "is this foot required?" is worked out three ways (`needed`, the least share in `_on_soles`, `_outside`). Worth making one.
+- The trial in its last form is `work/scan/land_h2.py` (made by hands.py: also the fallback solver, same answers to 2e-14). The case numbers were saved again once this and "must carry" were built.
+- Other leads: knee on the floor with no evidence of touch (S18 mime_stag 44186); hands that slide under weight (S14 t2 2739, S3 t2 24398): a moving hand may not carry; fast deep squats where the
+  leg spring gives 1.7 for .8 needed, then 0 for .6 (S7 jathiswaram 16155); quiet standing with narrow feet, weight back and forth (S23 temp 1000-1335).
+
 ### 2027-01-01 — A suit calibration starts `smpl_torque_landing` afresh (`spot_calibration`; awaiting David's eye)
 
 - David, S24 take 5: after the calibration near f1750 the load sat on the left foot with the balance point in the middle. Cause: at f1727
