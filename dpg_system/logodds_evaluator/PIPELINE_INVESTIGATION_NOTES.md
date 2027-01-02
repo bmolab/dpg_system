@@ -1108,6 +1108,402 @@ contact_labels/prototype/torque_test.py: `TestProcessor` on top of SMPLProcessor
   - Trap: the processor must not have an attribute `_steady`: torque_test.py uses that name, and lost its memory every frame when it did.
   - Not done: tried live on a body.
 
+### 2026-12-30 — Touch: who may carry (smpl_torque_landing only, switch `check_touch`)
+
+Seen by David in Subject 15 take 10; judged against the session video (video = data - 0.35 s).
+
+Faults, all in shared_body:
+- Chest stand (50-65 s): feet high in the air were believed planted, and the height correction pulled the whole body
+  down up to 55 cm until they met the floor. Same with either tracker_place.
+- Plank (37-45 s): 30 kg on the seat. The hips' reach is a box around the whole thigh, 27 cm; real skin there 13 cm.
+- Every candidate point got a few grams, and hands near the floor got kilograms on weak evidence.
+
+Changes: a foot is believed by how far it is above the body's own lowest surface (half at 25 cm, .9 at 17 cm); other
+parts carry as far as they are seen to touch, or are the lowest surface; the hips use their own skin.
+First try used evidence alone and lost 10 of 75 kg in bridges, where evidence for planted hands drops out: hence "lowest".
+
+12-31, David: "why does the body rise linearly around frame 6000?" The file is flat there. As the feet came down to
+15-20 cm beside the head they were believed again and the height correction followed them. A foot may now teach the
+height only within about 10 cm of the lowest hand, knee, seat or head (TEACH). Comparing it with the other foot too
+moved up to 72 kg between the feet in capoeira, so foot against foot is left to the model. In bridges the hands are
+no longer pushed through the floor (up to 16 cm), and the feet, which float in the file, carry less: 28 -> 18 kg.
+
+12-31, one floor. What David saw at 6300-6500 was the contact CIRCLES falling (9 -> -7 cm), not the body rising: the
+drawn body is the file, the circles sit at `_inferred_floor_height`, which follows the lowest foot at up to 2 mm a
+frame, and it also feeds the contact evidence. In this node, with shared_body, the floor is now `floor_height`, fixed.
+Ordinary stretches unchanged; handstands better (S14 take 3 frame 3148: hands 4 / 107 -> 61 / 61 kg, peak torque
+392 -> 186 Nm); a drumming hand 8 cm up gets 10 instead of 5 kg; take 10's plank peak is now 571 Nm (hands captured
+high, so the feet get the load). Still open: the hidden height correction sinks 11 cm at 6300-6500, because feet and
+hands are compared with each other, which David rightly calls unreliable when tightly wound. Proposed, not built: judge
+a foot against the floor already learned.
+
+12-31, circles (David's idea): `smpl_torque_landing` sends each contact point at the skin of the DRAWN body straight
+below it, not at the floor (`contact_places`; hook `_contact_places` in smpl_nodes, None = as before). Within about
+.5 cm of the real mesh (left hand of S15 take 10: 1.2), .9 ms a frame, loads and torques untouched. TRAPS found:
+`shared.raw.H` / `raw.gl` = incoming body, `last_world_pos` / `_prev_global_rots` = corrected body (differ by the
+tilt, ~3 deg); `raw.H` leaves fingertips 26, 27 at zero.
+FOUND, since fixed in `smpl_torque_landing` only (`real_shoulders`): `use_s_curve_spine` moves spine3 by 3.7 cm (front-back) in the torque skeleton and the collars keep
+their offset from it, so both ARMS move with it: 3.7 cm back when upright, 3.4 cm too high in take 10's chest stand.
+In every subject, in smpl_torque too. Would be put right by taking spine3's move out of the offsets of joints 13, 14.
+
+12-31, shoulders put back (`real_shoulders`, test node, shared_body only): on the 12 stretches ordinary takes keep their
+loads (within .3 kg), trunk torques change by 0-3 Nm, highest torque within 1.5%. S15 bridge (take 14): hands 57 -> 42,
+feet 18 -> 33 kg, highest torque 292 -> 258. Plain balance asks the hands for .2-.4 of the weight there; they got about
+.9 before, .6 now. So the touch rule above, which moved the bridge 28 -> 18 kg on the feet, had moved it the WRONG way.
+Its feet are captured 12-20 cm above the hands.
+
+12-31, balance before height (`height_doubt`, `nearness`; `trust_heights` = True is the old way): balance was always in
+the sum, but a point's claim fell as exp(-(height / 8 cm)^2) above the lowest, so feet captured 14 cm up had 5% of it.
+Now the height between two contact groups is as uncertain as the segments between them make it: 6 deg of direction error
+times each segment's LEVEL length (trunk = one segment), added as squares. 1-4 cm standing or stepping, 6-7 in a bridge or
+capoeira. Heel against ball keeps the 8 cm. S15 bridge: feet 33 -> 50, hands 42 -> 26 kg, highest torque 258 -> 127, load
+centre to body centre 18 -> 7 cm (first 10 s); same for 6 and 10 deg, a little less for 4. The seven upright stretches:
+averages unchanged, at most 10 kg moved in one frame. Capoeira averages unchanged, up to 32 kg for moments. S15 take 10
+highest 635 -> 517. A drumming hand 8 cm up gets 2 kg more at one moment (7 -> 9).
+Height LEARNING (TEACH) still compares feet with hands by a fixed scale: the 11 cm shift at 6300-6500 is still there.
+
+12-31, reverse bridge (S15 take 14, 7000-9000), David: feet far too high, spine curve misapplied. Right: the suit has
+hips 120 deg back and spine about 5; pelvis and chest sensors point the same way. Video (floor not used) wants the pelvis
+turned 41-53 deg there, and over all bridges the spine at 37-41% of the arch whatever share the suit gave it. Built as
+converter option `shared_arch` (share .4): each take predicted from the other four fits the video better (take 14 miss
+per still 16.1 -> 8.7; take 10 better overall but its feet end 5 cm further above the hands). Floor misses by trunk
+attitude: take 10 upside down +6 -> 0 cm, take 11 +4 / +10 / +11 -> -1 / 0 / +1, take 14 upright +8 -> 0. Feet above
+hands in the reverse bridge about 25 -> 5-10 cm; feet load 1 -> 56 kg. Even joint spacing: no gain, not used.
+Torques rise where the arms hold the body: 14 at 8300-9100 typical highest 42 -> 91, take 10 at 5800-6900 62 -> 97 Nm.
+Files: Subject15_Contortion/smpl_shared_arch/. This explains much of what follows for takes 10, 11.
+
+12-31, S15 take 14 at 2000-2250 and 9500-9700 (David: the shift upsets the hand / feet balance). Hands and feet stay on
+the floor in the first, so their gap measures the error. TWO errors (scripts and stills: `contact_labels/work/shared_arch`):
+1. The pelvis error is SLOW. Turn needed per 10 deg of hip bend: 1 deg between moments up to 3 s apart, 3.5 over 15-60 s.
+   At 2000-2250 the hips ease 96 -> 68 deg, the turn needed stays 18-23, `shared_arch` drops from 23 to 13 and so opens
+   the gap from about 4 to 11 cm; the uncorrected file keeps it near 12. Best so far: .31 x (hip bend / 10)^2 / 10 deg
+   (30 deg at 100), slowed by 2 s: typical error 3.0 deg against 4.5, reverse bridge +3 against +6. Same video fit as
+   `shared_arch` without the slowing (8.4 per still both). Not built.
+2. DEEP KNEE BENDS are over-read. 9640-9780: suit knees 140-163 deg (150-173 as a pure hinge); off the hinge left 11-19 deg,
+   right 45-60 (an earlier "twist -106 / +146" here was an artefact of measuring twist near a full fold).
+   Video at 9625-9725: shins 15-35 deg nearer upright in the picture than the suit has them, left thigh 11-17 deg the
+   other way (at 9425 the shins differ by 6-10). Ankles 36-39 cm up with the feet flat. Guess: calf against thigh pushes
+   both straps. At 2000-2250 the right knee goes 50 -> 114 and the right ankle rises 3 cm: probably the same, not checked.
+   Not modelled yet.
+
+12-31, David: is the slow pelvis error the Shadow solver ramping in a correction? Very probably not (heap test below). Creep of the pelvis against
+thighs and chest in quiet moments: arched over 100 deg +1.9 +-.5 deg/s, towards MORE hip bend (7 moments, 13 s), gone with looser
+limits (+.1 +-.3 at 18 deg/s); none upright or folded. After quick arching (24 cases) no systematic drift in 3 s
+(+-1-2 deg). A pull to the probable would take bend OUT of the hips. Subject 15's raw takes no longer exist (David).
+HEAP TEST: two raw takes of 2026-06-16 (`~/Documents/Motion/take`, reader `ms.py` in `contact_labels/work/shared_arch`) hold the
+suit apparently lying in a heap: knees at 177 and 180 deg, feet at 173-175. Over 90 s each the solver left them there (1-2 deg), and
+solved tilt against each sensor's own accelerometer stayed constant within .3 deg (offsets 2-4 deg, head 10). So no joint
+limits and no slow pull to the probable, with those settings. Not tested: errors that build up during movement, and
+whether the settings of 2026-04-16 were the same. The suit has
+sensors at Hips and Chest, none on the spine between.
+
+12-31, curve tested alone, no lag (David: prefer few, principled pieces; at 9590 pelvis to ribs is FLAT in the video, the main
+bend is at the base of the ribs). Pelvis turn = .35 x hip bend^2 / 100, no onset, no share. Not built into the converter.
+Feet-hands gap in bridges, takes 3 / 5 / 13 / 14: as converted 15 / 10 / 12 / 12 cm, `shared_arch` 3 / 1 / 6 / 6, curve 1 / 3 / 3 / 3 (each
+take from the others). Video miss 27.2 / 19.2 / 18.8 px; strength from the floor .35, from the video .40. WHERE the bend goes
+(SMPL joint 3, 6, 9) changes neither measure: David's eye decides, joint 6 = base of the ribs.
+But the curve fails both marked places: 2000-2300 gap 0 -> 7 -> 4 cm, 9580 slope pelvis to ribs -46 deg (as converted -64).
+Levelling planted hands and feet instead (no fitted number) gives slopes of -5 to -15 deg at 2000-2300, -5 to -10 in the
+reverse bridge, -20 at 9580: the flat back David sees. From 9640 it demands an impossible spine bend: that is the knees.
+
+12-31, PLANTED ARCH prototype (scripts: `contact_labels/work/planted_arch`, main one `plant.py`; not in the converter yet). David: which limbs
+support is decided by whether the pose REQUIRES it, not by height or stillness. Pelvis turns, bend goes in at the base of the ribs.
+- Prior: curve .35 x hip bend^2 / 100, doubt as large as the curve itself. Legs apart lower the curve, not the doubt.
+- Chance that both ends are needed: balance point outside the area of the feet alone, outside that of hands / forearms / head
+  alone, near the line between the two, trunk not on the floor. It enters as a PROBABILITY (one floor, or anywhere within a metre),
+  so far-apart ends need no rule of their own.
+- Foot height is doubtful by the toe when pointed (ball or tip: David, take 14); by 14 cm for knees bent past about 130 deg.
+- Take 14 2000-2300: gap 9-12 -> 4 cm or less; 9580: 19 -> 0; from 9640 it lets go (knees). Video miss 27.2 as converted,
+  19.2 `shared_arch`, 18.8 curve, 17.7 this.
+- LIVE: plain Kalman runs away (-400 deg, takes 3, 10): the height gap is too nonlinear and at times has two answers. Keeping a
+  probability for every turn from -10 to 100 deg (same idea, a histogram filter, spread 20 deg per root second, evidence worth .1 s) is sound:
+  60-120 ms behind, video miss per take within 1.1 px of the look-ahead version. Speed live not measured.
+SCAN of all subjects (219 takes): hips back over 60 deg only in S15 (316 s) and S12 (6 s, kicks). S21 has NONE: handstands, folds,
+splits (poses checked by drawing). Belly down on hands and feet the feet read LOWER than the hands: S2 -3 to -12, S6 to -17, S11
+-9 to -13, S12 -8, S15 -3 to -11, S21 0 to -14 cm; S5 0. Belly up they read higher (S15 +12, S6 +7). Same direction as bend booked to
+hips not spine, both ways; not proven (wrist and palm height could add a few cm).
+Back height while lying, by leg raise (seconds): S3 +12 (legs low, 4) / +8 (20-50 deg, 8) / -3 (50-75 deg, 5) cm; S6 +5 / +4 / 0;
+S5 the other way. So S3's back does sink about 15 cm when the legs go up: it is in the files, not only in the circles.
+
+12-31, PLANTED ARCH: is it principled or overfitted (David)? Prototype frozen, then tested on S15 takes 6, 8, 11 (video never used
+before; 114 arched stills; `fresh.py`, `robust.py`, `harm.py`, `loose.py` in `contact_labels/work/planted_arch`).
+- Unseen video miss, px: as converted 26.2, `shared_arch` 21.1, curve alone 20.2, prototype 19.7. Gain over as converted 6.4 (4.9-8.2),
+  over the curve .5 (.2-.9). Where it says both ends are needed: curve 17.7, prototype 17.7: the video does NOT separately confirm the
+  floor part there, only that it does no harm; the gap goes 9.6 -> 1.1 cm, but that is what it solves for. On the stills it was built
+  with the gain over the curve was 1.1, nearly all from takes 10 and 14.
+- Curve strength .35 is the one fitted number that matters (halved: 19.3 against 17.7 px); unseen video alone would like .55.
+- Balance margin matters some. Toe doubt, knee doubt, trunk-on-floor test: no measurable effect. Drop toe and knee terms.
+- WHERE the bend goes (ribs or suit pattern) is not testable with these joints; it rests on David's eye.
+- 9640-9700 stays wrong with or without it (42.5 -> 41.3 px).
+- Others: at most 2 deg of turn in 12 of 19 performers. False alarms: S12 take 8 single-leg kicks (to 38 deg, about 7 s): the MEAN of
+  the two thighs is taken as the hip bend, wrong with one leg kicked high. S6 68 s over 2 deg, at most 12.
+- Same performer and session throughout; no second performer with bridges exists to test on.
+
+12-31, PLANTED ARCH on takes without an arch (David: regressions?), all 219 takes at 20 Hz (`regress.py`). Pelvis turned by less than .1
+deg in 88-100% of the time per performer. Largest turn at most 2.3 deg (feet against chest 1.4 cm) in 13 of 19 others; more in S6 13, S12 38
+(20 cm, single-leg kicks: a real regression), S20 7, S10 6, S11 5, S14 4 deg; S15 away from arches 5.5 deg, 3 cm. Judging each leg
+separately cuts S12 to 7.5 deg but costs the bridges: unseen video 19.7 -> 20.9 px (`shared_arch` 21.1), 2000-2300 gap 1.9 -> 5.3 cm.
+So keep the prototype as it is and use it only by choice, for takes with bridges. Torques not compared.
+
+12-31, PLANTED ARCH BUILT: `planted_arch` in `shadow_take_corrections.py`, off unless asked for (`--fix planted_arch`), without the toe and
+knee terms. Subject 15 written to `smpl_planted_arch/` (13 takes, recipe beside them); `smpl/` and `smpl_shared_arch/` unchanged.
+- Fault found on the first conversion and fixed: S15 take 2 12330-12720, face down, knees straight out to the sides (frog pose): the
+  hip angle means nothing there and was read as a 115 deg back-bend, turn 69 deg. The doubt now shrinks with the thighs' length in the
+  bending plane (no new number): 0 deg. S12 kicks 27 -> 13 deg (at 10 Hz), others unchanged.
+- Video miss: takes used 17.7, unseen 19.8 px. Take 14 gaps 2.0 / 1.6 / 1.4 cm (2000-2300, 7300-8150, 9500-9600).
+- OPEN: "floor": "body" puts take 14's floor at -3.524 m; takes 10-13 say about -3.58 (`smpl/` had -3.644). So it stands 6 cm
+  too low in the 5 s upright, and sinks further than before while lying at the end (9645-9905: elbow -29 cm, was -18). With -3.58
+  the bridges would hover about 6 cm instead: body height in a bridge and standing disagree (tracker on the thigh). David chose -3.58: set for take 14 in the folder's recipe, take reconverted.
+- Not checked: torques on the new files; the face-down arches of take 2 (71 s, no video of them compared).
+
+12-31, TORQUES on the Subject 15 versions (`tq.txt`, `tq.py` in `contact_labels/work/planted_arch`): 12 stretches of 9 takes, landing node; the four
+take 14 stretches also in plain `smpl_torque` steady. Mean of the 12, as converted / `shared_arch` / `planted_arch`: feet 23 / 33 / 37 kg, arms
+44 / 32 / 28, typical highest joint torque 92 / 94 / 96 Nm, near-peak (99.5%) 164 / 169 / 153, jump per frame 10 / 9 / 8. Plain node, take 14: feet 9 / 28 / 39,
+highest 102 / 102 / 94.
+- Reverse bridge 7300-7800: feet 1 / 59 / 61 kg, highest 106 / 65 / 68.
+- Take 14 8400-8900: highest rises 46 / 101 / 87. Video: forearms AND both feet (on the toes) are down; feet 9 / 10 / 24 kg. The load
+  is more believable; the torque size is not confirmed by anything.
+- Takes 10 (7110-7610) and 11 (14667-15167) are CHEST stands: chin, chest and shoulders on the floor, palms down, feet in the air or by the head. No version puts
+  any load on the chest (arms 34-64 kg, head 1-37): torques there cannot be trusted in any version. Contact fault, not a pose fault.
+
+12-31, WHY THE CHEST GETS NO WEIGHT (trial only, nothing built; `hlog8.py` EXTRA=S/SC/K, `chcmp.py`, `chreg.py` in `work/planted_arch`):
+- The contact groups (`contact_logodds.py` BODY_GROUPS) are feet, hands, knees, hips, elbows, head, pelvis. No chest, no shoulders: they can never carry.
+- Adding them is not enough: body parts use the NEAREST skin, chest 2.1 cm from its joint; on the mesh the chest's lowest skin in these poses is 10 cm below it,
+  shoulders 7-8 cm (the model has 1-3).
+- With both put right, landing node, `smpl_planted_arch`, chest + shoulders carry: take 11 0 -> 33 of 74 kg (head 37 -> 25, hands 34 -> 14); take 10 0 -> 27 of 76
+  (head 17 -> 12, hands 43 -> 25). Chest itself only 2-4 kg, the shoulders the rest. Typical highest torque does NOT fall: 97 -> 107, 53 -> 60 Nm; shoulders 33 -> 16, 37 -> 20.
+- No side effects in 5 other stretches (takes 2, 5, 8, 14 twice): identical, except 14 8400-8900 at most 2 kg on the shoulders. Other performers not run.
+- Separate: in take 11 the whole body sits 10-18 cm below the floor; take 10 3-9 cm.
+
+12-31, BUILT in `smpl_torque_landing` on David's yes: chest and shoulders may carry (`trunk_contacts`, processor attribute, on; not a widget).
+- `contact_logodds.py`: TRUNK_GROUPS + option `trunk_contacts`, off by default, read by `get_active_groups`; only the landing estimator turns it on, and only with
+  a body model, since the skin depth is measured there (`_trunk`). Plain `smpl_torque` replay (take 14, 7050-7800): exactly the same.
+- Same result as the trial in S15 (take 10 differs in the first 4 start-up frames only). Standing: under .0001 Nm. Tests: 3 new in test_landing_touch.py; all three files pass.
+- Subjects 2 and 6, off -> on, 4 s each, right_thigh, 75 kg (older files store no mass). No change at all in 6 crouches, folds and low poses with the chest over 15 cm up. In the 4 with
+  the chest near the floor, chest + shoulders carry: S6 t11 28417 20 kg, S6 t1 908 15, S6 t9 3276 18, S2 t3 32263 13, taken from elbows, hands, seat; highest typical
+  175 -> 167, 197 -> 168, 125 -> 116, 167 -> 167 Nm. Not compared with video.
+
+12-31, HEEL AGAINST BALL (David: raised heels keep load, circles jitter; scripts in `contact_labels/work/heel_ball`). Outcome: coherent heel shift built, see next entry; jitter left alone.
+- Raised heel: the split allows 8 cm, so a heel 3-8 cm up kept about half the foot's load (S13 t13); the old method moved it all by 11 deg. Flat feet read the same to .1-.7 cm
+  per performer, plus 0-1.5 cm constant per foot (S1 right 14 deg: unexplained).
+- Jitter: follows the sideways acceleration that places the balance point (-.8 to -.94 in quiet standing), not heel height (shakes .01 mm).
+  In quiet two-foot standing the planted feet shake along with the pelvis, so it is mostly tracker.
+- Written, off: single-frame heel rule + 80 ms averaging. David prefers tilt RELATIVE to the foot's own flat, over frames that agree (coherent shift). Not built.
+- **David: careful, on one foot near the edge the flicker is real balancing (S6 leg lifts, t1/t9/t11).** Tested on one-leg balances, 3-8 Hz: standing shin (no tracker in it) goes with the tracker's
+  sway beyond chance in S6 t11 .29 (chance .19), S6 t9 .35 (.26), S20 .26 (.19), S15 -.42 (.19), not S18, S12 borderline. Slow sway (.7-3 Hz) agrees with the pose in S15 .52, S20 .45.
+  Ankle swing 3-8 Hz, now / averaged / believed as far as tracker and legs agree: S6 t11 14.2 / 6.7 / 11.1 Nm, S6 t9 9.0 / 5.3 / 9.1, S18 6.1 / 2.4 / 2.1, S15 1.8 / .8 / .7, S12 3.4 / 1.1 / .9.
+  So BOTH take real effort away; neither may go in as it is. Subtracting the feet's shake outright does not work (leg readings are as noisy).
+- Lead, untested: the sole itself rocks .1-.6 deg at 3-8 Hz when balancing on one leg, about .01 deg in quiet two-foot standing: a sign of real effort without the tracker.
+
+12-31, COHERENT HEEL SHIFT, built in `smpl_torque_landing` on David's yes (`FootTilt`, processor attribute `foot_ends`, on). The single-frame rule and the 80 ms averaging are removed.
+- Per foot a running belief that one end is up: heel height over ball against that foot's own learned flat (starts within 1.2 cm, spread .7 cm), evidence per frame limited, so a clear lift takes
+  3-4 frames (a slow one is seen before it passes 3 cm). A raised heel teaches the flat nothing. Load worked out with and without the raised end, mixed by the belief.
+- Share of the foot's load on a heel 3-5 / 5-8 cm above its flat, before -> new: S13 t13 45 / 56 -> 3 / 7%, S15 t10 45 / 30 -> 1 / 0, S6 t11 50 / 37 -> 3 / 0, S1 38 / 26 -> 3 / 1. Flat feet within 2 points. (`ticmp.py`)
+- No flutter: shortest state on a standing foot 90 ms (S13 jumps), none under 60.
+- Balancing on one leg, 3-8 Hz ankle swing, heel down: S6 t11 12.3 -> 12.7, S6 t9 8.9 -> 8.8, S18 6.1 -> 6.1 Nm. Heel UP (S6 t11, 5.8 cm): 17.4 -> 6.1: the load no longer runs back to a heel that is in the air. (`tick.py`)
+  Limit: the ball is one point, so real balancing between ball and toes is not shown at all.
+- Tests: two new in test_landing_touch.py. Standing jitter still open (lead: rocking of the sole).
+
+12-31, TOUCHING FEET GET TOO MUCH (David, S6 take 11, slow stepping at the start; S13 t13 looks good to him). Diagnosis; what was built is in the next entry. Scripts in `contact_labels/work/touching`.
+- The same in plain `smpl_torque`; not caused by today's changes. Example 1850-2100: left foot comes down slowly from 10 cm above the right, gets 18-23% of the weight from 1875 on.
+- Cause 1: a foot hovering nearly still is believed planted (story "both" from 1860, foot 12 cm up). Rare in his marks (feet marked off are believed down 6% of the time; no slow hovers marked).
+  A tight height rule is wrong: planted feet differ by 2.8 cm (middle), 7.6 (90%).
+- Cause 2: a foot has length but no WIDTH in the weight sharing, so leaning on the inner edge of the standing foot counts as weight on the other. Balance needs 0-7% on the left with a sole
+  9 cm wide, 14-21% with none; given 18-23%.
+- `tccmp.py`: load on feet he marked touching / landing while the other carries, against the least balance needs.
+
+12-31, WIDTH OF THE FEET, built in `smpl_torque_landing` on David's yes (`foot_width`, processor attribute, on). Sole 9 cm wide in the weight sharing. For two feet: how much must each carry at the
+least; what is left is shared in the same proportion, less to a higher foot. No memory, no time constant (a version that held on to the old split was tried and dropped: landing later, touching no better).
+- S6 t11 1875-1950, left foot: 16-21 -> 6-9% of the weight (same start of the replay); 2000-2025 27-29 -> 14-17.
+- His marks, other foot carrying (26 clips): touching 13 -> 10% (balance needs 8), landing 31 -> 25 (needs 33), lifting 35 -> 36, carrying 49 -> 49.
+- HOVERING FOOT NOT BUILT: against the marks a slow hover cannot be told from a planted foot by height over the other foot, by the model's evidence, or by travel (feet over 9 cm up with good
+  evidence were marked down 97%; slowly sinking ones 91-100%). The model's belief fits the marks at every level of evidence. A rule would deny real contacts. (`evt.py`, `evt2.py`)
+- Checks: S13 jumps, S10 footwork unchanged. Quiet standing: ankle flicker .7 -> .2 (S13), 1.0 -> .4 Nm (S15). One-leg balances, quick ankle swing S6 t9 9.7 -> 8.1, S6 t11 10.2 -> 10.0, S18 5.7 -> 5.1.
+  Cost: S15 t14 bridge, knee quick swing 5.0 -> 7.6 Nm, split between feet wobbles 2.7 -> 4.8%. .3 ms a frame.
+
+12-31, SOLES WITH TOES (David: S6 t11 "still way too much contact on the unnecessary foot": bent against straight knee, no abrupt stop, body leaning away from the hovering foot).
+CORRECTS THE ENTRY ABOVE: its 6-9% came from a replay started at 1100. From the start of the take, as David sees it, the foot still had 13-25%.
+- His cues against his marks, among feet believed down, other foot carrying, carrying against touching (`cue2.py`): where the body is between the feet .89, straighter knee than the other .76
+  (.63 on takes left out, nothing beyond the body's place), yielding of the ankle after arrival .65, abrupt stop .57, the model's contact evidence .47 (`fit.py`). So: down is judged by motion, CARRYING by the body.
+- `one.py`: on the right foot alone (1800-1840) her body is 16 cm ahead of the heel, 4 cm in: the front inner corner of the sole. It moves only 1 cm forward and 2 cm in while the left foot comes near (to 1960).
+- Two mistakes in the width version: the sole ended at the ball (15 cm), and "the least a foot must carry" still held the wish for equal heel and ball. Now toes (5 cm), and the least asks for balance only.
+- S6 t11 left foot, from the start, no width / width / now: 1900 21/18/5, 1980 24/25/7, 2060 21/14/8, 2100 22/17/16, 2140 21/17/15 (by then the body has moved 6 cm towards it). Right foot 300-620: 15-29/11-17/1-11.
+- Marks, no width / now: touching 13 -> 3%, landing 31 -> 25, lifting 35 -> 32, carrying 49 -> 49.
+- What the toes carry goes to the ball with some of the heel's, so the pressure stays forward; simply adding it to the ball took ankle effort away (S6 t9 36 -> 29 Nm). Now 37; quick ankle swing 9.7 -> 9.2,
+  S18 5.7 -> 6.8. S13 jumps unchanged; S10 quick knee swing 29 -> 32; S15 t14 knee 5.0 -> 5.7 (width version 7.6). Quiet standing S13: split between feet drifts more (.5 -> 1.4%).
+
+12-31, HAS IT CARRIED YET, AND STRIKES (David: the balance point stays still and tight to the planted foot in S6 t11 around 500 and 1900-2000, yet contact is asserted; trust it more in slow movement).
+His remark on 1900-2000 was probably made on the version before the toes (app started 14:26), the one on 500 on the toes version (restarted 14:47). Built in `smpl_torque_landing` (`calm_balance`, on):
+- Weight goes to a foot that has come down only once the balance point has gone where the other foot could not hold it; from then until it lifts, need alone decides. Fades with sideways speed.
+  Reason for the fade: marked one-foot moments, balance point outside the sole, 3 of 4 within 3.6 cm below .1 m/s, 5.9 at .2-.3, 8 at .3-.6, 11.5 above.
+- S6 t11, kg, width without toes / toes / now: right foot 500: 11/6/2, 700: 15/10/5, 900: 20/17/16, 950: 31/27/27; left 1850: 10/2/1, 1900: 14/3/2, 1950: 15/5/3, 2050: 11/9/5, 2150: 15/15/14. Counted as carrying from 930 and 2197.
+- Planned and dropped, on evidence: using the body's place instead of the balance point when calm (outside the sole 5.9 cm against .8, middle, below .1 m/s); a remembered offset per foot (no difference anywhere).
+  A first version also doubted feet that already stood: S13 quiet standing went 46 -> 27% left. Hence the history. The acceleration in use lags 50 ms; left as it is.
+- SUBJECT 19 TAPS (David asked). Sound as truth, 9 takes, 45 s each, 644 strikes. Regular node / landing before soles / soles + calm / with strikes: missed 10.1 / 10.2 / 15.1 / 10.4%; quick taps missed 14 / 16 / 24 / 16%;
+  new contact within 60 ms 74 / 76 / 73 / 77%. Lost were 27 light taps with 73 kg on the other foot: no balance needs them. But the foot was stopped by the floor (sharpness 35-62; S6's hovering foot .03-.12):
+  a striking foot now gets at least the push that stopped it (speed lost, foot and shank 5.7% of the body), at most what it had without soles. S6 t11 unchanged by it; S10 landings now 0-10 ms late (had been up to 80).
+- Final checks: marks touching 13 -> 3%, landing 31 -> 25, lifting 35 -> 34, carrying 49 -> 49. S6 t9 ankle 36 -> 37 Nm, S18 38 -> 42. S13 jumps the same, two light brushes 24 -> 15 and 28 -> 16 kg. S15 t14 knee swing 5.0 -> 5.7.
+- Scripts: `contact_labels/work/touching` (taprun.py, tapscore.py, tapwhy.py, calm.py, s6f.py, hlog15.py). S19 takes were renamed to Subject19_*; the saved results in work/tap100 keep the old names (tapscore.py maps them).
+
+12-31, David's question: does a wrong tracker place make the height depend on orientation? Height of the lowest skin by
+pelvis orientation, slow moments (`touch_check/orient.py`, `ofit.py`). It does depend on it, up to 9 cm within a session (S2: upright
+5, upside down 7.5, face up -1, side -2), but ONE fixed place error per session does not explain it on takes left out
+(S2 take 3 is in two files, so its test is weak; S5, S6, S15 no gain). S15 trunk on the floor: takes 2, 4, 8 within about 1 cm
+in every orientation (place and body thickness right); takes 10, 11 float 6-12 cm in ALL orientations, and a place
+fitted on the other late takes does not carry over. Not tested: a tracker turning round the thigh during a take.
+"Face up / down" includes bending over with the feet on the floor. A calibration at the start of a session (stand, lie
+face up, face down, each side, 5 s each) would measure it directly.
+
+Checked on 12 stretches (`contact_labels/work/touch_check`: runreg.sh replays, cmpreg.py compares):
+- switch off: identical to before (0 Nm, 0 kg).
+- 7 ordinary stretches (jumps, kicks, drumming, steps, swords, skirt dance): total and foot load within 1%, no height
+  change, points drawn 11-15 -> 4. Torque peaks up 1-5%: the stance foot has what used to leak to knees and hips.
+- capoeira: hands keep their load, peaks up 6-8% for the same reason.
+- bridges: 75.4 -> 74.4 kg, hands 46 -> 56, feet 28 -> 18.
+- take 10: seat 30 -> 0 kg in the plank, hands 20 -> 41 at 41 s; pelvis -11 -> +35 cm in the chest stand.
+Open: at the start of the plank the hands are captured 14-25 cm above the floor and still get too little, so the
+imbalance at the pelvis rises there (peak 370 -> 460 Nm); knees get up to 29 kg. That is a pose error.
+
+### 2027-01-01 — A suit calibration starts `smpl_torque_landing` afresh (`spot_calibration`; awaiting David's eye)
+
+- David, S24 take 5: after the calibration near f1750 the load sat on the left foot with the balance point in the middle. Cause: at f1727
+  all joints snap by up to 19 deg in one frame. Read as movement: 2 frames "in the air", load 1.8 then .09 body, torque 289 Nm, and both
+  feet lost their `_carried`. Standing still with the feet 18 cm apart neither could show it again (right 21% of the load, balance point 44%).
+- A rule for two feet landing together was considered and dropped (David: do not add rules; the calibration invalidates all history).
+- **Detection:** a calibration sets every joint but the root to identity (raw data: within .04-.21 deg on that frame, 8 checked). After
+  conversion that is a fixed pose (arm turns). Within 1 deg of it, and more than 3 deg off the frame before = calibration. 147 takes,
+  5.2 hours: 28 found, none false; takes without one never come nearer than 10 deg. Read from the raw pose, before smoothing.
+- **Then:** everything remembered is dropped, slow shared-body corrections included; body, settings and noise count stay. The frame is
+  given twice, because a first frame has no load yet.
+- 7 calibrated takes: load .98-1.03 through it, torque at the snap 11-15 Nm (was 49-312), no extra delay worth noting (at most 17 ms).
+  Takes without a calibration are bit-identical (3 checked). Tests: tests/torque/test_landing_calibration.py.
+- Real jumps do not get stuck that way: 86 landings (S12, S13, S14), neither foot trusted for at most .1 s.
+- Left over: S24 take 5 right foot 35% against 45%. That is the sharing by need (SOLES), which exaggerates a small lean on a narrow stance.
+- Not in `smpl_torque`, whose load and torque also jump at a calibration.
+
+### 2027-01-01 — Fast full-weight slides had no contact at all (built as `sliding` in smpl_torque_landing; trial `Xabc` in `work/stomps/variants.py`)
+
+- David: S19 acapella 8, slides from f1536 and f1798: contact completely missed, and then nothing holds the body up. True: f1561-1580 (left foot, 1.3-3.9 m/s) and
+  f1808-1838 (right foot, 2-4 m/s, 300 ms) had no weight on anything. An earlier search for slides asked the foot to go at the body's speed and missed these.
+- Support asked by the movement (1 + upward acceleration of the centre of mass / g, 210 ms, hindsight; held.py): about .1-.3 at the start of each slide (light,
+  after a push-off), .5-1.1 later. Given: 0. Frames where the movement asks over 50% and under 10% is given, per 12 s: S19 4-55, S24 55, S14 38, S13 21,
+  S12 7; none in S15, S17, S21, S22, S23. The opposite (given over 50%, asked under 10%): 0-3.
+- Why: (1) the story "something else holds the body" gave feet nothing, though a sliding foot is such a thing (standing feet are held still in the
+  model); (2) from "nothing" to "something else" had a chance of 1e-5 per frame.
+- Trial: (a) in that story a low foot may carry like any other part; (b) that chance is the one from "nothing" to "both feet" (.021); (c) the foot has to be at the floor
+  (LOWEST, 4 cm), not only lowest: without it a foot 32 cm up in a leap got 80% (S24 f8004).
+- Slides now .3-1.1 (first) and .5-1.7 (second, asked .5-1.1: too much for some frames). Held-but-not-carried frames in 8 fast passages 292 -> 150. No false ones added.
+- Marks within .3, S6, standing, bridges, S17, S22, S23 take 1 unchanged, top torques the same, S19 taps missed 10.5 -> 10.5%. S14 t3 load .945 -> .980.
+- Built = trial exactly (27 marks/S6 + jumps and 4 fast passages); `sliding = False` = the version before exactly. Test: test_a_foot_carries_while_it_slides_but_not_in_the_air.
+- Trap: loading smpl_torque_landing.py under another module name writes that name into numba's cache in the repo's __pycache__, and the real node then fails to
+  import (ModuleNotFoundError). Comparison scripts must load a copy with cache=False.
+- Why 1.7 body weights at f1832 (work/stomps/why17.py): not the tracker and mostly not noise. LandingPush's leg spring is driven by the sinking of the body (.9 m/s),
+  but the foot slides out from under it and the leg shortens by only .2 m/s. Spring off: 1.09 there. Driving it by the real shortening is the candidate; not built.
+  f1830-1835 means: asked .92; now 1.63; path smoothed (hindsight) 1.47; real shortening 1.29; both 1.13; no spring .84-1.02. First slide: real shortening does not
+  help (mean miss .29 -> .36), so its overshoot at the end has another cause. Landings not tested with it.
+- David: the spring should depend on the angle of the push; a slide steals momentum from it. Trial (`Yd..` in work/stomps/variants.py, lean.py; `Ydefg` BUILT, part of `sliding`): the leg
+  pushes along the line foot-centre of mass: sinking counts by cos^2 of the slant, minus cos*sin times the speed at which the foot runs out from under the body.
+  f1830-1835, needed .92: now 1.60; slant only 1.52; with the stealing 1.19, miss .68 -> .28. Stealing for planted feet too weakens push-offs and landings (S13 landings
+  1.58 -> 1.46, needed 1.84), slant for all feet is mixed (S12, S14, S15 t3, S21 closer; S13 landings 1.50), so both only in the sliding story (`Ydefg`): marks, S6,
+  standing, bridges, taps unchanged, S13 landings 1.59. First slide's end still overshoots (1.60). It looks like a real push of
+  about 2 at f1580, 70 ms window, shown 30-40 ms late. Worse: S14 t3 f3032-3063 (a foot reads 12 cm under the floor there). Built = trial exactly, off = before exactly.
+- David: S24 afro house, jump at f7518-7533: the right foot swings past close to the floor and got up to .36 in free fall. Caused by `sliding` (0 without it): "something
+  else" accepts nearly any motion, is entered easily now, and the body's path stops falling for 50 ms at f7526 (limbs or tracker). The body alone does not settle it: no drift
+  to body weight, easier leaving, looser free fall (Zi, Zr, Zh) each leave .21-.29 and cost the slides. What does: a foot pinned to the floor runs along it. Vertical speed of the
+  foot's middle: slides .3 m/s or less, this swing -.9 to +.8. Trials in variants.py: Zv50 (a factor by it, 50 ms memory) .09, but S14 landing f2758 1.36 -> .91;
+  Zw50 (the same, except as far as the body shows a push) .17 and 1.26: BUILT 2027-01-02, part of `sliding` (`_passing`).
+- Is that 50 ms missing limb physics (David)? No (air.py-air6.py). Centre of mass, no smoothing: f7519-7525 .97 g, f7525-7531 .49, f7531-7537 1.81, whole flight 1.09: free
+  fall, with the reading 5-7 mm off in the middle (5 mm over 100 ms looks like .4 g). Faster than gravity afterwards, so no real support. It is in trans_raw: the tracker alone
+  bends the same. Limb masses +-20%, a tracker/suit offset of up to 60 ms, the 8 Hz low-pass and the 50 ms average do not explain it (without low-pass it is worse).
+  Likely the tracker moving on the body (strap, soft tissue, ~10 Hz); a real change of body shape the suit misses is not excluded. Over 9 clear flights no common shape.
+- David: a foot dragging under load would also turn the body. True, and independent of the tracker (turning about the centre of mass comes from the suit alone; spin.py). With
+  hindsight, friction .4: second slide f1820-1832 the turning shows .24-.93 of body weight (given .40-1.29), first slide f1568-1578 .32-.65; the jump f7526-7530 -.12 to -.33,
+  so no load. Limit: noise in the air is about .09-.13 m x body weight, and .36 on that foot would make .1.
+  Live (30-40 ms late; Zt/Zu/Zq/Zp in variants.py): turning alone, every foot assumed to drag: jump .05-.10, but S14 landing 1.36 -> .51-.74 and slides weaker. Friction left
+  open for feet that stick (right physics): landing .89-1.11, jump back to .30-.35. With the level-foot clue (Zu50_5): .09 and .97, about the same as Zv50. So: a good referee
+  with hindsight, too weak live, NOT built. Zw50 loses least.
+- 2027-01-02, Zw50 built (David's yes). Built = trial exactly (48 passages), `sliding = False` = before exactly (7). Slides unchanged (.75, .72). Not in the trial: a foot that
+  moves over 20 cm in one frame (tracker jump) counts as not moving. Test: test_a_foot_that_swings_past_the_floor_does_not_carry. Left in that jump: up to .17 on the right foot.
+  The left foot still takes weight from ~f7536, real impact ~f7540.
+- Left: S19 acapella 8 f2400-3800 hardly better (46 -> 44): lowest foot reads 5 cm up there (the take is called a bit misaligned).
+
+### 2027-01-01 — It reverses AND balance does not need it (David; built: `rebound` in `smpl_torque_landing`; awaiting David's eye)
+
+- David: a stomp that reverses should also show as a contact that is not required, the weight being on the other leg. True: at a kathak reversal the balance
+  point is 4.5 cm from the middle of the other foot (on its sole, this foot needed for 0%, median); at landings it goes on from 9 to 16 cm. The centre of
+  mass alone does not tell (11 cm in both). In S19 and S24 most fast reversals are needed (about 60%): hops and running steps, which really carry.
+- Trial: a stop is discounted by (chance that the foot is rising) x (1 - least share balance needs from it). Replaces "something else is believed to hold the body".
+- S23 belief 60 ms after a reversal 83 -> 61% (staysheld 57), 100 ms 58 -> 23; weight at 100 ms 24 -> 15%. S22 88 -> 47. S24 73 -> 69, S19 93 -> 90, S12 90 -> 86. Landings 100.
+- S14 t3 f2778 peak 452 -> 554 Nm (staysheld 1016), take peak as before. S13 jumps load .935 -> .930. Marks lifting 33.1 -> 32.4, the rest within .1;
+  S6, standing, slides, bridges the same; S19 taps missed 10.0 -> 10.5%.
+- Built as tested: 40 passages and the stomps bit-identical to the trial, `rebound = False` bit-identical to before (31 passages). contact_shared_body.py untouched.
+- It discounts the stop as LANDING EVIDENCE only, and so did `staysheld` (the entry below reads as if leg shaking were included). With the leg shaking
+  discounted too (`unneededsh`): belief at 60 ms 61 -> 50%, S14 landing 554 -> 476 Nm, marks and jumps the same. Not built; taps, slides and standing not run.
+- What is left: the live balance point lags. With hindsight it jumps to about 10 cm at the strike and is back at 5 by 60 ms; live it still reads 9 there.
+  Not circular: the stories "other foot only" and "both" differ by 1 cm.
+- Correction: of the lifts of 1.5-2.5 cm that "never release", balance needs the foot for over 10% all along in 71%. They are mostly not errors by this measure.
+
+### 2027-01-01 — A strike that bounces off is no landing (trial outside the code, `work/stomps/bounce.py`; nothing built)
+
+- David: many of the stomps are glancing blows with a clear reversal; foot height is not the clue; and full-weight slides (S19) move but never reverse.
+- From the motion alone: a foot under weight, still or sliding, moves evenly (median acceleration about 1, slides 1.5-5 m/s2); strikes 16. Foot SPEED does
+  not tell them apart (slides are as fast). In fast jumps acceleration tells little, the rebound more.
+- Cause: a sharp stop counts as landing evidence, and as leg shaking that excuses movement, for 80 ms. Without stops: belief down 60 ms after a reversal
+  83 -> 16% in S23 (but real landings are then seen later: 84% at 20 ms).
+- Trial (`staysheld`): the stop's say fades with the chance that the foot (slower of heel and ball) is not rising, against the vertical leg error already in
+  the model (legv .05 m/s), and only as far as something else is believed to hold the body. No new number. Past frames only.
+- Belief down 60 ms after a reversal, now -> trial: S23 83 -> 57% (48 reversals), S22 88 -> 47 (9), S24 73 -> 65 (84), S19 93 -> 88 (68), S12 90 -> 81 (21). Landings 100 -> 100.
+  Weight 100 ms after, S23: 24 -> 13%. Release after lifts over 3 cm: 120 -> 100 ms.
+- NOT fixed: lifts of 1.5-2.5 cm still never release in 80% (was 88); even with no stops at all 71%.
+- Unchanged: marks (touching 12.0 -> 12.1, landing 25.6 -> 25.6, lifting 33.1 -> 31.2, carrying 50), S6 t11, slides, calm standing, bridges, S19 taps missed 10.0 -> 10.5%.
+- Worse: S14 t3 near f2778, a jump landing: peak 325 -> 1016 Nm there. The left foot lands but reads 4 cm of rise while the pelvis sinks (capture error), and the
+  right foot, 17 cm up, was already wrongly believed to carry; the trial leaves it there 80 ms longer. S13 jumps: load .935 -> .927 (without "something else holds": .906).
+
+### 2027-01-01 — Subject 23 (kathak): weight stays on a foot between stomps (diagnosis only, nothing changed)
+
+- S23 takes 1-4, 9 s of stomping each, 61 lifts over 3 cm with the other foot down. Weight falls under 5% 120 ms (median; 90%: 210) after the
+  foot leaves (1 cm); it is then 3.5 cm up. Lifts of 1.5-2.5 cm: 88% never get under 5% (lowest: 17% of body weight, median); 2.5-4 cm: 19%; higher: none.
+- Not the sharing: middle_split, calm_balance, foot_width, foot_ends off = same belief, same delay (100-130 ms); plain smpl_torque 130 ms. The belief
+  "both feet down" (contact_shared_body) lasts: half only after 100 ms.
+- Switched off or changed one at a time, none explains it: leg error from shank turning, leg error size, body push, landing hold-off (stay), ankle
+  kicks, switching rate, sideways-only foot speed (upward speed added: 110 ms). The learned movement evidence tracks the delay best (rank
+  correlation .72): on slow small lifts (upward .19 m/s) it still says planted. Without it: worse (150 ms).
+- Foot against foot height hardly counts (lamh .2, width 3.5 cm + 5% of the stance), though in takes 1-3 standing feet read within about 1 cm of each other.
+  Counting it 10 times more, 7 mm wide, movement evidence at a third, upward speed in: 85 ms, weight at 2.5-5 cm 16 -> 9%, lifts of 1.5-2.5 cm never
+  released 88 -> 67%. NOT checked against the marks or other performers. S23 take 4 reads the standing feet 5 cm apart (few still frames).
+- Trap: a worker pool that is reused carries changed settings from one variant into the next; st.py now starts a new process per run.
+- Arm movements asked for after the calibration (forearms forward, reaches across, hands together, hands on hips) follow 14 calibrations of S23
+  and S24: frames and first readings in `contact_labels/work/stomps/arm_sequences.txt` (seq.py). S23 left forearm points 22-37 deg outward when
+  asked forward (5 of 7), right 2-17 inward; S24 left about straight, right 4-18 inward.
+
+### 2027-01-01 — Two feet that carry share by the balance point (`middle_split` in `smpl_torque_landing`; awaiting David's eye)
+
+- Sharing by need (SOLES) exaggerated a lean: each foot's least load lets the pressure run to the edge of its sole, so a lean counts
+  stance / (stance - sole width): 1.4 times at 30 cm, 2 at 18. Right for a foot that may only be touching, wrong for two that carry.
+- Now: both shown to carry (`_carried`, item 7) -> the split follows the balance point between the middles of the soles; not shown -> by
+  need as before; mixed by that belief. No new threshold. Off = bit-identical to before (3 takes).
+- Calm on two feet, right foot, before / now / balance point: S24 t5 38 / 46 / 46%, S24 t4 47 / 49 / 50, S23 t1 34 / 43 / 42, S13 t8 27 / 34 / 33.
+  Share changes per frame in S24 t5 1.28 -> .45%.
+- Marks (36 clips): touching 12.0 -> 12.0, landing 24.8 -> 25.6, lifting 33.9 -> 33.1, carrying 50 -> 50. S6 t11 hovering foot within 1 kg,
+  loaded foot +3 kg. S19 taps missed 10.0 -> 10.0%. Jumps, kicks, flamenco, capoeira: torques within 2 Nm typical.
+- Hands on the floor: pressure against the balance point .1-.5 cm worse along the feet (S15 t3, t10, t14). Taking the hands' part out first was
+  tried and dropped: in two S2 clips with hands down it gave touching feet 53 and 22% (was 8 and 1).
+- To watch: S13 t8 standing, typical leg torque up 16-24% (hip 36 -> 44 Nm).
+- The saved set in work/touch_check/reg was made 12-31 09:32, before later changes of that day; compare with the version just before instead.
+- Scripts: `contact_labels/work/split` (ex.py runs, rep.py and rep2.py report).
+
+### 2026-12-30 — Landing push: the floor load rises at the landing (separate test node, awaiting David's eye)
+
+David: too little contact weight on the fast jumps of Subject 13 take 13. True: on hops under .7 s the feet got 71% of the load the movement calls for while on the floor, and .58 of body weight was left in the air. The average over whole hops is right (.99), so the load is LATE, not missing: 50 ms mean of the position, then a 60 ms curve.
+
+- **Settings alone (S13 take 13, patch full_speed_muscle_visualization + shared_body, belt), fast hops, on the floor / peak / in the air:** as is .71 / .84 / .58; line_fit 80 ms .78 / .94 / .44; average 20 ms .77 / .90 / .48; steady .61 / .78 / .60. adaptive_frontend and carry_speed make no difference.
+- **`smpl_torque_landing` (`smpl_torque_landing.py`, node in `_nodes.py`):** a Kalman model of the height of shared_body's corrected body, unaveraged. In the air the push dies away in 20 ms and the body falls freely; on the floor the push changes by -200/s2 x speed (legs as a spring), drifts back to body weight in .15 s, and the measured height corrects it (4 mm). Blended by 1 - belief in 'none'. It replaces the 60 ms curve, the caution after impacts, the filling in and the load smoothing. Sharing between the feet unchanged. smpl_torque, contact_support.py and contact_shared_body.py unchanged. 2 us a frame.
+- **Offline (need220, push221, sweep222, held223), 21 takes; tuned on 8, judged on 13. True push = 1 + acceleration/g of the same height, with hindsight.** Held-back suit takes, node / new: error .35 / .25 body weights, late 50 / 30 ms, in the air .42 / .27, calm ripple .034 / .036; held-back optical: error .63 / .29, in the air .32 / .03. Peaks a little lower (suit .91 either way on the held-back takes, .94 / .86 on the tuning ones). These are with CHANGE 4; 5 was built in, between 4 and 6 (peak .97, ripple .045).
+- **Whole pipeline, S13 take 13, fast hops (6) / slower (9):** on the floor .86 / .86, peak .86 / .86, 30 ms late, in the air .19 / .33. Leg torque: highest 435 -> 321 Nm, frame-to-frame change 5.97 -> 6.34.
+- Limits: the tracker on the back bounces a little (height falls faster than free fall at times), so true peaks are approximate. A tracker jump while standing gives a false push as today (9 cm: 0 to 4 x weight, .16 s). torque_method 'steady' has its own push and overrides this one.
+- **Trap:** contact_mass has 30 entries, toes and heels are 24-29. Cutting at 24 made the load look like half.
+- Same day: adaptive_frontend blended rotations across the 180-degree number jump (S13 take 8, 16 torque surges up to 4500 Nm); repaired in smpl_processor.process_frame.
+
 ### 2026-12-23 — Contact labels: agreed definitions, painted first, checked by David
 
 **Definitions (agreed).** Defined by weight, not ankle angle. Off: not on the floor. Landing: first
