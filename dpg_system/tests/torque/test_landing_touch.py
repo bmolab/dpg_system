@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_steady_torque as base
 from dpg_system.contact_support import LEFT_FOOT, RIGHT_FOOT, SupportBalanceOptions
 from dpg_system.contact_support import SupportBalanceEstimator
+from dpg_system import smpl_torque_landing as landing
 from dpg_system.smpl_torque_landing import G, GROUP_NAMES, TEACH, FootTilt, LandingPush, LandingSMPLProcessor, \
     LandingSupportEstimator, feet_low, height_doubt, nearness, needed, rising
 
@@ -451,6 +452,102 @@ def test_a_sliding_foot_takes_from_the_spring():
             last = push.step(1 - .5 * .01 * max(i - 30, 0), 1.0, .01, *way)
         load[name] = last
     assert load['slide'] < load['spring'] - .1, load             # the same sinking, less load
+
+
+def test_the_floor_may_push_between_a_foot_and_a_hand():
+    reach = lambda off, other, may: landing.reach(off, np.array(other, float), np.array(may, float))
+    foot, hand = np.array([.6, 0.0]), np.array([[-.5, 0.0]])     # from each to the body's centre, which is between them
+    assert np.allclose(reach(foot, hand, [1.0]), 0)              # held up by both: nothing makes it fall
+    assert np.allclose(reach(foot, hand, [0.0]), foot)           # a hand that does not touch: as before
+    assert np.allclose(reach(foot, foot + [[.3, 0]], [1.0]), foot)     # a hand further out is no help
+    assert np.allclose(reach(foot, [[-.5, .2]], [1.0]), reach(foot, [[-.5, .2], [.9, .9]], [1.0, 1.0]))
+    steps = np.diff([reach(foot, hand, [m])[0] for m in np.linspace(0, 1, 21)])
+    assert steps.max() <= 0 and -steps.min() < .04               # gradual
+
+
+def test_hands_that_push_hardly_matter_when_standing():
+    pose, trans = base.movement(100, 2)
+    got = []
+    for push in (True, False):
+        p = base.quiet(LandingSMPLProcessor, framerate=100., **base.KW)
+        p.hands_push = push
+        got.append(base.play(p, pose, trans, base.options(100, 'standard', enable_body_contacts=True)))
+        assert (p._shared_body.parts is not None) == push
+    # not zero: a hand hanging still counts a little as one that may carry (open, 2027-01-02)
+    assert np.abs(got[0] - got[1]).max() < .5                    # Nm, of 43
+    p._shared_body.parts = np.array([22]), np.ones(1)
+    p._shared_body.restart()
+    assert p._shared_body.parts is None                          # a cut in the stream: what touched before is forgotten
+
+
+def test_the_solver_finds_the_least():
+    from scipy.optimize import nnls
+    r = np.random.default_rng(0)
+    for k in range(400):
+        n = r.integers(2, 28)
+        A = np.vstack([np.full(n, 30.0), r.normal(size=(2, n)) * 3, np.diag(.35 / np.sqrt(10 ** r.uniform(-6, 0, n)))])
+        b = np.r_[30.0, np.zeros(n + 2)]
+        x = landing.least_squares(A, b)
+        slope = A.T @ (A @ x - b)
+        assert (x >= 0).all() and slope.min() > -1e-8 and np.abs(slope * x).max() < 1e-8      # what makes it the least
+        if k < 100:
+            assert np.allclose(x, nnls(A, b)[0], atol=1e-7)
+    twice = np.ones((3, 2))                                      # no single answer: still one of them
+    assert np.allclose(twice @ landing.least_squares(twice, np.ones(3)), 1, atol=1e-6)
+
+
+def held(at, move=lambda t: 0 * t, hand=None, may=1.0):
+    """not_held for feet 30 cm apart, the body's centre 1 m up and so far (m) to the side, moved so; a hand so far out"""
+    H, t = np.zeros((30, 3)), np.arange(-landing.PATH.shape[2] + 1, 1) * .01
+    H[[11, 29], 0], H[[10, 11], 2] = .3, .16
+    path = np.zeros((len(t), 3))
+    path[:, 0], path[:, 1], path[:, 2] = at + move(t), 1.0, .08
+    joints, far = (np.zeros(0, int), np.zeros(0)) if hand is None else (np.array([22]), np.array([may]))
+    H[22] = [hand or 0, .5, .08]
+    return landing.not_held(path, landing.PATH, H, path[-1], joints, far)
+
+
+def test_what_the_feet_explain_needs_nothing_else():
+    assert held(.15) == 0 and held(.0) == 0 and held(.33) == 0   # over the soles
+    assert held(.37) < .25 and held(.8) > .99                    # a little outside, as it can read; and held up far outside
+    steps = np.diff([held(x) for x in np.linspace(.3, .8, 51)])
+    assert steps.min() >= 0 and steps.max() < .2                 # gradual
+    falls = held(.6, lambda t: .5 * G * (.6 - .3) * t ** 2)      # as far out, but it does fall over, as it should
+    assert falls < .01, falls
+    assert held(.8, hand=1.2) == 0                               # a hand that is seen to touch explains it, however high it reads
+    assert held(.8, hand=1.2, may=0.0) > .99
+    assert held(.15, lambda t: np.where(t > -.1, 30 * (t + .1) ** 2 / 2, 0)) < .5        # only just pushed off: not believed
+
+
+def test_a_part_that_is_needed_carries_whatever_its_height_reads():
+    down = [0, 1, 0, 0, 0]
+
+    def hand(must, height=.3, hand_at=.8):
+        est = LandingSupportEstimator.__new__(LandingSupportEstimator)
+        est.shared, est._may_slide = SimpleNamespace(fixed=SimpleNamespace(must=must)), lambda side, lowest: lowest
+        side, near, sb = np.array([0, -1]), np.ones(2), SupportBalanceOptions()
+        near[1] = np.exp(-(height / sb.height_scale) ** 2)
+        x = np.array([0.0, .6]) - .6 * hand_at
+        A, b = np.vstack([np.full(2, 30.0), x / sb.balance_scale, np.zeros(2), np.zeros((2, 2))]), np.zeros(5)
+        b[0] = 30.0
+        return est._share_by_story(np.array(down, float), A, b, side, (sb.evidence_floor + 1) * near + 1e-4, near,
+                                   np.array([1.0, 0.0]), sb)
+    assert hand(0.0)[1] < .01                                    # 30 cm up and not seen to touch: nothing
+    assert hand(1.0)[1] > .6 and hand(1.0).sum() > .99           # but without it the body would fall
+    assert hand(1.0, hand_at=0)[1] < .1                          # the foot is under the body: the foot has it
+    got = [hand(m)[1] for m in np.linspace(0, 1, 11)]
+    assert np.allclose(np.diff(got), np.diff(got)[0])            # gradual
+
+
+def test_standing_needs_no_hands_and_must_carry_can_be_off():
+    pose, trans = base.movement(100, 2)
+    got = []
+    for must in (True, False):
+        p = base.quiet(LandingSMPLProcessor, framerate=100., **base.KW)
+        p.must_carry = must
+        got.append(base.play(p, pose, trans, base.options(100, 'standard', enable_body_contacts=True)))
+        assert p._shared_body.must_carry == must
+    assert np.abs(got[0] - got[1]).max() < .5                    # Nm
 
 
 if __name__ == '__main__':

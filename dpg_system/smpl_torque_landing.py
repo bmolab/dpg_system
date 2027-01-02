@@ -94,7 +94,26 @@ pinned under the body's weight runs along the floor; one that comes down and goe
 carries as far as it has kept level over the last moments, or as far as the body shows a clear push: a hard landing into a
 slide comes down fast too, but there the push is plain.
 
-With the feet lowest, and nothing else near the floor, 1 to 4 change nothing.
+11. WHAT MAY CARRY MAY ALSO PUSH (hands_push = False on the processor turns it off): hands on the floor.
+In the model only the feet push, each straight towards the body's centre.  With the hands on the floor that made the body
+fall away from its feet: in a plank held still, 7 m/s2 sideways that were not there.  The balance point is worked out with
+that, and so it went back over the feet, and balance could not ask for the hands.  Between two feet the model already lets
+the floor push anywhere.  Now the same goes between a foot and any other part, as far as item 2 lets that part carry.
+
+12. WHAT MUST CARRY (must_carry = False on the processor turns it off): a part that the body cannot do without.
+Items 2 and 11 go by what may carry: what is seen to touch, or is lowest.  But heights of parts far apart in the skeleton
+are not to be trusted (David): in one low plank the hands read 30 cm up, and a knee that held the body read 6.  Whether the
+body needs them is another question: can the feet, and what is already seen to carry, explain how the body moves?  It is asked
+of the path of the body's centre alone, because the model's own acceleration already supposes the feet.  If the
+balance point of that path lies outside of them all, by more than it strays, something else holds the body, and then any
+part may push and carry; its height only makes it likelier than another.  A body that really falls over does move as the
+feet alone would have it, so this does not hold it up.  Several look backs must agree: as far as they do not, as when the
+movement has just changed, the point is not believed.  Without that, knees in the air were given weight.
+
+With the feet lowest, and nothing else near the floor, 1 to 4 and 11 change next to nothing, and so does 12 as long as the
+feet explain the movement.
+
+The steps with the most arithmetic are compiled (numba): the first run after a change to this file takes some seconds longer.
 """
 import os
 from dataclasses import replace
@@ -103,7 +122,6 @@ import numpy as np
 import torch
 from numba import njit
 
-from scipy.optimize import nnls
 from scipy.spatial.transform import Rotation as R
 
 from dpg_system.contact_logodds import WITH_TRUNK, get_active_groups
@@ -212,6 +230,476 @@ class LandingPush:
 
 
 NOT_FEET = np.array(sorted({j for g in WITH_TRUNK.values() for j in g if j < 24} - set(LEFT_FOOT + RIGHT_FOOT)))
+
+
+@njit(cache=True)
+def least_squares(A, b):
+    """x >= 0 with the least |A x - b|.
+    Guesses which of x are above 0, solves for those, and corrects the guess: a handful of rounds, where adding one at a
+    time takes as many as there are.  (Block principal pivoting; Portugal, Judice and Vicente 1994.)"""
+    m, n = A.shape
+    Q, c, size = np.zeros((n, n)), np.zeros(n), np.zeros(n)
+    for k in range(m):
+        for i in range(n):
+            a = A[k, i]
+            if a != 0.0:
+                c[i] += a * b[k]
+                for j in range(i + 1):
+                    Q[i, j] += a * A[k, j]
+    top = 0.0
+    for i in range(n):
+        size[i] = 1.0 / np.sqrt(max(Q[i, i], 1e-300))
+    for i in range(n):
+        c[i] *= size[i]
+        top = max(top, abs(c[i]))
+        for j in range(i + 1):
+            Q[i, j] *= size[i] * size[j]
+            Q[j, i] = Q[i, j]
+    used = np.ones(n, np.bool_)
+    z, y, r = np.zeros(n), np.zeros(n), np.zeros(n)
+    at, L = np.zeros(n, np.int64), np.zeros((n, n))
+    fewest, tries, tol = n + 1, 3, 1e-11 * max(top, 1e-300)
+    for turn in range(20 * n):
+        k = 0
+        for i in range(n):
+            if used[i]:
+                at[k] = i
+                k += 1
+        for i in range(k):
+            for j in range(i + 1):
+                s = Q[at[i], at[j]]
+                for q in range(j):
+                    s -= L[i, q] * L[j, q]
+                if i == j:
+                    L[i, i] = np.sqrt(max(s, 1e-15))
+                else:
+                    L[i, j] = s / L[j, j]
+        z[:] = 0.0
+        for again in range(2):                                       # the second time takes out the rounding of the first
+            for i in range(k):
+                s = c[at[i]]
+                if again:
+                    for j in range(k):
+                        s -= Q[at[i], at[j]] * z[at[j]]
+                for j in range(i):
+                    s -= L[i, j] * r[j]
+                r[i] = s / L[i, i]
+            for i in range(k - 1, -1, -1):
+                s = r[i]
+                for j in range(i + 1, k):
+                    s -= L[j, i] * r[j]
+                r[i] = s / L[i, i]
+            for i in range(k):
+                z[at[i]] += r[i]
+        wrong, last = 0, -1
+        for i in range(n):
+            if used[i]:
+                y[i] = 0.0
+                bad = z[i] < 0.0
+            else:
+                s = -c[i]
+                for j in range(k):
+                    s += Q[i, at[j]] * z[at[j]]
+                y[i] = s
+                bad = s < -tol
+            if bad:
+                wrong += 1
+                last = i
+        if wrong == 0:
+            break
+        if wrong < fewest:
+            fewest, tries = wrong, 3
+        elif tries > 0:
+            tries -= 1
+        else:                                                        # going round in circles: one at a time, which cannot
+            used[last] = not used[last]
+            continue
+        for i in range(n):
+            if used[i]:
+                if z[i] < 0.0:
+                    used[i] = False
+            elif y[i] < -tol:
+                used[i] = True
+    return np.maximum(z, 0.0) * size
+
+
+@njit(cache=True)
+def on_soles(A, b, side, both, idle, across, ahead, beyond, scale, calm, carried, middle):
+    """Loads for the same weights and balance as A, b, but feet have soles, and two feet share by need.
+
+    A foot is carried by the corners of its sole: the sides of the heel, of the ball and of the toes.  There is no
+    point at the toes: what they carry goes to the ball, with some of the heel's, so that the pressure stays where it is."""
+    n = len(side)
+    point, kind = np.zeros(n + 12, np.int64), np.zeros(n + 12, np.int64)     # of each corner: its contact point, which corner
+    shift = np.zeros((n + 12, 2))
+    for j in range(n):
+        point[j] = j
+    m = n
+    for j in range(n):
+        f = side[j]
+        if f < 0:
+            continue
+        shift[j], kind[j] = across[f], 1
+        point[m], shift[m], kind[m] = j, -across[f], 2
+        m += 1
+        if j == 0 or side[j - 1] != f:                               # the ball, which comes before the heel, has the toes too
+            for sign in (1, -1):
+                point[m], shift[m], kind[m] = j, ahead[f] + sign * across[f], 3
+                m += 1
+    M, g = np.zeros((4 + n + m, m)), np.zeros(4 + n + m)
+    g[:3 + n] = b
+    for c in range(m):
+        for r in range(3 + n):
+            M[r, c] = A[r, point[c]]
+        for k in range(2):
+            M[1 + k, c] += shift[c, k] / scale
+        if kind[c] == 1:                                             # a little dearer away from the middle of the sole
+            M[3 + n + c, c] = EDGE
+        elif kind[c] == 2:
+            M[3 + n + point[c], c] = -EDGE
+        elif kind[c] == 3:
+            M[3 + n + c, c] = EDGE
+    if not both:
+        return sole_loads(M, g, point, kind, side, idle, beyond, n)
+
+    # How much must each foot carry at the least?  Only balance counts here, not how the load would like to lie.
+    bare = M.copy()
+    bare[1:3] *= FIRM
+    bare[3 + n:3 + n + m] *= .1
+    for j in range(n):
+        if side[j] >= 0 and not idle[j]:
+            bare[3 + j] = 0.0
+    sure, astray = np.zeros(2), np.zeros(2)
+    for foot in (0, 1):
+        for c in range(m):
+            bare[-1, c] = LEAST if side[point[c]] == foot else 0.0
+        doubt = 0.0
+        if calm > 0:
+            # Has this foot taken weight, or does the balance point only read a little outside of the other one?
+            out = outside(A, side, 1 - foot, idle, ahead, across, scale)
+            doubt = calm * (1.0 - carried[foot]) * np.exp(-.5 * (out[0] ** 2 + out[1] ** 2) / STRAY ** 2)
+            astray += doubt * (out[0] * ahead[1 - foot] / TOES + out[1] * across[1 - foot] / HALF_WIDTH)
+        x = sole_loads(bare, g, point, kind, side, idle, beyond, n)
+        mine = total = 0.0
+        for j in range(n):
+            if side[j] >= 0:
+                total += x[j]
+                if side[j] == foot:
+                    mine += x[j]
+        sure[foot] = (1.0 - doubt) * mine / max(total, 1e-9)
+
+    # A asks for equal loads everywhere.  Between heel and ball, and between feet and hands, that stays; between the
+    # two feet it would put weight on a foot that need not carry.
+    near, squares, feet, last = np.zeros(2), 0.0, 0, -1              # near: how low each foot is
+    for f in (0, 1):
+        first = second = -1
+        for j in range(n):
+            if side[j] == f and not idle[j]:
+                firm = A[3 + j, j]
+                near[f] = max(near[f], (.35 / firm) ** 2)
+                squares += firm ** 2
+                feet, last = feet + 1, max(last, j)
+                first, second = (j, second) if first < 0 else (first, j)
+                M[3 + j] = 0.0
+        if second >= 0:
+            even = (A[3 + first, first] + A[3 + second, second]) / 2 / np.sqrt(2)
+            for c in range(m):
+                M[3 + first, c] = even if point[c] == first else -even if point[c] == second else 0.0
+    if feet:
+        for c in range(m):
+            used = side[point[c]] >= 0 and not idle[point[c]]
+            M[3 + last, c] = np.sqrt(squares / feet / 4) if used else 0.0
+    left, right = (sure[0] + 1e-3) * near[0], (sure[1] + 1e-3) * near[1]
+    part = left / max(left + right, 1e-9)
+    if middle:                                                       # two feet that carry stand on the middle of their soles
+        over = between(A, side, idle, ahead, across, scale)
+        if over >= 0:
+            left, right = (1.0 - over) * near[0], over * near[1]
+            part += carried[0] * carried[1] * (left / max(left + right, 1e-9) - part)
+    for c in range(m):
+        M[1, c] += astray[0] / scale                                 # what is not believed is not to be balanced either
+        M[2, c] += astray[1] / scale
+        f = side[point[c]]
+        M[-1, c] = HOLD * (1.0 - part if f == 0 else -part if f == 1 else 0.0)
+    return sole_loads(M, g, point, kind, side, idle, beyond, n)
+
+
+@njit(cache=True)
+def sole_loads(M, b, point, kind, side, idle, beyond, n):
+    """The loads on the corners, brought together on the contact points."""
+    x = least_squares(M, b)
+    total, toes = np.zeros(n), np.zeros(n)
+    for c in range(len(x)):
+        total[point[c]] += x[c]
+        if kind[c] == 3:
+            toes[point[c]] += x[c]
+    for j in range(n - 1):
+        if toes[j] > 0 and side[j + 1] == side[j] and not idle[j + 1]:
+            back = min(toes[j] * beyond[side[j]], total[j + 1])
+            total[j] += back                                         # the pressure stays as far forward as it was
+            total[j + 1] -= back
+    for j in range(n):
+        if idle[j]:
+            total[j] = 0.0
+    return total
+
+
+@njit(cache=True)
+def between(A, side, idle, ahead, across, scale):
+    """How far the balance point is from the middle of the left sole (0) to that of the right (1), or -1.
+    Off the line between them the pressure shifts inside the soles, more easily along than across."""
+    middle, give = np.zeros((2, 2)), np.zeros((2, 2))
+    for f in (0, 1):
+        first = second = -1                                          # ball, heel
+        for j in range(len(side)):
+            if side[j] == f and not idle[j]:
+                first, second = (j, second) if first < 0 else (first, j)
+        if first < 0:
+            return -1.0
+        half = HALF_WIDTH
+        for k in range(2):
+            middle[f, k] = A[1 + k, first] * scale                   # from the balance point
+        if second >= 0:
+            long = np.hypot(A[1, first] - A[1, second], A[2, first] - A[2, second]) * scale
+            half = (long + TOES) / 2
+            for k in range(2):
+                middle[f, k] = (A[1 + k, first] + A[1 + k, second]) / 2 * scale + ahead[f, k] / 2
+        for k in range(2):
+            for q in range(2):
+                give[k, q] += half ** 2 * ahead[f, k] * ahead[f, q] / TOES ** 2 + across[f, k] * across[f, q]
+    apart = middle[1] - middle[0]
+    det = give[0, 0] * give[1, 1] - give[0, 1] * give[1, 0]
+    x = (give[1, 1] * apart[0] - give[0, 1] * apart[1]) / det
+    y = (give[0, 0] * apart[1] - give[1, 0] * apart[0]) / det
+    over = -(x * middle[0, 0] + y * middle[0, 1]) / max(x * apart[0] + y * apart[1], 1e-9)
+    return min(max(over, 0.0), 1.0)
+
+
+@njit(cache=True)
+def outside(A, side, foot, idle, ahead, across, scale):
+    """How far (ahead, across) the balance point is outside of the sole of a foot, m"""
+    ball = heel = -1
+    for j in range(len(side)):
+        if side[j] == foot:
+            ball, heel = (j, heel) if ball < 0 else (ball, j)
+    out = np.full(2, 1e3)
+    if heel < 0:
+        return out
+    on, off = ahead[foot] / TOES, across[foot] / HALF_WIDTH
+    along = -(on[0] * A[1, heel] + on[1] * A[2, heel]) * scale       # from the heel
+    aside = -(off[0] * A[1, heel] + off[1] * A[2, heel]) * scale
+    length = (on[0] * (A[1, ball] - A[1, heel]) + on[1] * (A[2, ball] - A[2, heel])) * scale
+    back, front = length if idle[heel] else 0.0, 0.0 if idle[ball] else length + TOES
+    out[0] = along - min(max(along, back), max(front, back))
+    out[1] = aside - min(max(aside, -HALF_WIDTH), HALF_WIDTH)
+    return out
+
+
+@njit(cache=True)
+def shared_out(stories, A, b, side, near, other, may, slides, sliding, up, end, soles, across, ahead, beyond, scale, calm,
+               carried, middle, hit, floor):
+    """The load on each contact point, as a part of the whole: for each story, and with each foot flat or one end up.
+    up, end: per foot, how likely an end is off the floor, and which point that is."""
+    n = len(side)
+    share, A = np.zeros(n), A.copy()
+    for story in range(1, 5):
+        if stories[story] < 1e-3:
+            continue
+        down = np.array([story == 1 or story == 3 or (story == 4 and sliding),
+                         story == 2 or story == 3 or (story == 4 and sliding)])
+        for case in range(4):
+            chance, raised = 1.0, np.zeros(n, np.bool_)
+            for f in (0, 1):
+                may_lift, lifted = down[f] and end[f] >= 0 and up[f] > 1e-3, bool(case >> f & 1)
+                if lifted:
+                    chance *= up[f] if may_lift else 0.0
+                    raised[max(end[f], 0)] = True
+                elif may_lift:
+                    chance *= 1.0 - up[f]
+            if chance < 1e-3:
+                continue
+            idle = np.zeros(n, np.bool_)
+            A[3:] = 0.0
+            for j in range(n):
+                f = side[j]
+                if f < 0:
+                    w = other[j]
+                elif not down[f] or raised[j]:
+                    w, idle[j] = 1e-6, True
+                elif story == 4:
+                    w = (1.0 + floor) * near[j] * slides[j] + 1e-6
+                else:
+                    w = (1.0 + floor) * near[j] + 1e-4
+                A[3 + j, j] = .35 / np.sqrt(w)
+            struck = soles and story == 3 and max(hit[0], hit[1]) > 0
+            x = np.zeros(n)
+            if struck or not soles:
+                x = least_squares(A, b)
+                for j in range(n):
+                    if idle[j]:
+                        x[j] = 0.0
+            if soles:
+                plain = x / max(x.sum(), 1e-9)
+                x = on_soles(A, b, side, story == 3, idle, across, ahead, beyond, scale, calm, carried, middle)
+                if struck:                                           # a foot that hits the floor is pushed at least as hard as
+                    x = x / max(x.sum(), 1e-9)                       # it was stopped, but not more than without soles
+                    for f in (0, 1):
+                        now = most = 0.0
+                        for j in range(n):
+                            if side[j] == f:
+                                now += x[j]
+                                most += plain[j]
+                        least = min(hit[f], most)
+                        if least > now:
+                            for j in range(n):
+                                x[j] = plain[j] * least / max(most, 1e-9) if side[j] == f else \
+                                    x[j] * (1.0 - least) / max(1.0 - now, 1e-9)
+            total = max(x.sum(), 1e-9)
+            for j in range(n):
+                can = may[j] if side[j] < 0 else slides[j] if story == 4 and sliding else 1.0
+                share[j] += stories[story] * chance * can * x[j] / total
+    return share
+
+
+LOOKS = .35, .15, .25, .5      # s, over which the path of the body's centre tells what holds it; the first is used, and as
+                               # far as the others disagree with it, it is not trusted
+
+
+def _looks():
+    """(how many frames, 3): what gives the speed and the acceleration now from the path so far"""
+    most, out = int(round(max(LOOKS) / .01)), []
+    for look in LOOKS:
+        n = int(round(look / .01))
+        t = np.arange(-n + 1, 1) * .01
+        fit = np.linalg.pinv(np.stack([np.ones(n), t, t * t / 2], 1))[1:]
+        out.append(np.pad(fit, ((0, 0), (most - n, 0))))
+    return np.array(out)
+
+
+PATH = _looks()
+NOTHING = np.zeros(0, np.int64), np.zeros(0), np.zeros(0)
+
+
+@njit(cache=True)
+def from_hull(c):
+    """Distance from the origin to the hull of these points, and its nearest point."""
+    best, px, py = np.inf, 0.0, 0.0
+    n = len(c)
+    for i in range(n):
+        for j in range(i + 1, n):
+            wx, wy = c[j, 0] - c[i, 0], c[j, 1] - c[i, 1]
+            s = min(max(-(c[i, 0] * wx + c[i, 1] * wy) / max(wx * wx + wy * wy, 1e-9), 0.0), 1.0)
+            x, y = c[i, 0] + s * wx, c[i, 1] + s * wy
+            if x * x + y * y < best:
+                best, px, py = x * x + y * y, x, y
+    turn = np.sort(np.arctan2(c[:, 1], c[:, 0]))
+    gap = turn[0] + 2 * np.pi - turn[-1]
+    for i in range(n - 1):
+        gap = max(gap, turn[i + 1] - turn[i])
+    return (0.0, 0.0, 0.0) if gap < np.pi else (np.sqrt(best), px, py)
+
+
+@njit(cache=True)
+def not_held(path, fits, H, com, joints, may):
+    """0..1, how sure it is that neither the feet nor what is seen to carry hold this body, from the path of its centre
+    alone, which does not care what is taken to touch.  Each part of the body counts for the feet as far as it may carry."""
+    looks = len(fits)
+    at, speed = np.zeros((looks, 2)), np.zeros(2)                    # the balance point, by each look back
+    height = max(com[1] - min(H[10, 1], H[11, 1], H[28, 1], H[29, 1]), .05)
+    for k in range(looks):
+        v, a = np.zeros(3), np.zeros(3)
+        for i in range(path.shape[0]):
+            for q in range(3):
+                v[q] += fits[k, 0, i] * path[i, q]
+                a[q] += fits[k, 1, i] * path[i, q]
+        lean = height / max(G + a[1], 4.0)
+        at[k, 0], at[k, 1] = com[0] - lean * a[0], com[2] - lean * a[2]
+        if k == 0:
+            speed[0], speed[1] = v[0], v[2]
+    c = np.zeros((8 + len(joints), 2))
+    for f in (0, 1):
+        heel, ball = H[28 + f], H[10 + f]
+        x, y = ball[0] - heel[0], ball[2] - heel[2]
+        long = max(np.sqrt(x * x + y * y), .03)
+        x, y = x / long, y / long
+        for k in range(4):
+            sign, ahead, end = 1.0 - 2.0 * (k % 2), TOES * (k // 2), ball if k > 1 else heel
+            c[4 * f + k, 0] = end[0] + ahead * x - sign * HALF_WIDTH * y - at[0, 0]
+            c[4 * f + k, 1] = end[2] + ahead * y + sign * HALF_WIDTH * x - at[0, 1]
+    far, x, y = from_hull(c[:8])
+    if far > 0 and len(joints):
+        for i in range(len(joints)):
+            p = H[joints[i]]
+            c[8 + i, 0], c[8 + i, 1] = x + may[i] * (p[0] - at[0, 0] - x), y + may[i] * (p[2] - at[0, 1] - y)
+        far = from_hull(c)[0]
+    if far == 0:
+        return 0.0
+    stray = STRAY * (1.0 + (speed[0] ** 2 + speed[1] ** 2) / CALM ** 2)
+    apart = (at[:, 0].max() - at[:, 0].min()) ** 2 + (at[:, 1].max() - at[:, 1].min()) ** 2
+    return 1.0 - np.exp(-.5 * far ** 2 / (stray ** 2 + apart))
+
+
+@njit(cache=True)
+def reach(off, other, may):
+    """From where the floor can push to the body's centre, level, m, with the push anywhere between a foot and another part.
+    off: from the foot to the centre.  other: the same from each other part, which may carry as far as `may`, 0..1."""
+    x, y = off[0], off[1]
+    own = np.sqrt(x * x + y * y)
+    gain, best = 0.0, np.array([x, y])
+    for i in range(len(may)):
+        if may[i] <= .02:
+            continue
+        wx, wy = x - other[i, 0], y - other[i, 1]                    # from the foot to that part
+        s = may[i] * min(max((x * wx + y * wy) / max(wx * wx + wy * wy, 1e-6), 0.0), 1.0)
+        nx, ny = x - s * wx, y - s * wy
+        g = own - np.sqrt(nx * nx + ny * ny)
+        if g > gain:
+            gain, best[0], best[1] = g, nx, ny
+    return best
+
+
+@njit(cache=True)
+def push_from(dc, com, H, joints, may):
+    """dc, from each place the feet can push from to the body's centre, with the other parts pushing too"""
+    other = np.zeros((len(joints), 2))
+    for i in range(len(joints)):
+        other[i, 0], other[i, 1] = com[0] - H[joints[i], 0], com[2] - H[joints[i], 2]
+    for k in range(len(dc)):
+        dc[k] = reach(dc[k], other, may)
+
+
+@njit(cache=True)
+def skin_below(points, turns, rest, parents, part, from_joint, members, starts, surface):
+    """Each point moved onto the drawn body and from there to the skin straight below it.
+
+    The skin moves rigidly, each part with its own joint.  The torque skeleton has its own spine curve, and the arms,
+    which hang from it, sit 3-4 cm off the drawn ones."""
+    was = points[:22].copy()
+    for j in range(1, 22):
+        u = parents[j]
+        for k in range(3):
+            points[j, k] = points[u, k]
+            for q in range(3):
+                points[j, k] += turns[u, k, q] * (rest[j, q] - rest[u, q])
+    for i, j in enumerate((20, 21, 7, 8, 20, 21, 7, 8)):             # hands, toes, fingertips, heels
+        points[22 + i] += points[j] - was[j]
+    y = points[:, 1].copy()
+    for j in range(len(points)):
+        low = np.inf
+        for i in range(starts[j], starts[j + 1]):
+            v = members[i]
+            p = part[v]
+            x = points[p, 0] - points[j, 0]
+            z = points[p, 2] - points[j, 2]
+            h = y[p]
+            for q in range(3):
+                x += turns[p, 0, q] * from_joint[v, q]
+                h += turns[p, 1, q] * from_joint[v, q]
+                z += turns[p, 2, q] * from_joint[v, q]
+            if h < low and x * x + z * z < UNDER ** 2:
+                low = h
+        # no skin of its own straight below, as for the head when upright: the usual distance
+        points[j, 1] = low if low < y[j] else y[j] - surface[j]
 
 
 def off_calibration(pose, options):
@@ -347,14 +835,29 @@ def needed(pos, com, acc):
 
 
 class _TouchBody(_Body):
-    """What the model is shown of a body, with a stop counted less if the foot bounces off and is not needed."""
+    """What the model is shown of a body, with a stop counted less if the foot bounces off and is not needed, and with the
+    floor pushing on whatever may carry, not on the feet alone."""
     owner = story = None
+    path = None          # where its centre was of late, newest last
+    must = 0.0           # 0..1, how sure it is that neither the feet nor what is seen to carry hold this body
 
     def see(self, *a):
         super().see(*a)
         if self.owner.rebound:
             off = rising(self.H, self.owner.leg_error) * (1.0 - needed(self.H[-1], self.com, self.story.acc))
             self.X[:, STOPS] *= 1.0 - off[:, None]
+        if self.path is None:
+            self.path = np.repeat(self.com[None], PATH.shape[2], 0)
+            self.fresh = PATH.shape[2]
+        self.path[:-1] = self.path[1:]
+        self.path[-1] = self.com
+        self.fresh = max(self.fresh - 1, 0)
+        joints, may, likely = self.owner.parts or NOTHING
+        self.must = 0.0
+        if self.owner.must_carry and not self.fresh:
+            self.must = not_held(self.path, PATH, self.H[-1], self.com, joints, may)
+        if len(joints):
+            push_from(self.dc, self.com, self.H[-1], joints, 1.0 - (1.0 - may) * (1.0 - self.must * likely))
 
 
 class TouchSharedBody(SharedBodyModel):
@@ -362,6 +865,8 @@ class TouchSharedBody(SharedBodyModel):
     surface = None       # m from each joint to the skin below it, from the last frame
     rebound = True
     sliding = True
+    must_carry = True
+    parts = None         # what is not a foot: (joints, how far each may carry), from the last frame
 
     def adopt(self):
         self.first.__class__ = _TouchStories
@@ -379,6 +884,7 @@ class TouchSharedBody(SharedBodyModel):
 
     def restart(self):
         super().restart()
+        self.parts = None
         self.adopt()
 
     @property
@@ -402,6 +908,8 @@ class LandingSupportEstimator(SupportBalanceEstimator):
     calm_balance = True
     middle_split = True
     sliding = True
+    hands_push = True
+    _joints = None       # the joint of each contact point
     _away = None         # m, 2x2, sideways from the body's centre to each foot, and how fast that grows
     _out = np.zeros((2, 2))
     _swing = np.zeros(2)     # m2/s2, per foot: its speed up or down of late, squared
@@ -434,39 +942,29 @@ class LandingSupportEstimator(SupportBalanceEstimator):
                     near[ends] = near[ends].max()                    # if it is down it is as low as the other
         other = (weight - 1e-4) / (evidence + sb.evidence_floor) * (evidence * seen + SPARE * lowest) + 1e-6
         may = 1.0 - (1.0 - seen) * (1.0 - lowest)
+        likely = 1.0 / (1.0 + (height / RAISED) ** 2)                # which part it is if one is needed: the lower the likelier,
+                                                                     # but height rules none out
+        if self.hands_push and self.shared is not None and self._joints is not None and len(self._joints) == len(side):
+            self.shared.parts = self._joints[side < 0], may[side < 0], likely[side < 0]
         slides = self._may_slide(side, lowest) if self.sliding else None
-        share = np.zeros(len(side))
         A = A.copy()
         if self._across is not None and self._calm > 0:
             self._shown(stories, A, side)
-        for story, down in ((1, (0,)), (2, (1,)), (3, (0, 1)), (4, (0, 1) if self.sliding else ())):
-            if stories[story] < 1e-3:
-                continue
-            foot = np.isin(side, down)
-            feet = (1.0 + sb.evidence_floor) * near
-            feet = feet * slides + 1e-6 if story == 4 and self.sliding else feet + 1e-4
-            w = np.where(side < 0, other, np.where(foot, feet, 1e-6))
-            cases = [((), 1.0)]
-            for f in down:
-                if f in lifted and lifted[f][1] > 1e-3:
-                    end, up = lifted[f]
-                    cases = [(off + more, c * q) for off, c in cases for more, q in (((), 1.0 - up), ((end,), up))]
-            for off, chance in cases:
-                if chance < 1e-3:
-                    continue
-                v, idle = w.copy(), (side >= 0) & ~foot
-                v[list(off)], idle[list(off)] = 1e-6, True
-                A[3:] = np.diag(0.35 / np.sqrt(v))
-                x, _ = nnls(A, b)
-                x[idle] = 0.0
-                if self._across is not None:
-                    plain = x / max(x.sum(), 1e-9)
-                    x = self._on_soles(A, b, side, story == 3, idle)
-                    x[idle] = 0.0
-                    if story == 3 and max(self._hit) > 0:
-                        x = self._struck(x / max(x.sum(), 1e-9), plain, side)
-                can = np.where(side < 0, may, slides if story == 4 and self.sliding else 1.0)
-                share += stories[story] * chance * can * x / max(x.sum(), 1e-9)
+        up, end = np.zeros(2), np.full(2, -1)
+        for f, (point, chance) in lifted.items():
+            end[f], up[f] = point, chance
+        soles = self._across is not None
+        none = np.zeros((2, 2))
+        how = (slides if self.sliding else np.ones(len(side)), self.sliding, up, end, soles,
+               *((self._across, self._ahead, self._beyond, float(self._scale)) if soles else (none, none, none[0], 1.0)),
+               float(self._calm), np.ones(2) if self._carried is None else np.array(self._carried, float),
+               bool(self.middle_split and self.calm_balance and self._carried is not None), np.array(self._hit, float),
+               float(sb.evidence_floor))
+        given = np.asarray(stories, float), np.ascontiguousarray(A), b, side, near
+        share = shared_out(*given, other, may, *how)
+        must = getattr(getattr(self.shared, 'fixed', None), 'must', 0.0)
+        if must > 1e-3:                                              # something else holds the body: then it may
+            share += must * (shared_out(*given, other + likely, np.ones(len(side)), *how) - share)
         return share
 
     def _may_slide(self, side, lowest):
@@ -507,15 +1005,6 @@ class LandingSupportEstimator(SupportBalanceEstimator):
         slides = stories[4] * floor / max(floor.sum(), 1.0) / max(1.0 - stories[0], 1e-6)
         return 1.0 - slides.sum() + (slides * cos * cos).sum(), (slides * cos * sin * out).sum()
 
-    def _struck(self, x, plain, side):
-        """A foot that hits the floor is pushed at least as hard as it was stopped, but not more than without soles."""
-        for foot in (0, 1):
-            on = side == foot
-            now, least = x[on].sum(), min(self._hit[foot], plain[on].sum())
-            if least > now:
-                x = np.where(on, plain * least / max(plain[on].sum(), 1e-9), x * (1.0 - least) / max(1.0 - now, 1e-9))
-        return x
-
     def _strikes(self, pos, dt):
         """Falling speed that a foot loses in a frame was taken by the floor."""
         ends = pos[[10, 28, 11, 29], 1]
@@ -526,124 +1015,6 @@ class LandingSupportEstimator(SupportBalanceEstimator):
         push = LEG * lost.reshape(2, 2).max(1) / G
         self._hit = np.maximum(push, np.array(self._hit) * np.exp(-dt / STRIKE))
 
-    def _on_soles(self, A, b, side, both, idle):
-        """The same weights and balance as A, b, but feet have soles, and two feet share by need.
-
-        A foot is carried by the corners of its sole: the sides of the heel, of the ball and of the toes.  There is no
-        point at the toes: what they carry goes to the ball, with some of the heel's, so that the pressure stays where it is."""
-        n, feet = len(side), np.flatnonzero(side >= 0)
-        point, shift = list(range(n)), [np.zeros(2)] * n
-        for i, j in enumerate(feet):
-            across, ahead = self._across[side[j]], self._ahead[side[j]]
-            ends = [np.zeros(2)] if i and side[feet[i - 1]] == side[j] else [np.zeros(2), ahead]        # ball first, then heel
-            for k, end in enumerate(ends):
-                for sign in (1, -1):
-                    if k == 0 and sign == 1:
-                        shift[j] = across
-                    else:
-                        point.append(j)
-                        shift.append(end + sign * across)
-        point, shift = np.array(point), np.array(shift)
-        m = len(point)
-        spread = np.zeros((m, m))                                    # a little dearer away from the middle of the sole
-        where = [np.flatnonzero(point == j) for j in feet]
-        for q in where:
-            spread[q[0], q[:2]] = EDGE, -EDGE
-            for c in q[2:]:
-                spread[c, c] = EDGE
-        M = np.vstack([A[:, point], spread, np.zeros((1, m))])
-        M[1:3] += shift.T / self._scale
-        b = np.concatenate([b, np.zeros(m + 1)])
-        rows = 3 + np.arange(n)
-
-        def loads(M):
-            x, _ = nnls(M, b)
-            total = np.bincount(point, x, n)
-            for q, j in zip(where, feet):
-                if len(q) > 2 and j + 1 < n and side[j + 1] == side[j] and not idle[j + 1]:
-                    back = min(x[q[2:]].sum() * self._beyond[side[j]], total[j + 1])
-                    total[j] += back                                 # the pressure stays as far forward as it was
-                    total[j + 1] -= back
-            total[idle] = 0.0
-            return total
-
-        if not both:
-            return loads(M)
-
-        # How much must each foot carry at the least?  Only balance counts here, not how the load would like to lie.
-        used = feet[~idle[feet]]
-        bare = M.copy()
-        bare[1:3] *= FIRM
-        bare[rows[used]] = 0.0
-        bare[3 + n:3 + n + m] *= .1
-        sure, astray = [], np.zeros(2)
-        for foot in (0, 1):
-            asked, doubt = bare.copy(), 0.0
-            asked[-1] = LEAST * (side[point] == foot)
-            if self._calm > 0:
-                # Has this foot taken weight, or does the balance point only read a little outside of the other one?
-                out = self._outside(A, side, 1 - foot, idle)
-                doubt = self._calm * (1.0 - self._carried[foot]) * np.exp(-.5 * (out @ out) / STRAY ** 2)
-                astray += doubt * out @ self._axes(1 - foot)
-            x = loads(asked)
-            sure.append((1.0 - doubt) * x[side == foot].sum() / max(x[side >= 0].sum(), 1e-9))
-
-        # A asks for equal loads everywhere.  Between heel and ball, and between feet and hands, that stays; between the
-        # two feet it would put weight on a foot that need not carry.
-        firm = A[3 + np.arange(n), np.arange(n)]
-        pairs = [np.flatnonzero((side == f) & ~idle) for f in (0, 1)]
-        near = [float((.35 / firm[q]).max() ** 2) if len(q) else 0.0 for q in pairs]    # how low each foot is
-        M[rows[used]] = 0.0
-        for q in pairs:
-            if len(q) == 2:
-                M[rows[q[0]]] = firm[q].mean() / np.sqrt(2) * ((point == q[0]) * 1.0 - (point == q[1]))
-        if len(used):
-            M[rows[used[-1]]] = np.sqrt((firm[used] ** 2).mean() / 4) * np.isin(point, used)
-        left, right = ((part + 1e-3) * low for part, low in zip(sure, near))
-        part = left / max(left + right, 1e-9)
-        if self.middle_split and self.calm_balance and self._carried is not None:    # two feet that carry stand on the middle of their soles
-            both_carry, over = self._carried[0] * self._carried[1], self._between(A, side, idle)
-            if over is not None:
-                left, right = (1.0 - over) * near[0], over * near[1]
-                part += both_carry * (left / max(left + right, 1e-9) - part)
-        M[1:3] += astray[:, None] / self._scale                      # what is not believed is not to be balanced either
-        M[-1] = HOLD * np.where(side[point] == 0, 1.0 - part, np.where(side[point] == 1, -part, 0.0))
-        return loads(M)
-
-    def _between(self, A, side, idle):
-        """How far the balance point is from the middle of the left sole (0) to that of the right (1), or None.
-        Off the line between them the pressure shifts inside the soles, more easily along than across."""
-        middle, give = [], np.zeros((2, 2))
-        for foot in (0, 1):
-            ends = np.flatnonzero((side == foot) & ~idle)            # ball, heel
-            if not len(ends):
-                return None
-            at, half = A[1:3, ends].mean(1) * self._scale, HALF_WIDTH
-            if len(ends) == 2:
-                at = at + self._ahead[foot] / 2
-                half = (np.linalg.norm(A[1:3, ends[0]] - A[1:3, ends[1]]) * self._scale + TOES) / 2
-            middle.append(at)                                        # from the balance point
-            ahead, across = self._axes(foot)
-            give += half ** 2 * np.outer(ahead, ahead) + HALF_WIDTH ** 2 * np.outer(across, across)
-        apart = middle[1] - middle[0]
-        pull = np.linalg.solve(give, apart)
-        return float(np.clip(-(pull @ middle[0]) / max(pull @ apart, 1e-9), 0.0, 1.0))
-
-    def _axes(self, foot):
-        """unit vectors ahead and across"""
-        return np.stack([self._ahead[foot] / TOES, self._across[foot] / HALF_WIDTH])
-
-    def _outside(self, A, side, foot, idle):
-        """How far (ahead, across) the balance point is outside of the sole of a foot, m"""
-        ends = np.flatnonzero(side == foot)                          # ball, heel
-        if len(ends) < 2:
-            return np.full(2, 1e3)
-        axes = self._axes(foot)
-        at = -(axes @ A[1:3, ends[1]]) * self._scale         # from the heel
-        length = axes[0] @ (A[1:3, ends[0]] - A[1:3, ends[1]]) * self._scale
-        back, front = length if idle[ends[1]] else 0.0, 0.0 if idle[ends[0]] else length + TOES
-        return at - np.clip(at, [back, -HALF_WIDTH], [max(front, back), HALF_WIDTH])
-
     def _shown(self, stories, A, side):
         """Which feet have been seen to carry since they came down.
 
@@ -652,7 +1023,7 @@ class LandingSupportEstimator(SupportBalanceEstimator):
         both, idle = stories[3], np.zeros(len(side), bool)
         for foot in (0, 1):
             down = stories[1 + foot] + both + stories[4]
-            out = self._outside(A, side, 1 - foot, idle)
+            out = outside(A, side, 1 - foot, idle, self._ahead, self._across, self._scale)
             # reads this far out: likelier with weight on both feet than with all of it on the other?
             more = .5 * (out @ out) * (STRAY ** -2 - APART ** -2) - 2 * np.log(APART / STRAY)
             seen = self._seen[foot] + both * min(self._dt / TELLING, 1.0) * np.clip(more, -3, 3)
@@ -715,6 +1086,7 @@ class LandingSupportEstimator(SupportBalanceEstimator):
             self._soles(pos, (sb or SupportBalanceOptions()).balance_scale)
             self._calm = self._calmness(dt)
             self._strikes(pos, dt)
+        self._joints = np.array([j for js in get_active_groups(opts).values() for j in js if j < len(pos)])
         self._doubt = None
         if self.check_touch and not self.trust_heights and stories is not None:
             groups = get_active_groups(opts)
@@ -745,6 +1117,8 @@ class LandingSMPLProcessor(SMPLProcessor):
     middle_split = True
     rebound = True
     sliding = True
+    hands_push = True
+    must_carry = True
     spot_calibration = True
     _off_pose = None             # how far the last frame was from the calibration pose
     _shoulders_now = False       # does skeleton_offsets have them at the moment
@@ -765,7 +1139,7 @@ class LandingSMPLProcessor(SMPLProcessor):
     def _shared_body(self, made):
         if self.check_touch and type(made) is SharedBodyModel:
             made.__class__ = TouchSharedBody
-            made.rebound, made.sliding = self.rebound, self.sliding
+            made.rebound, made.sliding, made.must_carry = self.rebound, self.sliding, self.must_carry
             made.adopt()
         self.__dict__['_landing_body'] = made
 
@@ -780,7 +1154,7 @@ class LandingSMPLProcessor(SMPLProcessor):
             made.check_touch, made.trust_heights = self.check_touch, self.trust_heights
             made.foot_ends, made.foot_width = self.foot_ends, self.foot_width
             made.calm_balance, made.middle_split = self.calm_balance, self.middle_split
-            made.sliding = self.sliding
+            made.sliding, made.hands_push = self.sliding, self.hands_push
         self.__dict__['_landing_estimator'] = made
 
     @property
@@ -806,7 +1180,7 @@ class LandingSMPLProcessor(SMPLProcessor):
     def _start_afresh(self):
         """Forget everything remembered from earlier frames, not what belongs to the body or to the count of noise."""
         body = ('_off_pose', '_hip_body', '_hip_skin', '_trunk_skin', '_skin_part', '_skin_from_joint', '_skin_joints',
-                '_skin_parents', '_skin_groups', '_shoulders_now', 'noise_stats')
+                '_skin_parents', '_skin_members', '_skin_starts', '_shoulders_now', 'noise_stats')
         kept = {k: self.__dict__[k] for k in body if k in self.__dict__}
         self.reset_physics_state()
         self.__dict__.update(kept)
@@ -829,30 +1203,13 @@ class LandingSMPLProcessor(SMPLProcessor):
             return None
         points = np.array(shared.raw.H[-1])
         points[26:28] = points[22:24]                                # fingertips are not kept there: use the hands
-        skin = self._skin_now(points)
-        for j, p in enumerate(points):
-            under = np.empty(0)
-            if skin is not None:
-                own = skin[self._skin_groups[j]]
-                under = own[np.hypot(own[:, 0] - p[0], own[:, 2] - p[2]) < UNDER, 1]
-            # no skin of its own straight below, as for the head when upright: the usual distance
-            p[1] = under.min() if len(under) and under.min() < p[1] else p[1] - shared.surface[j]
-        return points
-
-    def _skin_now(self, points):
-        """The skin with each part moved rigidly by its own joint, or None.  Moves points onto the drawn body: the
-        torque skeleton has its own spine curve, and the arms, which hang from it, sit 3-4 cm off the drawn ones."""
+        surface = np.asarray(shared.surface, float)
         if self._hips() is None:
-            return None
-        turns = self._shared_body.raw.gl                             # not _prev_global_rots: those are corrected
-        drawn = points[:22].copy()
-        for j in range(1, 22):
-            up = self._skin_parents[j]
-            drawn[j] = drawn[up] + turns[up] @ (self._skin_joints[j] - self._skin_joints[up])
-        moved = drawn - points[:22]
-        points[:22] = drawn
-        points[22:] += moved[[20, 21, 7, 8, 20, 21, 7, 8]]           # hands, toes, fingertips, heels
-        return points[self._skin_part] + np.einsum('vij,vj->vi', turns[self._skin_part], self._skin_from_joint)
+            points[:, 1] -= surface[:len(points)]
+        else:                                                        # not _prev_global_rots: those are corrected
+            skin_below(points, shared.raw.gl, self._skin_joints, self._skin_parents, self._skin_part, self._skin_from_joint,
+                       self._skin_members, self._skin_starts, surface)
+        return points
 
     def _hips(self):
         """Thigh rotations and the skin around each hip (m from the joint, as in the rest pose), or None."""
@@ -871,8 +1228,8 @@ class LandingSMPLProcessor(SMPLProcessor):
                 self._hip_skin = [s[np.abs(s[:, 1]) < AROUND_HIP] for s in skin]
                 part = w.argmax(1)                                   # fingers move with the wrist
                 part[part >= 37], part[(part >= 22) & (part < 37)] = 21, 20
-                self._skin_part, self._skin_from_joint = part, v - J[part]
-                self._skin_joints, self._skin_parents = J[:22], model.parents.detach().cpu().numpy()[:22].astype(int)
+                self._skin_part, self._skin_from_joint = part, (v - J[part]).astype(float)
+                self._skin_joints, self._skin_parents = J[:22].astype(float), model.parents.detach().cpu().numpy()[:22].astype(int)
                 chest = np.isin(part, (9, 13, 14))                   # the collars lie on the ribs
                 self._trunk_skin = [(9, v[chest] - J[9])]
                 for j in (16, 17):
@@ -882,7 +1239,8 @@ class LandingSMPLProcessor(SMPLProcessor):
                 hand = {22: (20,), 26: (20,), 23: (21,), 27: (21,)}
                 trunk = {9: (9, 13, 14), 16: (16, 13), 17: (17, 14)}
                 own = {**foot, **hand, **trunk}
-                self._skin_groups = [np.flatnonzero(np.isin(part, own.get(j, (j,)))) for j in range(30)]
+                groups = [np.flatnonzero(np.isin(part, own.get(j, (j,)))) for j in range(30)]
+                self._skin_members, self._skin_starts = np.concatenate(groups), np.cumsum([0] + [len(g) for g in groups])
             except Exception as e:
                 print(f'smpl_torque_landing: no skin model for the hips ({e}); using boxes')
         turns = getattr(self, '_prev_global_rots', None)
