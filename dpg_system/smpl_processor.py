@@ -7635,6 +7635,13 @@ class SMPLProcessor:
                 self._frontend_oef_n = n_dof
             oef._mincutoff = cutoff
             oef._beta = float(getattr(options, 'adaptive_frontend_beta', 0.0))
+            # A pose that passes 180 deg jumps in its numbers, not in space, and blending
+            # across the jump spins the body. The filter's memory is rewritten in the form
+            # nearest the new sample; the sample is kept in its short form, since the long
+            # one swings wildly near 360 deg.
+            p_flat = _canonical_rotvec_flat(p_flat)
+            if oef._x.last_value is not None:
+                oef._x._y = _align_rotation_window(oef._x.last_value[None], p_flat, 'axis_angle')[0][0]
             pose_data = oef(p_flat).reshape(pose_data.shape)
             used_adaptive_frontend = True
 
